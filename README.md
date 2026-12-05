@@ -123,7 +123,7 @@ gtm-api
 ## Instalación y configuración
 1. **Clonar el repositorio**
    ```bash
-   git clone https://github.com/JaredMCC4/gtm-api.git
+   git clone https://github.com/JaredChR/gtm-api.git
    cd gtm-api
    ```
 2. **Configurar la base de datos MySQL**
@@ -214,4 +214,4 @@ java -jar target/gtm-backend-1.1.1.jar
 Proyecto bajo licencia [MIT](LICENSE).
 
 ## Autor
-Jared Ch ([@JaredMCC4](https://github.com/JaredMCC4)). Contacto disponible en `OpenApiConfig` (jaredjosue888@gmail.com).
+Jared Ch ([@JaredChR](https://github.com/JaredChR)). Contacto disponible en `OpenApiConfig` (jaredjosue888@gmail.com).
