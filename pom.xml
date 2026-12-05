@@ -13,7 +13,7 @@
     <version>1.1.1</version>
     <name>gtm-api</name>
     <description>Gestor de Tareas Moderno - API REST</description>
-    <url>https://github.com/JaredMCC4/gtm-api</url>
+    <url>https://github.com/JaredChR/gtm-api</url>
     <licenses>
         <license>
             <name>MIT License</name>
@@ -27,15 +27,15 @@
             <name>Jared Ch</name>
             <email>jaredjosue888@gmail.com</email>
             <organization>GTM</organization>
-            <organizationUrl>https://github.com/JaredMCC4</organizationUrl>
+            <organizationUrl>https://github.com/JaredChR</organizationUrl>
             <timezone>America/Costa_Rica</timezone>
         </developer>
     </developers>
     <scm>
-        <connection>scm:git:https://github.com/JaredMCC4/gtm-api.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com/JaredMCC4/gtm-api.git</developerConnection>
+        <connection>scm:git:https://github.com/JaredChR/gtm-api.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/JaredChR/gtm-api.git</developerConnection>
         <tag>v1.1.1</tag>
-        <url>https://github.com/JaredMCC4/gtm-api</url>
+        <url>https://github.com/JaredChR/gtm-api</url>
     </scm>
     <properties>
         <java.version>21</java.version>
