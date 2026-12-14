@@ -83,4 +83,56 @@ class FileValidatorTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("tipo de archivo");
     }
+
+    @Test
+    @DisplayName("Debe aceptar formatos académicos con firma válida")
+    void deberiaAceptarFormatosValidos() {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1};
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1};
+        byte[] webp = {'R', 'I', 'F', 'F', 1, 2, 3, 4, 'W', 'E', 'B', 'P', 1};
+        byte[] office = {'P', 'K', 3, 4, 1};
+
+        assertThatCode(() -> FileValidator.validate(new MockMultipartFile("file", "imagen.png", "image/png", png)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> FileValidator.validate(new MockMultipartFile("file", "foto.JPG", "image/jpeg", jpeg)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> FileValidator.validate(new MockMultipartFile("file", "grafico.webp", "image/webp", webp)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> FileValidator.validate(new MockMultipartFile(
+                "file", "apuntes.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", office)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> FileValidator.validate(new MockMultipartFile("file", "notas.txt", "text/plain", "hola".getBytes())))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> FileValidator.validate(new MockMultipartFile("file", "datos.csv", "text/csv", "a,b\n1,2".getBytes())))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Debe rechazar contenido, extensión o nombre inválidos")
+    void deberiaRechazarCasosInvalidos() {
+        assertThatThrownBy(() -> FileValidator.validate(new MockMultipartFile("file", "doc.txt", "application/pdf", "%PDF-1.7".getBytes())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("extensión");
+        assertThatThrownBy(() -> FileValidator.validate(new MockMultipartFile("file", "../doc.pdf", "application/pdf", "%PDF-1.7".getBytes())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nombre");
+        assertThatThrownBy(() -> FileValidator.validate(new MockMultipartFile("file", "imagen.png", "image/png", "no-png".getBytes())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("PNG");
+        assertThatThrownBy(() -> FileValidator.validate(new MockMultipartFile("file", "foto.jpg", "image/jpeg", "no-jpeg".getBytes())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("JPEG");
+        assertThatThrownBy(() -> FileValidator.validate(new MockMultipartFile("file", "grafico.webp", "image/webp", "no-webp".getBytes())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("WebP");
+        assertThatThrownBy(() -> FileValidator.validate(new MockMultipartFile(
+                "file", "doc.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "no-office".getBytes())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("ofimático");
+        assertThatThrownBy(() -> FileValidator.validate(new MockMultipartFile("file", "notas.txt", "text/plain", new byte[]{'a', 0, 'b'})))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("binarios");
+    }
 }

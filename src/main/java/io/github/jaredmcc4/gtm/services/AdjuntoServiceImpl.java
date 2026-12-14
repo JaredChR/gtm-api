@@ -2,6 +2,7 @@ package io.github.jaredmcc4.gtm.services;
 
 import io.github.jaredmcc4.gtm.domain.Adjunto;
 import io.github.jaredmcc4.gtm.domain.Tarea;
+import io.github.jaredmcc4.gtm.exception.AlmacenamientoException;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
@@ -76,7 +77,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
         } catch (IOException e) {
             borrarSiExiste(rutaDestino);
             log.error("Error al guardar el archivo: {}", e.getMessage());
-            throw new RuntimeException("Error al guardar el archivo");
+            throw new AlmacenamientoException("Error al guardar el archivo", e);
         } catch (RuntimeException e) {
             borrarSiExiste(rutaDestino);
             throw e;
@@ -108,7 +109,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
             adjuntoRepository.delete(adjunto);
         } catch (IOException e) {
             log.error("Error al eliminar el archivo fisico: {}", e.getMessage());
-            throw new RuntimeException("Error al eliminar el archivo");
+            throw new AlmacenamientoException("Error al eliminar el archivo", e);
         }
     }
 
@@ -130,7 +131,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
             throw new ResourceNotFoundException("El archivo no existe o no puede ser leído.");
         } catch (MalformedURLException e) {
             log.error("Error al formar la URL del archivo: {}", e.getMessage());
-            throw new RuntimeException("Error al descargar el archivo");
+            throw new AlmacenamientoException("Error al descargar el archivo", e);
         }
     }
 
