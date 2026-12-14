@@ -4,6 +4,7 @@ import io.github.jaredmcc4.gtm.domain.RefreshToken;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -44,4 +45,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
      * @param usuarioId identificador del usuario
      */
     public void deleteByUsuarioId(Long usuarioId);
+
+    /**
+     * Revoca todas las sesiones activas del usuario (cambio de credenciales,
+     * detección de reutilización o cierre administrativo).
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE RefreshToken rt SET rt.revoked = true WHERE rt.usuario.id = :usuarioId AND rt.revoked = false")
+    public int revokeAllActiveByUsuarioId(@Param("usuarioId") Long usuarioId);
 }

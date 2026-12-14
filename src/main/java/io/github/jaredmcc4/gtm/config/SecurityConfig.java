@@ -1,29 +1,36 @@
 package io.github.jaredmcc4.gtm.config;
 
+import io.github.jaredmcc4.gtm.services.SesionCookieService;
+import io.github.jaredmcc4.gtm.util.JwtKeyUtils;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import io.github.jaredmcc4.gtm.util.JwtKeyUtils;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-
 import javax.crypto.SecretKey;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Configuration
@@ -42,6 +49,20 @@ public class SecurityConfig {
      */
     @Value("${app.cors.allowed-origins}")
     private String allowedOrigins;
+
+    @Value("${app.cookies.secure:false}")
+    private boolean secureCookies;
+
+    @Value("${app.cookies.same-site:Lax}")
+    private String sameSite;
+
+    private static final Set<String> COOKIE_IGNORED_AUTH_PATHS = Set.of(
+            "/api/v2/auth/registro",
+            "/api/v2/auth/login",
+            "/api/v2/auth/refresh",
+            "/api/v2/auth/logout",
+            "/api/v2/auth/csrf"
+    );
 
     /**
      * Construye el decodificador JWT con el secreto configurado. Valida que el
@@ -74,33 +95,88 @@ public class SecurityConfig {
      */
     @Bean
     public SecurityFilterChain sfc(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
+        CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfRepository.setCookieCustomizer(builder -> builder.sameSite(sameSite).secure(secureCookies));
+        CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
+
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(AbstractHttpConfigurer::disable)
+                // v1 usa Bearer sin estado; v2 usa cookies y exige CSRF en escrituras.
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfRepository)
+                        .csrfTokenRequestHandler(csrfHandler)
+                        .ignoringRequestMatchers("/api/v1/**")
+                )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Públicos
+                        // Públicos v1
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // Públicos v2 (login, registro, refresh, logout y obtención de CSRF)
+                        .requestMatchers(
+                                "/api/v2/auth/registro",
+                                "/api/v2/auth/login",
+                                "/api/v2/auth/refresh",
+                                "/api/v2/auth/logout",
+                                "/api/v2/auth/csrf"
+                        ).permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 
                         // Restringidos para ADMIN
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/admin/**", "/api/v2/admin/**").hasRole("ADMIN")
 
-                        // Requieren autenticación
-                        .requestMatchers("/api/v1/tareas/**").hasRole("USER")
-                        .requestMatchers("/api/v1/etiquetas/**").hasRole("USER")
-                        .requestMatchers("/api/v1/subtareas/**").hasRole("USER")
-                        .requestMatchers("/api/v1/usuarios/**").hasRole("USER")
-                        .requestMatchers("/api/v1/adjuntos/**").hasRole("USER")
+                        // Requieren autenticación y rol USER
+                        .requestMatchers("/api/v1/tareas/**", "/api/v2/tareas/**").hasRole("USER")
+                        .requestMatchers("/api/v1/etiquetas/**", "/api/v2/etiquetas/**").hasRole("USER")
+                        .requestMatchers("/api/v1/subtareas/**", "/api/v2/subtareas/**").hasRole("USER")
+                        .requestMatchers("/api/v1/usuarios/**", "/api/v2/usuarios/**").hasRole("USER")
+                        .requestMatchers("/api/v1/adjuntos/**", "/api/v2/adjuntos/**").hasRole("USER")
+                        .requestMatchers("/api/v2/auth/sesion").hasRole("USER")
 
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .bearerTokenResolver(cookieOrBearerTokenResolver())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 );
         return http.build();
+    }
+
+    /**
+     * v1 consume Authorization: Bearer; v2 consume la cookie HttpOnly gtm_session.
+     * Las rutas públicas de autenticación v2 ignoran una cookie de acceso caducada
+     * para que el navegador pueda renovar sesión o iniciar sesión de nuevo.
+     */
+    @Bean
+    public BearerTokenResolver cookieOrBearerTokenResolver() {
+        return request -> {
+            String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+            if (StringUtils.hasText(authorization) && authorization.startsWith("Bearer ")) {
+                return authorization.substring(7);
+            }
+            if (!requiereCookieDeSesion(request)) {
+                return null;
+            }
+            Cookie[] cookies = request.getCookies();
+            if (cookies == null) {
+                return null;
+            }
+            for (Cookie cookie : cookies) {
+                if (SesionCookieService.ACCESS_COOKIE.equals(cookie.getName()) && StringUtils.hasText(cookie.getValue())) {
+                    return cookie.getValue();
+                }
+            }
+            return null;
+        };
+    }
+
+    private boolean requiereCookieDeSesion(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        if (path == null || !path.startsWith("/api/v2/")) {
+            return false;
+        }
+        return !COOKIE_IGNORED_AUTH_PATHS.contains(path);
     }
 
     /**

@@ -1,4 +1,4 @@
-package io.github.jaredmcc4.gtm.security;
+package io.github.gtmsupport.security;
 
 import io.github.jaredmcc4.gtm.util.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
