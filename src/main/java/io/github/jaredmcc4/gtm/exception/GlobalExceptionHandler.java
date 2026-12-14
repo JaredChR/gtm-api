@@ -1,9 +1,11 @@
 package io.github.jaredmcc4.gtm.exception;
 
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
+import jakarta.persistence.OptimisticLockException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -78,6 +80,14 @@ public class GlobalExceptionHandler {
         log.warn("Acceso no autorizado");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error(ex.getMessage(), null));
+    }
+
+    @ExceptionHandler({ObjectOptimisticLockingFailureException.class, OptimisticLockException.class})
+    public ResponseEntity<ApiResponse<Void>> handleConcurrencyConflict(Exception ex) {
+        log.warn("Conflicto de edición concurrente: {}", ex.getClass().getSimpleName());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(
+                        "El recurso fue modificado por otra sesión. Recarga e intenta de nuevo.", null));
     }
 
     @ExceptionHandler(DuplicateResourceException.class)

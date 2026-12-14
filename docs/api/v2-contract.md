@@ -45,6 +45,7 @@ Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 
 - `/api/v2/tareas` y `/api/v2/tareas/{id}`: GET paginado (`page`, `size` de 1 a 100, `sortBy` permitido, `direction` ASC/DESC, `estado`, `prioridad`, `etiquetaId`, `search`, `desde`, `hasta` combinables), POST, PUT/PATCH parcial y DELETE.
 - PUT/PATCH distingue campos ausentes de `null` explícito: `descripcion: null` y `fechaVencimiento: null` limpian el valor; `etiquetasIds: []` limpia etiquetas; omitir un campo lo conserva.
+- Las tareas incluyen `version` y usan bloqueo optimista: si dos ediciones concurrentes parten de la misma versión, la segunda recibe `409` sin sobrescribir silenciosamente.
 - `GET /api/v2/tareas/calendario?desde=ISO&hasta=ISO`: tareas con vencimiento en el rango (máximo 366 días), excluye canceladas y ordena por fecha ascendente; ambos extremos son obligatorios.
 - `GET /api/v2/tareas/proximas-vencer?dias=1..90`: excluye completadas y canceladas.
 - `GET /api/v2/usuarios/perfil`, `PUT /api/v2/usuarios/perfil` (`nombreUsuario`, `zonaHoraria` IANA validada), `PATCH /api/v2/usuarios/cambiar-password`.

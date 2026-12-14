@@ -33,6 +33,7 @@ public class TareaMapper {
                 .etiquetas(tarea.getEtiquetas().stream()
                         .map(etiquetaMapper::toDto)
                         .collect(Collectors.toSet()))
+                .version(tarea.getVersion())
                 .createdAt(tarea.getCreatedAt())
                 .updatedAt(tarea.getUpdatedAt())
                 .build();
