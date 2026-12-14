@@ -2,6 +2,7 @@ package io.github.jaredmcc4.gtm.config;
 
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.SubtareaRepository;
@@ -53,5 +54,10 @@ public class MockRepositoriesConfig {
     @Bean
     public TokenRecuperacionRepository tokenRecuperacionRepository() {
         return Mockito.mock(TokenRecuperacionRepository.class);
+    }
+
+    @Bean
+    public RecordatorioRepository recordatorioRepository() {
+        return Mockito.mock(RecordatorioRepository.class);
     }
 }

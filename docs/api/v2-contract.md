@@ -48,6 +48,8 @@ Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 - `GET /api/v2/tareas/calendario?desde=ISO&hasta=ISO`: tareas con vencimiento en el rango (máximo 366 días), excluye canceladas y ordena por fecha ascendente; ambos extremos son obligatorios.
 - `GET /api/v2/tareas/proximas-vencer?dias=1..90`: excluye completadas y canceladas.
 - `GET /api/v2/usuarios/perfil`, `PUT /api/v2/usuarios/perfil` (`nombreUsuario`, `zonaHoraria` IANA validada), `PATCH /api/v2/usuarios/cambiar-password`.
+- `/api/v2/recordatorios`: `GET` lista los recordatorios propios; `GET /tarea/{tareaId}` y `POST /tarea/{tareaId}` (`programadoPara` futuro en UTC ISO-8601) operan sobre tareas propias abiertas; `PATCH /{id}/leer` marca leído un recordatorio notificado; `DELETE /{id}` elimina uno propio.
+- El procesador de recordatorios se ejecuta periódicamente (`app.reminders.poll-interval-ms`), marca cada aviso una sola vez (`PENDIENTE → NOTIFICADO`) y cancela los de tareas completadas o canceladas. Los avisos son internos; no se envían correos.
 - `/api/v2/etiquetas`, `/api/v2/subtareas`, `/api/v2/adjuntos`, `/api/v2/usuarios`.
 - Las operaciones requieren rol `USER`; los recursos se filtran por propietario en el servicio.
 - Adjuntos: solo tipos académicos permitidos (PDF, ofimática, texto/CSV, JPEG/PNG/WebP), máximo 10 MB, validación de firma binaria y descarga únicamente mediante `/api/v2/adjuntos/{id}/descargar`.

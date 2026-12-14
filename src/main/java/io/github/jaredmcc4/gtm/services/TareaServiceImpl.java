@@ -7,6 +7,7 @@ import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,7 @@ public class TareaServiceImpl implements TareaService {
 
     private final TareaRepository tareaRepository;
     private final EtiquetaRepository etiquetaRepository;
+    private final RecordatorioRepository recordatorioRepository;
 
     @Override
     public Page<Tarea> obtenerTareasPorUsuarioId(Long usuarioId, Pageable pageable) {
@@ -134,6 +136,7 @@ public class TareaServiceImpl implements TareaService {
     public void eliminarTarea(Long tareaId, Long usuarioId) {
         log.info("Eliminando tarea con ID: {} Usuario ID: {}", tareaId, usuarioId);
         Tarea tareaExistente = obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
+        recordatorioRepository.deleteByTareaId(tareaId);
         tareaRepository.delete(tareaExistente);
     }
 
