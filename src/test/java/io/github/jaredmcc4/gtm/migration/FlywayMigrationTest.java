@@ -5,6 +5,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Flyway Migrations - MySQL Integration Tests")
@@ -18,7 +23,7 @@ class FlywayMigrationTest {
     @Test
     @DisplayName("Deberia aplicar las migraciones de Flyway en MySQL")
     @EnabledIfEnvironmentVariable(named = "TEST_DB_URL", matches = ".*mysql.*")
-    void deberiaAplicarMigracionesFlyway() {
+    void deberiaAplicarMigracionesFlyway() throws Exception {
         String url = requireEnv("TEST_DB_URL");
         String username = requireEnv("TEST_DB_USERNAME");
         String password = requireEnv("TEST_DB_PASSWORD");
@@ -33,7 +38,26 @@ class FlywayMigrationTest {
 
         flyway.migrate();
 
-        assertThat(flyway.info().applied()).isNotEmpty();
+        assertThat(flyway.info().applied())
+                .extracting(info -> info.getVersion().getVersion())
+                .contains("1", "2", "3");
+
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             Statement statement = connection.createStatement()) {
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT enabled, password_hash FROM usuarios WHERE email = 'admin@example.com'")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt("enabled")).isZero();
+                assertThat(rs.getString("password_hash")).startsWith("disabled$");
+            }
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT COUNT(*) FROM information_schema.statistics "
+                            + "WHERE table_schema = DATABASE() AND table_name = 'tareas' "
+                            + "AND index_name = 'idx_tareas_usuario_estado_vencimiento'")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isPositive();
+            }
+        }
     }
 
     private static String requireEnv(String name) {
