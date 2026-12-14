@@ -1,0 +1,69 @@
+# GTM API v2 — Contrato de integración
+
+Fecha: 2026-12-14. Estado: implementación inicial verificada; v1 permanece
+disponible durante la ventana de migración.
+
+## Sesión web
+
+La API web v2 usa cookies HttpOnly administradas por Spring Security. El cuerpo
+JSON nunca contiene tokens de acceso ni refresh.
+
+| Método | Ruta | Autenticación | Resultado |
+|---|---|---|---|
+| POST | `/api/v2/auth/registro` | Pública + Turnstile + CSRF | 201 `ApiResponse<UsuarioDto>` |
+| POST | `/api/v2/auth/login` | Pública + CSRF | 200 `UsuarioDto`; crea cookies |
+| GET | `/api/v2/auth/sesion` | Cookie de sesión | 200 `UsuarioDto` o 401 |
+| POST | `/api/v2/auth/refresh` | Cookie refresh + CSRF | 200 `UsuarioDto`; rota refresh |
+| POST | `/api/v2/auth/logout` | Pública + CSRF | 200; revoca refresh y limpia cookies |
+| GET | `/api/v2/auth/csrf` | Pública | 200 `{headerName, token}` y cookie `XSRF-TOKEN` |
+
+Cookies:
+
+- `gtm_session`: JWT de acceso, `HttpOnly`, `SameSite` configurable (`Lax` por defecto), `Secure` configurable (`COOKIE_SECURE=true` en HTTPS), `Path=/`.
+- `gtm_refresh`: token opaco de 256 bits, `HttpOnly`, `SameSite` configurable, `Path=/api/v2/auth`.
+- `XSRF-TOKEN`: cookie CSRF legible por el SPA; las escrituras deben enviar el mismo valor en `X-XSRF-TOKEN`.
+
+Reglas de sesión:
+
+- El refresh se persiste solo como hash SHA-256; cada uso rota el token y revoca el anterior.
+- Reutilizar un refresh revocado invalida todas las sesiones activas del usuario.
+- El frontend usa `credentials: "include"` y reintenta una sola vez tras 401 mediante `/auth/refresh`.
+- El acceso v1 continúa usando `Authorization: Bearer`.
+
+## Recursos v2
+
+Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
+
+- `/api/v2/tareas` y `/api/v2/tareas/{id}`: GET paginado (`page`, `size`, `sortBy`, `direction`, `estado`, `search`), POST, PUT/PATCH parcial y DELETE.
+- PUT/PATCH distingue campos ausentes de `null` explícito: `descripcion: null` y `fechaVencimiento: null` limpian el valor; `etiquetasIds: []` limpia etiquetas; omitir un campo lo conserva.
+- `/api/v2/etiquetas`, `/api/v2/subtareas`, `/api/v2/adjuntos`, `/api/v2/usuarios`.
+- Las operaciones requieren rol `USER`; los recursos se filtran por propietario en el servicio.
+- Adjuntos: solo tipos académicos permitidos (PDF, ofimática, texto/CSV, JPEG/PNG/WebP), máximo 10 MB, validación de firma binaria y descarga únicamente mediante `/api/v2/adjuntos/{id}/descargar`.
+
+## Formato de respuesta
+
+Éxito:
+
+```json
+{ "success": true, "data": {}, "message": "..." }
+```
+
+Error:
+
+```json
+{ "success": false, "message": "Descripción traducible", "errors": {} }
+```
+
+Códigos usados: 200, 201, 400 validación/regla de negocio, 401 no autenticado,
+403 CSRF/rol insuficiente, 404 recurso inexistente o ajeno, 409 duplicado,
+413 archivo demasiado grande y 500 error interno sin detalles sensibles.
+
+## Migración desde v1
+
+1. Desplegar API v2 junto con v1.
+2. Migrar el cliente web a cookies y CSRF.
+3. Anunciar deprecación de v1 con `Deprecation` y `Sunset` cuando se conozcan consumidores externos.
+4. Retirar v1 únicamente mediante una release incompatible autorizada.
+
+Referencias: `src/main/java/.../controller/AuthV2Controller.java`,
+`src/main/java/.../config/SecurityConfig.java`, `docs/incidents/2026-12-14-oauth-release.md`.
