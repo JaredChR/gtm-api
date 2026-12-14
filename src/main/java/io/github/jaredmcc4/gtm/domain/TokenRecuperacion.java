@@ -1,6 +1,5 @@
 package io.github.jaredmcc4.gtm.domain;
 
-import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -16,11 +15,12 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "password_reset_tokens", indexes = {
         @Index(name = "idx_prt_usuario", columnList = "usuario_id"),
         @Index(name = "idx_prt_expira", columnList = "expires_at")
 })
-public class TokenRecuperacion {
+public class TokenRecuperacion implements FechasUtcCreacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,11 +42,4 @@ public class TokenRecuperacion {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    @PrePersist
-    void prefijarFechaUtc() {
-        if (createdAt == null) {
-            createdAt = TiempoUtc.ahora();
-        }
-    }
 }

@@ -1,6 +1,5 @@
 package io.github.jaredmcc4.gtm.domain;
 
-import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -18,11 +17,12 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "recordatorios", indexes = {
         @Index(name = "idx_recordatorios_tarea", columnList = "tarea_id"),
         @Index(name = "idx_recordatorios_estado_programado", columnList = "estado, programado_para")
 })
-public class Recordatorio {
+public class Recordatorio implements FechasUtcCreacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -52,13 +52,6 @@ public class Recordatorio {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    @PrePersist
-    void prefijarFechaUtc() {
-        if (createdAt == null) {
-            createdAt = TiempoUtc.ahora();
-        }
-    }
 
     public enum EstadoRecordatorio {
         PENDIENTE,

@@ -1,7 +1,6 @@
 package io.github.jaredmcc4.gtm.domain;
 
 import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
-import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,10 +19,11 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "oauth_authorization_states", indexes = {
         @Index(name = "idx_oauthstate_expira", columnList = "expires_at")
 })
-public class EstadoOAuth {
+public class EstadoOAuth implements FechasUtcCreacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,11 +63,4 @@ public class EstadoOAuth {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    @PrePersist
-    void prefijarFechaUtc() {
-        if (createdAt == null) {
-            createdAt = TiempoUtc.ahora();
-        }
-    }
 }

@@ -1,6 +1,5 @@
 package io.github.jaredmcc4.gtm.domain;
 
-import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,12 +19,13 @@ import java.util.Set;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "tareas", indexes = {
         @Index(name = "idx_tareas_user_estado", columnList = "usuario_id, estado"),
         @Index(name = "idx_tareas_user_prioridad", columnList = "usuario_id, prioridad"),
         @Index(name = "idx_tareas_vencimiento", columnList = "fecha_vencimiento")
 })
-public class Tarea {
+public class Tarea implements FechasUtcActualizacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -124,22 +124,6 @@ public class Tarea {
      */
     public Set<Etiqueta> getEtiquetas() {
         return new HashSet<>(etiquetas);
-    }
-
-    @PrePersist
-    void prefijarFechasUtc() {
-        LocalDateTime ahora = TiempoUtc.ahora();
-        if (createdAt == null) {
-            createdAt = ahora;
-        }
-        if (updatedAt == null) {
-            updatedAt = ahora;
-        }
-    }
-
-    @PreUpdate
-    void actualizarFechaUtc() {
-        updatedAt = TiempoUtc.ahora();
     }
 
 }

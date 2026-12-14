@@ -1,6 +1,5 @@
 package io.github.jaredmcc4.gtm.domain;
 
-import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,11 +18,12 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "refresh_tokens", indexes = {
         @Index(name = "idx_rt_user", columnList = "usuario_id"),
         @Index(name = "idx_rt_exp", columnList = "expires_at")
 })
-public class RefreshToken {
+public class RefreshToken implements FechasUtcCreacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -50,11 +50,4 @@ public class RefreshToken {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    @PrePersist
-    void prefijarFechaUtc() {
-        if (createdAt == null) {
-            createdAt = TiempoUtc.ahora();
-        }
-    }
 }
