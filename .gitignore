@@ -101,17 +101,30 @@ test-output/
 ############################
 .env
 .env.*
+.envrc
 !.env.example
 !.env.test.example
 .secrets/
 secret/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+application.yml
+application.yaml
+application.properties
 application-*.yml
 application-*.yaml
 application-*.properties
 !src/main/resources/application-example.properties
 !src/test/resources/application-example.properties
-!application.properties
-application.properties
+
+# Skills instaladas localmente
+/.agents/skills/
+/skills-lock.json
 
 ############################
 # Base de datos / Dumps
@@ -120,17 +133,17 @@ application.properties
 *.dump
 src/main/resources/db/migration/local/
 db-dumps/
+/backups/
 
 ############################
 # Subidas de archivos (runtime)
 ############################
-uploads/
-!uploads/.gitkeep
+**/uploads/*
+!/uploads/.gitkeep
 
 ############################
 # Herramientas / QA
 ############################
-*.iml
 .checkstyle/
 .pmd/
 .findsecbugs/
@@ -143,9 +156,7 @@ sonar-report.*
 # Docker / Contenedores
 ############################
 docker/
-*.pid
-**/docker-data/
-.env.docker.local
+docker-data/
 
 ############################
 # Node / Frontend
@@ -155,8 +166,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-dist/
-build/
 *.tsbuildinfo
 
 ############################
@@ -183,7 +192,6 @@ HELP.md
 .cache/
 .cache-loader/
 .parcel-cache/
-.idea_modules/
 *.DS_Store
 
 ############################
@@ -195,6 +203,3 @@ HELP.md
 historias.md
 requerimientos.md
 tecnologias.md
-
-#Uploaded Files
-uploads/
