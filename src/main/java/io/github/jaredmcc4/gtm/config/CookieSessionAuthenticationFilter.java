@@ -29,6 +29,7 @@ public class CookieSessionAuthenticationFilter extends OncePerRequestFilter {
     private static final Set<String> COOKIE_IGNORED_AUTH_PATHS = Set.of(
             "/api/v2/auth/registro",
             "/api/v2/auth/login",
+            "/api/v2/auth/oauth/login",
             "/api/v2/auth/refresh",
             "/api/v2/auth/logout",
             "/api/v2/auth/csrf",

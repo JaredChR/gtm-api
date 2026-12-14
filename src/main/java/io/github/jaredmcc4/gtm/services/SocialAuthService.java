@@ -1,5 +1,6 @@
 package io.github.jaredmcc4.gtm.services;
 
+import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.auth.JwtResponse;
 import io.github.jaredmcc4.gtm.dto.auth.SocialLoginRequest;
 
@@ -16,4 +17,12 @@ public interface SocialAuthService {
      * @return respuesta con tokens listos para el frontend
      */
     JwtResponse login(SocialLoginRequest request);
+
+    /**
+     * Valida la identidad externa y devuelve el usuario habilitado sin emitir tokens v1.
+     *
+     * @param request payload con proveedor y code/access token
+     * @return usuario autenticado
+     */
+    Usuario autenticarUsuario(SocialLoginRequest request);
 }

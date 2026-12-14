@@ -68,6 +68,12 @@ public class SesionServiceImpl implements SesionService {
 
     @Override
     @Transactional
+    public SesionTokens iniciarSesionParaUsuario(Usuario usuario) {
+        return emitirSesion(usuario);
+    }
+
+    @Override
+    @Transactional
     public SesionTokens renovarSesion(String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new UnauthorizedException("Sesión no válida o expirada.");

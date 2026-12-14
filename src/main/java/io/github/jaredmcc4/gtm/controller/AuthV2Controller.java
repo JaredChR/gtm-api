@@ -6,6 +6,7 @@ import io.github.jaredmcc4.gtm.dto.auth.RegistroRequest;
 import io.github.jaredmcc4.gtm.dto.auth.RestablecerPasswordRequest;
 import io.github.jaredmcc4.gtm.dto.auth.SesionActivaDto;
 import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
+import io.github.jaredmcc4.gtm.dto.auth.SocialLoginRequest;
 import io.github.jaredmcc4.gtm.dto.auth.SolicitudRecuperacionRequest;
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
 import io.github.jaredmcc4.gtm.dto.usuario.UsuarioDto;
@@ -17,6 +18,7 @@ import io.github.jaredmcc4.gtm.services.CuentaService;
 import io.github.jaredmcc4.gtm.services.RecoveryService;
 import io.github.jaredmcc4.gtm.services.SesionCookieService;
 import io.github.jaredmcc4.gtm.services.SesionService;
+import io.github.jaredmcc4.gtm.services.SocialAuthService;
 import io.github.jaredmcc4.gtm.services.TurnstileService;
 import io.github.jaredmcc4.gtm.services.UsuarioService;
 import io.github.jaredmcc4.gtm.util.JwtExtractorUtil;
@@ -61,6 +63,7 @@ public class AuthV2Controller {
     private final UsuarioMapper usuarioMapper;
     private final RecoveryService recoveryService;
     private final CuentaService cuentaService;
+    private final SocialAuthService socialAuthService;
 
     @Operation(summary = "Registrar usuario")
     @PostMapping("/registro")
@@ -81,6 +84,17 @@ public class AuthV2Controller {
         SesionTokens tokens = sesionService.iniciarSesion(request);
         cookieService.escribirCookies(response, tokens.accessToken(), tokens.refreshToken());
         return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(tokens.usuario())));
+    }
+
+    @Operation(summary = "Iniciar sesión con proveedor OAuth y crear cookies HttpOnly")
+    @PostMapping("/oauth/login")
+    public ResponseEntity<ApiResponse<UsuarioDto>> oauthLogin(
+            @Valid @RequestBody SocialLoginRequest request,
+            HttpServletResponse response) {
+        var usuario = socialAuthService.autenticarUsuario(request);
+        SesionTokens tokens = sesionService.iniciarSesionParaUsuario(usuario);
+        cookieService.escribirCookies(response, tokens.accessToken(), tokens.refreshToken());
+        return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(usuario)));
     }
 
     @Operation(summary = "Renovar sesión rotando el refresh token")

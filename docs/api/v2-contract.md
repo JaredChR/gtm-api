@@ -12,6 +12,7 @@ JSON nunca contiene tokens de acceso ni refresh.
 |---|---|---|---|
 | POST | `/api/v2/auth/registro` | Pública + Turnstile + CSRF | 201 `ApiResponse<UsuarioDto>` |
 | POST | `/api/v2/auth/login` | Pública + CSRF | 200 `UsuarioDto`; crea cookies |
+| POST | `/api/v2/auth/oauth/login` | Pública + CSRF + OAuth configurado | 200 `UsuarioDto`; valida proveedor y crea cookies v2 |
 | GET | `/api/v2/auth/sesion` | Cookie de sesión | 200 `UsuarioDto` o 401 |
 | POST | `/api/v2/auth/refresh` | Cookie refresh + CSRF | 200 `UsuarioDto`; rota refresh |
 | POST | `/api/v2/auth/logout` | Pública + CSRF | 200; revoca refresh y limpia cookies |
