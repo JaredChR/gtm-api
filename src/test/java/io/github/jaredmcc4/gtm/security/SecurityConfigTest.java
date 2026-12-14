@@ -1,5 +1,6 @@
 package io.github.jaredmcc4.gtm.security;
 
+import io.github.jaredmcc4.gtm.util.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,12 +38,16 @@ class SecurityConfigTest {
     })
     @Import({
             io.github.jaredmcc4.gtm.config.SecurityConfig.class,
-            io.github.jaredmcc4.gtm.config.ProjectConfig.class
+            io.github.jaredmcc4.gtm.config.ProjectConfig.class,
+            JwtUtil.class
     })
     static class TestApp {}
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @Nested
     @DisplayName("Endpoints públicos")
@@ -110,6 +117,27 @@ class SecurityConfigTest {
         void deberiaRechazarAccesoAMetricsConRolUser() throws Exception {
             mockMvc.perform(get("/actuator/metrics"))
                     .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("Debería aceptar un JWT emitido por JwtUtil con el mismo secreto")
+        void deberiaAceptarJwtEmitidoPorLaAplicacion() throws Exception {
+            String token = jwtUtil.generarToken("estudiante@example.com", 42L, List.of("USER"));
+
+            mockMvc.perform(get("/api/v1/tareas")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("Debería rechazar un JWT con firma alterada")
+        void deberiaRechazarJwtConFirmaInvalida() throws Exception {
+            String token = jwtUtil.generarToken("estudiante@example.com", 42L, List.of("USER"));
+            String tampered = token.substring(0, token.length() - 2) + "xx";
+
+            mockMvc.perform(get("/api/v1/tareas")
+                            .header("Authorization", "Bearer " + tampered))
+                    .andExpect(status().isUnauthorized());
         }
     }
 
