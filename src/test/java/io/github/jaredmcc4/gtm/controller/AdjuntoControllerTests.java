@@ -70,7 +70,7 @@ class AdjuntoControllerTests {
                     "file",
                     "documento.pdf",
                     "application/pdf",
-                    "contenido del archivo".getBytes()
+                    "%PDF-1.7\ncontenido del archivo".getBytes()
             );
 
             Adjunto adjunto = Adjunto.builder()

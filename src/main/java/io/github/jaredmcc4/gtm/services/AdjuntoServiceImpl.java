@@ -53,8 +53,11 @@ public class AdjuntoServiceImpl implements AdjuntoService {
         Tarea tarea = tareaService.obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
 
         String nombreArchivo = generarNombreUnico(file.getOriginalFilename());
-        Path directorioUsuario = Paths.get(uploadDir, usuarioId.toString());
-        Path rutaDestino = directorioUsuario.resolve(nombreArchivo);
+        Path directorioUsuario = directorioBase().resolve(usuarioId.toString()).normalize();
+        Path rutaDestino = directorioUsuario.resolve(nombreArchivo).normalize();
+        if (!rutaDestino.startsWith(directorioBase())) {
+            throw new IllegalArgumentException("Ruta de almacenamiento no permitida.");
+        }
 
         try {
             Files.createDirectories(directorioUsuario);
@@ -71,8 +74,12 @@ public class AdjuntoServiceImpl implements AdjuntoService {
             return adjuntoRepository.save(adjunto);
 
         } catch (IOException e) {
+            borrarSiExiste(rutaDestino);
             log.error("Error al guardar el archivo: {}", e.getMessage());
-            throw new RuntimeException("Error al guardar el archivo: " + e.getMessage());
+            throw new RuntimeException("Error al guardar el archivo");
+        } catch (RuntimeException e) {
+            borrarSiExiste(rutaDestino);
+            throw e;
         }
     }
 
@@ -95,13 +102,13 @@ public class AdjuntoServiceImpl implements AdjuntoService {
         log.info("Eliminando adjunto ID: {} Usuario ID: {}", adjuntoId, usuarioId);
         Adjunto adjunto = obtenerAdjuntoPorId(adjuntoId, usuarioId);
 
+        Path ruta = resolverRutaAlmacenada(adjunto.getPath());
         try {
-            Path ruta = Paths.get(adjunto.getPath());
             Files.deleteIfExists(ruta);
             adjuntoRepository.delete(adjunto);
         } catch (IOException e) {
             log.error("Error al eliminar el archivo fisico: {}", e.getMessage());
-            throw new RuntimeException("Error al eliminar el archivo: " + e.getMessage());
+            throw new RuntimeException("Error al eliminar el archivo");
         }
     }
 
@@ -114,17 +121,16 @@ public class AdjuntoServiceImpl implements AdjuntoService {
 
         Adjunto adjunto = obtenerAdjuntoPorId(adjuntoId, usuarioId);
 
+        Path ruta = resolverRutaAlmacenada(adjunto.getPath());
         try {
-            Path ruta = Paths.get(adjunto.getPath());
             Resource resource = new UrlResource(ruta.toUri());
             if (resource.exists() && resource.isReadable()) {
                 return resource;
-            } else {
-                throw new ResourceNotFoundException("El archivo no existe o no puede ser leido.");
             }
+            throw new ResourceNotFoundException("El archivo no existe o no puede ser leído.");
         } catch (MalformedURLException e) {
             log.error("Error al formar la URL del archivo: {}", e.getMessage());
-            throw new RuntimeException("Error al descargar el archivo: " + e.getMessage());
+            throw new RuntimeException("Error al descargar el archivo");
         }
     }
 
@@ -153,12 +159,39 @@ public class AdjuntoServiceImpl implements AdjuntoService {
      */
     private String generarNombreUnico(String nombreOriginal) {
         String extension = "";
-        int ultimo = nombreOriginal.lastIndexOf('.');
-
-        if (ultimo > 0) {
-            extension = nombreOriginal.substring(ultimo);
+        if (nombreOriginal != null) {
+            int ultimo = nombreOriginal.lastIndexOf('.');
+            if (ultimo > 0) {
+                String candidata = nombreOriginal.substring(ultimo);
+                if (candidata.matches("\\.[A-Za-z0-9]{1,10}")) {
+                    extension = candidata.toLowerCase(java.util.Locale.ROOT);
+                }
+            }
         }
         return UUID.randomUUID() + extension;
+    }
+
+    private Path directorioBase() {
+        return Paths.get(uploadDir).toAbsolutePath().normalize();
+    }
+
+    private Path resolverRutaAlmacenada(String path) {
+        if (path == null || path.isBlank()) {
+            throw new ResourceNotFoundException("El archivo no existe o no puede ser leído.");
+        }
+        Path ruta = Paths.get(path).toAbsolutePath().normalize();
+        if (!ruta.startsWith(directorioBase())) {
+            throw new ResourceNotFoundException("El archivo no existe o no puede ser leído.");
+        }
+        return ruta;
+    }
+
+    private void borrarSiExiste(Path ruta) {
+        try {
+            Files.deleteIfExists(ruta);
+        } catch (IOException ignored) {
+            // La compensación no debe ocultar el error original.
+        }
     }
 }
 

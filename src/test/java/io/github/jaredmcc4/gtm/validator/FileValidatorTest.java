@@ -17,10 +17,25 @@ class FileValidatorTest {
                 "file",
                 "doc.pdf",
                 "application/pdf",
-                "contenido".getBytes()
+                "%PDF-1.7\ncontenido".getBytes()
         );
 
         assertThatCode(() -> FileValidator.validate(file)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Debe rechazar extensión o contenido que no coincide con el MIME")
+    void deberiaRechazarSuplantacionDeTipo() {
+        MockMultipartFile htmlComoPdf = new MockMultipartFile(
+                "file", "doc.pdf", "application/pdf", "<html>no</html>".getBytes());
+        assertThatThrownBy(() -> FileValidator.validate(htmlComoPdf))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        MockMultipartFile svg = new MockMultipartFile(
+                "file", "grafico.svg", "image/svg+xml", "<svg></svg>".getBytes());
+        assertThatThrownBy(() -> FileValidator.validate(svg))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("tipo de archivo");
     }
 
     @Test

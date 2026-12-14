@@ -67,7 +67,7 @@ class AdjuntoServiceImplTest {
                 "file",
                 "documento.pdf",
                 "application/pdf",
-                "contenido del archivo".getBytes()
+                "%PDF-1.7\ncontenido del archivo".getBytes()
         );
     }
 
@@ -76,23 +76,23 @@ class AdjuntoServiceImplTest {
     class SubirAdjuntoCasosAdicionales {
 
         @Test
-        @DisplayName("Debe generar nombre válido cuando el archivo no tiene extensión")
+        @DisplayName("Debe normalizar la extensión del archivo almacenado")
         void deberiaGenerarNombreParaArchivoSinExtension() throws IOException {
             ReflectionTestUtils.setField(adjuntoService, "uploadDir", tempDir.toString());
             when(tareaService.obtenerTareaPorIdYUsuarioId(1L, 1L)).thenReturn(tarea);
-            MultipartFile sinExtension = new MockMultipartFile(
+            MultipartFile archivoMayusculas = new MockMultipartFile(
                     "file",
-                    "archivo",
+                    "ARCHIVO.PDF",
                     "application/pdf",
-                    "contenido".getBytes()
+                    "%PDF-1.7\ncontenido".getBytes()
             );
             when(adjuntoRepository.save(any(Adjunto.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            Adjunto adjunto = adjuntoService.subirAdjunto(1L, sinExtension, 1L);
+            Adjunto adjunto = adjuntoService.subirAdjunto(1L, archivoMayusculas, 1L);
 
             assertThat(adjunto.getPath())
                     .isNotBlank()
-                    .doesNotEndWith(".");
+                    .endsWith(".pdf");
         }
     }
 

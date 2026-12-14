@@ -171,7 +171,9 @@ public class AdjuntoController {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(adjunto.getMimeType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + resource.getFilename() + "\"")
+                        org.springframework.http.ContentDisposition.attachment()
+                                .filename(adjunto.getNombre(), java.nio.charset.StandardCharsets.UTF_8)
+                                .build().toString())
                 .body(resource);
     }
 
