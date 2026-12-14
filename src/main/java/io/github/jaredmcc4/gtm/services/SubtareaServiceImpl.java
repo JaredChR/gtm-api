@@ -46,20 +46,20 @@ public class SubtareaServiceImpl implements SubtareaService {
     @Override
     @Transactional
     public Subtarea actualizarSubtarea(Long subtareaId, Subtarea subtareaActualizada, Long usuarioId) {
-        if (subtareaActualizada == null) {
-            throw new IllegalArgumentException("La subtarea a actualizar es obligatoria.");
-        }
         log.info("Actualizando subtarea con ID: {} Usuario ID: {}", subtareaId, usuarioId);
         Subtarea actual = obtenerSubtareaPropia(subtareaId, usuarioId);
 
-        if (subtareaActualizada.getTitulo() != null && !subtareaActualizada.getTitulo().isBlank()) {
-            if (subtareaActualizada.getTitulo().length() > 120) {
-                throw new IllegalArgumentException("El título de la subtarea no puede ser mayor a 120 caracteres.");
+        if (subtareaActualizada != null) {
+            String titulo = subtareaActualizada.getTitulo();
+            if (titulo != null && !titulo.isBlank()) {
+                if (titulo.length() > 120) {
+                    throw new IllegalArgumentException("El título de la subtarea no puede ser mayor a 120 caracteres.");
+                }
+                actual.setTitulo(titulo);
             }
-            actual.setTitulo(subtareaActualizada.getTitulo());
-        }
-        if (subtareaActualizada.getCompletada() != null) {
-            actual.setCompletada(subtareaActualizada.getCompletada());
+            if (subtareaActualizada.getCompletada() != null) {
+                actual.setCompletada(subtareaActualizada.getCompletada());
+            }
         }
 
         return subtareaRepository.save(actual);
