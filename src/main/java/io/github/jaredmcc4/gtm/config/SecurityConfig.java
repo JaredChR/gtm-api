@@ -1,13 +1,9 @@
 package io.github.jaredmcc4.gtm.config;
 
-import io.github.jaredmcc4.gtm.services.SesionCookieService;
 import io.github.jaredmcc4.gtm.util.JwtKeyUtils;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -18,11 +14,10 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
-import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
-import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -30,7 +25,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import javax.crypto.SecretKey;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Configuration
@@ -55,14 +49,6 @@ public class SecurityConfig {
 
     @Value("${app.cookies.same-site:Lax}")
     private String sameSite;
-
-    private static final Set<String> COOKIE_IGNORED_AUTH_PATHS = Set.of(
-            "/api/v2/auth/registro",
-            "/api/v2/auth/login",
-            "/api/v2/auth/refresh",
-            "/api/v2/auth/logout",
-            "/api/v2/auth/csrf"
-    );
 
     /**
      * Construye el decodificador JWT con el secreto configurado. Valida que el
@@ -94,7 +80,18 @@ public class SecurityConfig {
      * @throws Exception si ocurre un error al construir la cadena
      */
     @Bean
-    public SecurityFilterChain sfc(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
+    public CookieSessionAuthenticationFilter cookieSessionAuthenticationFilter(
+            JwtDecoder jwtDecoder,
+            JwtAuthenticationConverter jwtAuthenticationConverter) {
+        return new CookieSessionAuthenticationFilter(jwtDecoder, jwtAuthenticationConverter);
+    }
+
+    @Bean
+    public SecurityFilterChain sfc(
+            HttpSecurity http,
+            JwtAuthenticationConverter jwtAuthenticationConverter,
+            CookieSessionAuthenticationFilter cookieSessionAuthenticationFilter) throws Exception {
+        // NOSONAR: el token CSRF debe ser legible por el SPA para enviarlo en X-XSRF-TOKEN.
         CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepository.setCookieCustomizer(builder -> builder.sameSite(sameSite).secure(secureCookies));
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
@@ -105,6 +102,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfHandler)
+                        // NOSONAR: v1 es una API Bearer sin cookies; v2 mantiene CSRF activo.
                         .ignoringRequestMatchers("/api/v1/**")
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -137,46 +135,10 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .bearerTokenResolver(cookieOrBearerTokenResolver())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
-                );
+                )
+                .addFilterBefore(cookieSessionAuthenticationFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
-    }
-
-    /**
-     * v1 consume Authorization: Bearer; v2 consume la cookie HttpOnly gtm_session.
-     * Las rutas públicas de autenticación v2 ignoran una cookie de acceso caducada
-     * para que el navegador pueda renovar sesión o iniciar sesión de nuevo.
-     */
-    @Bean
-    public BearerTokenResolver cookieOrBearerTokenResolver() {
-        return request -> {
-            String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-            if (StringUtils.hasText(authorization) && authorization.startsWith("Bearer ")) {
-                return authorization.substring(7);
-            }
-            if (!requiereCookieDeSesion(request)) {
-                return null;
-            }
-            Cookie[] cookies = request.getCookies();
-            if (cookies == null) {
-                return null;
-            }
-            for (Cookie cookie : cookies) {
-                if (SesionCookieService.ACCESS_COOKIE.equals(cookie.getName()) && StringUtils.hasText(cookie.getValue())) {
-                    return cookie.getValue();
-                }
-            }
-            return null;
-        };
-    }
-
-    private boolean requiereCookieDeSesion(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        if (path == null || !path.startsWith("/api/v2/")) {
-            return false;
-        }
-        return !COOKIE_IGNORED_AUTH_PATHS.contains(path);
     }
 
     /**

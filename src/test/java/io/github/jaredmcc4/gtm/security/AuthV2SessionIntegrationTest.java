@@ -142,6 +142,35 @@ class AuthV2SessionIntegrationTest {
     }
 
     @Test
+    @DisplayName("recursos v2 aceptan cookie de sesión y exigen CSRF en escrituras")
+    void recursosV2ConCookieYCsrf() throws Exception {
+        CsrfData csrf = csrf();
+        MvcResult login = login(csrf);
+        Cookie session = login.getResponse().getCookie("gtm_session");
+
+        mockMvc.perform(get("/api/v2/tareas").cookie(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content").isArray());
+
+        mockMvc.perform(post("/api/v2/tareas")
+                        .cookie(session, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Preparar examen\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.titulo").value("Preparar examen"));
+
+        mockMvc.perform(post("/api/v2/tareas")
+                        .cookie(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Sin CSRF\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v2/tareas"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("logout limpia cookies y revoca el refresh")
     void logoutRevocaSesion() throws Exception {
         CsrfData csrf = csrf();

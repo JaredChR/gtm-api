@@ -17,7 +17,7 @@ public class SesionCookieService {
 
     public static final String ACCESS_COOKIE = "gtm_session";
     public static final String REFRESH_COOKIE = "gtm_refresh";
-    public static final String REFRESH_COOKIE_PATH = "/api/v2/auth";
+    public static final String REFRESH_COOKIE_PATH = "/api/v2/auth"; // NOSONAR: ruta fija de la API v2
 
     @Value("${app.cookies.secure:false}")
     private boolean secure;

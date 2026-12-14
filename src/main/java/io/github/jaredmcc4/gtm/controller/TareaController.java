@@ -46,7 +46,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/tareas")
+@RequestMapping({"/api/v1/tareas", "/api/v2/tareas"})
 @RequiredArgsConstructor
 @SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Tareas", description = "Gestion de todas las tareas del usuario")

@@ -22,6 +22,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
 
@@ -80,7 +81,7 @@ public class SesionServiceImpl implements SesionService {
             throw new UnauthorizedException("Sesión no válida o expirada.");
         }
 
-        if (!token.getExpiresAt().isAfter(LocalDateTime.now()) || !token.getUsuario().isActivo()) {
+        if (!token.getExpiresAt().isAfter(LocalDateTime.now(ZoneOffset.UTC)) || !token.getUsuario().isActivo()) {
             token.setRevoked(true);
             refreshTokenRepository.save(token);
             throw new UnauthorizedException("Sesión no válida o expirada.");
@@ -121,7 +122,7 @@ public class SesionServiceImpl implements SesionService {
         RefreshToken entidad = RefreshToken.builder()
                 .usuario(usuario)
                 .token(hashToken(refreshToken))
-                .expiresAt(LocalDateTime.now().plusDays(refreshExpirationDays))
+                .expiresAt(LocalDateTime.now(ZoneOffset.UTC).plusDays(refreshExpirationDays))
                 .revoked(false)
                 .build();
         refreshTokenRepository.save(entidad);

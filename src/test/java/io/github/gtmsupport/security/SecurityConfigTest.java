@@ -39,6 +39,7 @@ class SecurityConfigTest {
     @Import({
             io.github.jaredmcc4.gtm.config.SecurityConfig.class,
             io.github.jaredmcc4.gtm.config.ProjectConfig.class,
+            io.github.jaredmcc4.gtm.config.CookieSessionAuthenticationFilter.class,
             JwtUtil.class
     })
     static class TestApp {}

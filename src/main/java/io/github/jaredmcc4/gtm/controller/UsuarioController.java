@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/usuarios")
+@RequestMapping({"/api/v1/usuarios", "/api/v2/usuarios"})
 @RequiredArgsConstructor
 @SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Usuarios", description = "Gestion del perfil de usuario.")
