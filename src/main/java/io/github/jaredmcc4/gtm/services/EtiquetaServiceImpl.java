@@ -41,6 +41,9 @@ public class EtiquetaServiceImpl implements EtiquetaService {
     @Override
     @Transactional
     public Etiqueta crearEtiqueta(Etiqueta etiqueta, Usuario usuario) {
+        if (etiqueta == null || usuario == null) {
+            throw new IllegalArgumentException("La etiqueta y el usuario son obligatorios.");
+        }
         log.info("Creando nueva etiqueta para el usuario con ID: {}", usuario.getId());
 
         if (existeEtiquetaPorNombreYUsuarioId(etiqueta.getNombre(), usuario.getId())) {
@@ -76,6 +79,9 @@ public class EtiquetaServiceImpl implements EtiquetaService {
     @Override
     @Transactional
     public Etiqueta actualizarEtiqueta(Long etiquetaId, Etiqueta etiquetaActualizada, Long usuarioId) {
+        if (etiquetaActualizada == null) {
+            throw new IllegalArgumentException("La etiqueta a actualizar es obligatoria.");
+        }
         log.info("Actualizando etiqueta con ID: {} Usuario ID: {}", etiquetaId, usuarioId);
         Etiqueta etiquetaActual = obtenerEtiquetaPorIdYUsuarioId(etiquetaId, usuarioId);
 
@@ -117,15 +123,17 @@ public class EtiquetaServiceImpl implements EtiquetaService {
      * @throws IllegalArgumentException si no cumple las reglas
      */
     private void validarEtiqueta(Etiqueta etiqueta) {
-        if (etiqueta.getNombre() == null || etiqueta.getNombre().trim().isEmpty()) {
+        String nombre = etiqueta.getNombre();
+        if (nombre == null || nombre.trim().isEmpty()) {
             throw new IllegalArgumentException("El nombre de la etiqueta no puede estar vacío.");
         }
 
-        if (etiqueta.getNombre().length() > 60) {
+        if (nombre.length() > 60) {
             throw new IllegalArgumentException("El nombre de la etiqueta no puede exceder los 60 caracteres.");
         }
 
-        if (etiqueta.getColorHex() == null || !COLOR_HEX_PATTERN.matcher(etiqueta.getColorHex()).matches()) {
+        String colorHex = etiqueta.getColorHex();
+        if (colorHex == null || !COLOR_HEX_PATTERN.matcher(colorHex).matches()) {
             throw new IllegalArgumentException("El color hexadecimal de la etiqueta no es válido. Debe tener el formato #RRGGBB.");
         }
     }

@@ -46,6 +46,9 @@ public class SubtareaServiceImpl implements SubtareaService {
     @Override
     @Transactional
     public Subtarea actualizarSubtarea(Long subtareaId, Subtarea subtareaActualizada, Long usuarioId) {
+        if (subtareaActualizada == null) {
+            throw new IllegalArgumentException("La subtarea a actualizar es obligatoria.");
+        }
         log.info("Actualizando subtarea con ID: {} Usuario ID: {}", subtareaId, usuarioId);
         Subtarea actual = obtenerSubtareaPropia(subtareaId, usuarioId);
 
@@ -86,11 +89,15 @@ public class SubtareaServiceImpl implements SubtareaService {
      * Valida reglas de titulo para una subtarea.
      */
     private void validarSubtarea(Subtarea subtarea) {
-        if (subtarea.getTitulo() == null || subtarea.getTitulo().trim().isEmpty()) {
+        if (subtarea == null) {
+            throw new IllegalArgumentException("La subtarea es obligatoria.");
+        }
+        String titulo = subtarea.getTitulo();
+        if (titulo == null || titulo.trim().isEmpty()) {
             throw new IllegalArgumentException("El título de la subtarea no puede estar vacío.");
         }
 
-        if (subtarea.getTitulo().length() > 120) {
+        if (titulo.length() > 120) {
             throw new IllegalArgumentException("El título de la subtarea no puede exceder los 120 caracteres.");
         }
     }
