@@ -4,7 +4,9 @@ import io.github.jaredmcc4.gtm.domain.RefreshToken;
 import io.github.jaredmcc4.gtm.domain.Rol;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.auth.LoginRequest;
+import io.github.jaredmcc4.gtm.dto.auth.SesionActivaDto;
 import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
+import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
@@ -113,6 +115,34 @@ public class SesionServiceImpl implements SesionService {
     @Transactional
     public void revocarTodasLasSesiones(Long usuarioId) {
         refreshTokenRepository.revokeAllActiveByUsuarioId(usuarioId);
+    }
+
+    @Override
+    public List<SesionActivaDto> listarSesionesActivas(Long usuarioId, String refreshTokenActual) {
+        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        String hashActual = (refreshTokenActual == null || refreshTokenActual.isBlank())
+                ? null
+                : hashToken(refreshTokenActual);
+        return refreshTokenRepository
+                .findByUsuarioIdAndRevokedFalseAndExpiresAtAfterOrderByCreatedAtDesc(usuarioId, ahora)
+                .stream()
+                .map(token -> SesionActivaDto.builder()
+                        .id(token.getId())
+                        .creadaEn(token.getCreatedAt())
+                        .expiraEn(token.getExpiresAt())
+                        .actual(hashActual != null && hashActual.equals(token.getToken()))
+                        .build())
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void revocarSesion(Long usuarioId, Long sesionId) {
+        RefreshToken token = refreshTokenRepository.findByIdAndUsuarioId(sesionId, usuarioId)
+                .filter(activo -> !Boolean.TRUE.equals(activo.getRevoked()))
+                .orElseThrow(() -> new ResourceNotFoundException("Sesión no encontrada."));
+        token.setRevoked(true);
+        refreshTokenRepository.save(token);
     }
 
     private SesionTokens emitirSesion(Usuario usuario) {

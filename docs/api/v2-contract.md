@@ -19,6 +19,9 @@ JSON nunca contiene tokens de acceso ni refresh.
 | POST | `/api/v2/auth/recuperacion` | Pública + CSRF | 200 genérico; envía enlace de un solo uso si la cuenta existe |
 | POST | `/api/v2/auth/restablecer` | Pública + CSRF | 200; valida token vigente, cambia contraseña y revoca sesiones |
 | POST | `/api/v2/auth/cuenta/eliminar` | Cookie/CSRF + contraseña actual | 200; elimina cuenta, datos, adjuntos y cookies |
+| GET | `/api/v2/auth/sesiones` | Cookie de sesión | 200 lista de sesiones activas (`id`, `creadaEn`, `expiraEn`, `actual`) |
+| DELETE | `/api/v2/auth/sesiones` | Cookie/CSRF | 200; revoca todas las sesiones activas y limpia cookies |
+| DELETE | `/api/v2/auth/sesiones/{id}` | Cookie/CSRF | 200; revoca una sesión propia; 404 si no existe o es ajena |
 
 Cookies:
 
@@ -33,6 +36,8 @@ Reglas de sesión:
 - Los tokens de recuperación son aleatorios, se guardan como hash SHA-256, caducan a los 30 minutos por defecto y son de un solo uso; nunca se registran en logs.
 - El frontend usa `credentials: "include"` y reintenta una sola vez tras 401 mediante `/auth/refresh`.
 - El acceso v1 continúa usando `Authorization: Bearer`.
+- Cambiar la contraseña (`PATCH /api/v2/usuarios/cambiar-password`) revoca todas las sesiones activas y los tokens de recuperación vigentes, y limpia las cookies del cliente.
+- `PUT /api/v2/usuarios/perfil` valida que `zonaHoraria` sea una zona IANA existente.
 
 ## Recursos v2
 

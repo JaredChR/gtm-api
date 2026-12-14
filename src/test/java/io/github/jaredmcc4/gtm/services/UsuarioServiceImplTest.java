@@ -3,6 +3,8 @@ package io.github.jaredmcc4.gtm.services;
 import io.github.jaredmcc4.gtm.builders.UsuarioTestBuilder;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
+import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
+import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +31,12 @@ class UsuarioServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    private TokenRecuperacionRepository tokenRecuperacionRepository;
 
     @InjectMocks
     private UsuarioServiceImpl usuarioService;
@@ -108,6 +116,7 @@ class UsuarioServiceImplTest {
                     .hasMessageContaining("no puede ser mayor a 120 caracteres");
 
             verify(usuarioRepository, never()).save(any());
+            verify(usuarioRepository, never()).saveAndFlush(any());
         }
 
         @Test
@@ -123,6 +132,23 @@ class UsuarioServiceImplTest {
             Usuario resultado = usuarioService.actualizarUsuario(1L, usuarioActualizado);
 
             assertThat(resultado.getZonaHoraria()).isEqualTo("America/New_York");
+        }
+
+        @Test
+        @DisplayName("Debería rechazar una zona horaria IANA inválida")
+        void deberiaRechazarZonaHorariaInvalida() {
+            Usuario usuarioActualizado = Usuario.builder()
+                    .zonaHoraria("Marte/Olympus")
+                    .build();
+
+            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+
+            assertThatThrownBy(() -> usuarioService.actualizarUsuario(1L, usuarioActualizado))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Zona horaria inválida");
+
+            verify(usuarioRepository, never()).save(any());
+            verify(usuarioRepository, never()).saveAndFlush(any());
         }
 
         @Test
@@ -159,15 +185,17 @@ class UsuarioServiceImplTest {
             when(passwordEncoder.matches(passwordActual, usuarioBase.getContrasenaHash())).thenReturn(true);
             when(passwordEncoder.matches(passwordNueva, usuarioBase.getContrasenaHash())).thenReturn(false);
             when(passwordEncoder.encode(passwordNueva)).thenReturn(hashNuevo);
-            when(usuarioRepository.save(any(Usuario.class))).thenReturn(usuarioBase);
+            when(usuarioRepository.saveAndFlush(any(Usuario.class))).thenReturn(usuarioBase);
 
             usuarioService.cambiarPassword(1L, passwordActual, passwordNueva);
 
             verify(passwordEncoder).matches(passwordActual, hashActual);
             verify(passwordEncoder).encode(passwordNueva);
-            verify(usuarioRepository).save(argThat(usuario ->
+            verify(usuarioRepository).saveAndFlush(argThat(usuario ->
                     usuario.getContrasenaHash().equals(hashNuevo)
             ));
+            verify(refreshTokenRepository).revokeAllActiveByUsuarioId(1L);
+            verify(tokenRecuperacionRepository).invalidateActiveByUsuarioId(eq(1L), any());
         }
 
         @Test
@@ -184,6 +212,7 @@ class UsuarioServiceImplTest {
                     .hasMessageContaining("La contraseña actual es incorrecta");
 
             verify(usuarioRepository, never()).save(any());
+            verify(usuarioRepository, never()).saveAndFlush(any());
         }
 
         @Test
@@ -200,6 +229,7 @@ class UsuarioServiceImplTest {
                     .hasMessageContaining("debe ser diferente de la actual");
 
             verify(usuarioRepository, never()).save(any());
+            verify(usuarioRepository, never()).saveAndFlush(any());
         }
 
         @Test
@@ -217,6 +247,7 @@ class UsuarioServiceImplTest {
                     .hasMessageContaining("La contraseña nueva debe tener al menos 8 caracteres.");
 
             verify(usuarioRepository, never()).save(any());
+            verify(usuarioRepository, never()).saveAndFlush(any());
         }
 
         @Test
@@ -232,6 +263,7 @@ class UsuarioServiceImplTest {
                     .hasMessageContaining("La contraseña nueva debe tener al menos 8 caracteres.");
 
             verify(usuarioRepository, never()).save(any());
+            verify(usuarioRepository, never()).saveAndFlush(any());
         }
     }
 }
