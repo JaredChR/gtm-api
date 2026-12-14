@@ -132,6 +132,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/subtareas/**", "/api/v2/subtareas/**").hasRole("USER")
                         .requestMatchers("/api/v1/usuarios/**", "/api/v2/usuarios/**").hasRole("USER")
                         .requestMatchers("/api/v1/adjuntos/**", "/api/v2/adjuntos/**").hasRole("USER")
+                        .requestMatchers("/api/v2/recordatorios/**").hasRole("USER")
                         .requestMatchers("/api/v2/auth/sesion", "/api/v2/auth/cuenta/**").hasRole("USER")
 
                         .anyRequest().authenticated()
