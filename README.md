@@ -101,6 +101,29 @@ Invoke-RestMethod http://localhost:2828/actuator/health
 - Los volúmenes `db_data` y `uploads` preservan datos entre reinicios. No los
   elimines sin autorización y respaldo.
 
+## Demo local integrada (frontend + API + MySQL + Mailpit)
+
+Con ambos repositorios clonados como hermanos (`H:/GTM/gtm-api` y
+`H:/GTM/gtm-frontend`), el backend incluye un compose adicional que construye el
+frontend sin acoplar los repositorios:
+
+```powershell
+# Desde gtm-api, con .env local configurado (incluye NEXT_PUBLIC_APP_URL y CORS_ALLOWED_ORIGINS)
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait
+docker compose ps
+Invoke-RestMethod http://localhost:3000/api/health
+Invoke-RestMethod http://localhost:2828/actuator/health
+```
+
+- Aplicación web: `http://localhost:3000`.
+- API: `http://localhost:2828`; Mailpit: `http://localhost:8025`.
+- Las variables `NEXT_PUBLIC_*` del compose son argumentos de build públicos; no
+  colocar secretos en ellas.
+- Para un puerto de frontend distinto, ajustar `FRONTEND_PORT`,
+  `NEXT_PUBLIC_APP_URL` y `CORS_ALLOWED_ORIGINS` de forma coherente.
+- `docker-compose.demo.yml` usa el contexto `../gtm-frontend`; cada repositorio
+  conserva su ejecución independiente y su propio Dockerfile.
+
 ## Ejecución local sin contenedor de API
 
 ```powershell
@@ -148,6 +171,9 @@ frontend usa `/api/v2` con cookies y CSRF.
 - `V4__password_reset_tokens.sql`: tokens de recuperación hasheados.
 - `V5__recordatorios.sql`: recordatorios internos.
 - `V6__task_version.sql`: columna `version` para bloqueo optimista.
+- `V7__oauth_identities_and_states.sql`: identidades OAuth y estados PKCE.
+- `V8__oauth_state_hash_varchar.sql`: alinea hashes OAuth con el mapeo JPA.
+- `V9__password_reset_token_hash_varchar.sql`: alinea `token_hash` de recuperación con el mapeo JPA.
 
 No se editan migraciones aplicadas; cualquier cambio de esquema se añade como
 migración incremental y se prueba sobre base vacía y actualizada.
