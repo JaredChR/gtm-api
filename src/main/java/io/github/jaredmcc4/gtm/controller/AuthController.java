@@ -55,7 +55,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UsuarioDto>> registrarUsuario(
             @Valid @RequestBody RegistroRequest request,
             HttpServletRequest httpRequest) {
-        log.info("POST /api/v1/auth/registro - Email: {}", request.getEmail());
+        log.info("POST /api/v1/auth/registro");
         
         // Verificar Turnstile token
         String clientIp = obtenerClientIp(httpRequest);
@@ -97,7 +97,7 @@ public class AuthController {
     })
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<JwtResponse>> login(@Valid @RequestBody LoginRequest request) {
-        log.info("POST /api/v1/auth/login - Email: {}", request.getEmail());
+        log.info("POST /api/v1/auth/login");
         var jwtResponse = authService.autenticarUsuario(request);
         return ResponseEntity.ok(ApiResponse.success("Autenticacion exitosa", jwtResponse));
     }

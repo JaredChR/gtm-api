@@ -155,7 +155,7 @@ public class TareaController {
             @Parameter(description = "Tamano de pagina", example = "10") @RequestParam(defaultValue = "10") int size
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/buscar - Usuario ID: {}, Texto: '{}'", usuarioId, texto);
+        log.info("GET /api/v1/tareas/buscar - Usuario ID: {}", usuarioId);
 
         Pageable pageable = PageRequest.of(page, size);
         Page<Tarea> tareaPage = tareaService.buscarTareasPorTexto(usuarioId, texto, pageable);
@@ -195,8 +195,8 @@ public class TareaController {
         @Parameter(description = "Tamano de pagina", example = "10") @RequestParam(defaultValue = "10") int size
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/filtrar - Usuario ID: {}, Estado: {}, Prioridad: {}, Titulo: '{}'",
-                usuarioId, estado, prioridad, titulo);
+        log.info("GET /api/v1/tareas/filtrar - Usuario ID: {}, Estado: {}, Prioridad: {}",
+                usuarioId, estado, prioridad);
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<Tarea> tareaPage = tareaService.filtrarTareas(usuarioId, estado, titulo, prioridad, pageable);
@@ -368,7 +368,7 @@ public class TareaController {
             @Valid @RequestBody CrearTareaRequest request
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("POST /api/v1/tareas - Usuario ID: {}, Titulo: '{}'", usuarioId, request.getTitulo());
+        log.info("POST /api/v1/tareas - Usuario ID: {}", usuarioId);
 
         var usuario = usuarioService.obtenerUsuarioPorId(usuarioId);
 

@@ -70,8 +70,7 @@ public class SocialAuthServiceImpl implements SocialAuthService {
 
     private void validarConfiguracion(OAuthProviderProperties.Provider cfg, OAuthProvider provider) {
         if (!StringUtils.hasText(cfg.getClientId()) || !StringUtils.hasText(cfg.getClientSecret())) {
-            log.error("OAuth {} - clientId presente: {}, clientSecret presente: {}", 
-                    provider, StringUtils.hasText(cfg.getClientId()), StringUtils.hasText(cfg.getClientSecret()));
+            log.warn("Configuración OAuth incompleta para {}", provider);
             throw new IllegalStateException("Faltan credenciales (clientId/clientSecret) para " + provider);
         }
         if (!StringUtils.hasText(cfg.getTokenUri()) || !StringUtils.hasText(cfg.getUserInfoUri())) {
@@ -109,11 +108,11 @@ public class SocialAuthServiceImpl implements SocialAuthService {
                 .body(new ParameterizedTypeReference<Map<String, Object>>() {});
 
         if (tokenResponse == null || !tokenResponse.containsKey("access_token")) {
-            log.error("Token response de {}: {}", provider, tokenResponse);
+            log.warn("El proveedor OAuth {} no devolvió access_token", provider);
             throw new IllegalStateException("No se pudo obtener el access token de " + provider);
         }
         String token = Objects.toString(tokenResponse.get("access_token"));
-        log.info("Access token obtenido de {} (longitud: {})", provider, token.length());
+        log.debug("Access token recibido del proveedor OAuth {}", provider);
         return token;
     }
 

@@ -130,8 +130,7 @@ public class SubtareaController {
             @Valid @RequestBody SubtareaDto subtareaDto
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("POST /api/v1/subtareas/tarea/{} - Usuario ID: {}, Titulo: '{}'",
-                tareaId, usuarioId, subtareaDto.getTitulo());
+        log.info("POST /api/v1/subtareas/tarea/{} - Usuario ID: {}", tareaId, usuarioId);
 
         Subtarea subtarea = subtareaMapper.toEntity(subtareaDto);
         Subtarea subtareaCreada = subtareaService.crearSubtarea(tareaId, subtarea, usuarioId);

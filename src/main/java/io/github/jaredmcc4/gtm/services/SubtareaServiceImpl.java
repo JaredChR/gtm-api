@@ -34,6 +34,8 @@ public class SubtareaServiceImpl implements SubtareaService {
         Tarea tarea = tareaRepository.findByIdAndUsuarioId(tareaId, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada o no pertenece al usuario."));
         validarSubtarea(subtarea);
+        // Un cliente nunca puede imponer el ID de una subtarea ajena existente.
+        subtarea.setId(null);
         subtarea.setTarea(tarea);
         return subtareaRepository.save(subtarea);
     }
@@ -47,14 +49,17 @@ public class SubtareaServiceImpl implements SubtareaService {
         log.info("Actualizando subtarea con ID: {} Usuario ID: {}", subtareaId, usuarioId);
         Subtarea actual = obtenerSubtareaPropia(subtareaId, usuarioId);
 
-        if (subtareaActualizada.getTitulo() != null && !subtareaActualizada.getTitulo().isBlank()) {
-            if (subtareaActualizada.getTitulo().length() > 120) {
-                throw new IllegalArgumentException("El título de la subtarea no puede ser mayor a 120 caracteres.");
+        if (subtareaActualizada != null) {
+            String titulo = subtareaActualizada.getTitulo();
+            if (titulo != null && !titulo.isBlank()) {
+                if (titulo.length() > 120) {
+                    throw new IllegalArgumentException("El título de la subtarea no puede ser mayor a 120 caracteres.");
+                }
+                actual.setTitulo(titulo);
             }
-            actual.setTitulo(subtareaActualizada.getTitulo());
-        }
-        if (subtareaActualizada.getCompletada() != null) {
-            actual.setCompletada(subtareaActualizada.getCompletada());
+            if (subtareaActualizada.getCompletada() != null) {
+                actual.setCompletada(subtareaActualizada.getCompletada());
+            }
         }
 
         return subtareaRepository.save(actual);
@@ -84,11 +89,15 @@ public class SubtareaServiceImpl implements SubtareaService {
      * Valida reglas de titulo para una subtarea.
      */
     private void validarSubtarea(Subtarea subtarea) {
-        if (subtarea.getTitulo() == null || subtarea.getTitulo().trim().isEmpty()) {
+        if (subtarea == null) {
+            throw new IllegalArgumentException("La subtarea es obligatoria.");
+        }
+        String titulo = subtarea.getTitulo();
+        if (titulo == null || titulo.trim().isEmpty()) {
             throw new IllegalArgumentException("El título de la subtarea no puede estar vacío.");
         }
 
-        if (subtarea.getTitulo().length() > 120) {
+        if (titulo.length() > 120) {
             throw new IllegalArgumentException("El título de la subtarea no puede exceder los 120 caracteres.");
         }
     }

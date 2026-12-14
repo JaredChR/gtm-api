@@ -89,7 +89,7 @@ public class TurnstileServiceImpl implements TurnstileService {
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Error al verificar token de Turnstile", e);
+            log.error("Error al verificar token de Turnstile: {}", e.getClass().getSimpleName());
             throw new IllegalArgumentException("Error al verificar el captcha.");
         }
     }

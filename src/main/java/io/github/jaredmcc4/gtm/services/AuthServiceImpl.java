@@ -55,7 +55,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public Usuario registrarUsuario(RegistroRequest registroRequest) {
-        log.info("Registrando usuario nuevo con el email: {}", registroRequest.getEmail());
+        log.info("Registrando nuevo usuario");
 
         if (usuarioRepository.existsByEmail(registroRequest.getEmail())) {
             throw new IllegalArgumentException("Ya existe un usuario con el email proporcionado.");
@@ -86,7 +86,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public JwtResponse autenticarUsuario(LoginRequest loginRequest) {
-        log.info("Autenticando usuario con el email: {}", loginRequest.getEmail());
+        log.info("Autenticando usuario");
 
         Usuario usuario = usuarioRepository.findByEmail(loginRequest.getEmail())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas."));
