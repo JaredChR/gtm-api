@@ -1,7 +1,9 @@
 package io.github.jaredmcc4.gtm.config;
 
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
+import io.github.jaredmcc4.gtm.repository.EstadoOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.IdentidadOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
@@ -59,5 +61,15 @@ public class MockRepositoriesConfig {
     @Bean
     public RecordatorioRepository recordatorioRepository() {
         return Mockito.mock(RecordatorioRepository.class);
+    }
+
+    @Bean
+    public IdentidadOAuthRepository identidadOAuthRepository() {
+        return Mockito.mock(IdentidadOAuthRepository.class);
+    }
+
+    @Bean
+    public EstadoOAuthRepository estadoOAuthRepository() {
+        return Mockito.mock(EstadoOAuthRepository.class);
     }
 }
