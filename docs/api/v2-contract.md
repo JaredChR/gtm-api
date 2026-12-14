@@ -61,6 +61,26 @@ Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 - Las operaciones requieren rol `USER`; los recursos se filtran por propietario en el servicio.
 - Adjuntos: solo tipos académicos permitidos (PDF, ofimática, texto/CSV, JPEG/PNG/WebP), máximo 10 MB, validación de firma binaria y descarga únicamente mediante `/api/v2/adjuntos/{id}/descargar`.
 
+## Fechas y zonas horarias
+
+Política global (`GTM-DB-004`, ADR-0007): todos los instantes persistidos y
+transportados son UTC.
+
+- Las respuestas JSON serializan fechas/hora como ISO-8601 UTC con sufijo `Z`
+  (`2026-12-21T10:00:00Z`): `fechaVencimiento`, `createdAt`, `updatedAt`,
+  `programadoPara`, `notificadoEn`, `leidoEn`, `creadaEn`, `expiraEn`,
+  `checkedAt`, etc.
+- Las entradas JSON aceptan `Z`, un offset explícito (por ejemplo
+  `2026-12-21T19:00:00+09:00` se normaliza a `2026-12-21T10:00:00Z`) o un
+  valor naive legado interpretado como UTC.
+- `desde` y `hasta` en `/tareas` y `/tareas/calendario` aceptan ISO-8601 con
+  `Z` u offset y se convierten a UTC antes de consultar.
+- `zonaHoraria` del usuario es una preferencia IANA de presentación/entrada del
+  frontend; no altera el almacenamiento UTC ni las consultas del backend.
+- El frontend convierte los inputs locales del navegador a UTC al guardar y
+  presenta las fechas en la zona local del usuario; las tareas se agrupan por
+  día local en el calendario.
+
 ## Formato de respuesta
 
 Éxito:

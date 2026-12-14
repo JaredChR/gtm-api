@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -20,11 +19,12 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "identidades_oauth", uniqueConstraints = {
         @UniqueConstraint(name = "uk_idoauth_provider_subject", columnNames = {"provider", "provider_subject"}),
         @UniqueConstraint(name = "uk_idoauth_usuario_provider", columnNames = {"usuario_id", "provider"})
 })
-public class IdentidadOAuth {
+public class IdentidadOAuth implements FechasUtcCreacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,7 +45,6 @@ public class IdentidadOAuth {
     @Column(name = "provider_subject", nullable = false, length = 191)
     private String providerSubject;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }

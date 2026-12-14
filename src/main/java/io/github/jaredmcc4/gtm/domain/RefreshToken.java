@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -19,11 +18,12 @@ import java.time.LocalDateTime;
 @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "refresh_tokens", indexes = {
         @Index(name = "idx_rt_user", columnList = "usuario_id"),
         @Index(name = "idx_rt_exp", columnList = "expires_at")
 })
-public class RefreshToken {
+public class RefreshToken implements FechasUtcCreacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,7 +48,6 @@ public class RefreshToken {
     @Builder.Default
     private Boolean revoked = false;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }

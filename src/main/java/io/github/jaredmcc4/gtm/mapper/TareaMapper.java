@@ -2,6 +2,7 @@ package io.github.jaredmcc4.gtm.mapper;
 
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.dto.tarea.TareaDto;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +30,7 @@ public class TareaMapper {
                 .descripcion(tarea.getDescripcion())
                 .prioridad(tarea.getPrioridad())
                 .estado(tarea.getEstado())
-                .fechaVencimiento(tarea.getFechaVencimiento() != null ? tarea.getFechaVencimiento().toString() : null)
+                .fechaVencimiento(TiempoUtc.formatoIso(tarea.getFechaVencimiento()))
                 .etiquetas(tarea.getEtiquetas().stream()
                         .map(etiquetaMapper::toDto)
                         .collect(Collectors.toSet()))

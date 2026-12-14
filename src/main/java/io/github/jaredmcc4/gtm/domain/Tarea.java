@@ -5,8 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -21,12 +19,13 @@ import java.util.Set;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Entity
+@EntityListeners(FechasUtcListener.class)
 @Table(name = "tareas", indexes = {
         @Index(name = "idx_tareas_user_estado", columnList = "usuario_id, estado"),
         @Index(name = "idx_tareas_user_prioridad", columnList = "usuario_id, prioridad"),
         @Index(name = "idx_tareas_vencimiento", columnList = "fecha_vencimiento")
 })
-public class Tarea {
+public class Tarea implements FechasUtcActualizacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -72,11 +71,9 @@ public class Tarea {
     @Setter(AccessLevel.NONE)
     private Set<Etiqueta> etiquetas = new HashSet<>();
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 

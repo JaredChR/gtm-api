@@ -5,6 +5,7 @@ import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.etiqueta.EtiquetaDto;
 import io.github.jaredmcc4.gtm.dto.tarea.TareaDto;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -54,7 +55,9 @@ class TareaMapperTest {
         assertThat(dto).isNotNull();
         assertThat(dto.getId()).isEqualTo(10L);
         assertThat(dto.getTitulo()).isEqualTo("Revisar PR");
-        assertThat(dto.getFechaVencimiento()).isEqualTo(tarea.getFechaVencimiento().toString());
+        assertThat(dto.getFechaVencimiento())
+                .isEqualTo(TiempoUtc.formatoIso(tarea.getFechaVencimiento()))
+                .endsWith("Z");
         assertThat(dto.getEtiquetas()).hasSize(1);
     }
 

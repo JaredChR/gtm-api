@@ -12,6 +12,7 @@ import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,7 +21,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -116,7 +116,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken token = refreshTokenRepository.findByToken(refreshToken)
                 .orElseThrow(() -> new ResourceNotFoundException("El refresh token es inválido."));
 
-        if (token.getRevoked() || token.getExpiresAt().isBefore(LocalDateTime.now())) {
+        if (token.getRevoked() || token.getExpiresAt().isBefore(TiempoUtc.ahora())) {
             throw new UnauthorizedException("El refresh token ha sido revocado o expirado.");
         }
 
@@ -197,7 +197,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken refreshToken = RefreshToken.builder()
                 .usuario(usuario)
                 .token(token)
-                .expiresAt(LocalDateTime.now().plusDays(30))
+                .expiresAt(TiempoUtc.ahora().plusDays(30))
                 .revoked(false)
                 .build();
 

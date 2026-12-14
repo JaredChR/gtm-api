@@ -5,6 +5,7 @@ import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,7 +23,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 
@@ -61,7 +61,7 @@ public class RecoveryServiceImpl implements RecoveryService {
                 log.info("Solicitud de recuperación para cuenta no activa");
                 return;
             }
-            LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+            LocalDateTime ahora = TiempoUtc.ahora();
             tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuario.getId(), ahora);
             String rawToken = generarToken();
             TokenRecuperacion token = TokenRecuperacion.builder()
@@ -83,7 +83,7 @@ public class RecoveryServiceImpl implements RecoveryService {
         }
         TokenRecuperacion token = tokenRecuperacionRepository.findByTokenHash(hashToken(rawToken))
                 .orElseThrow(() -> new IllegalArgumentException("Token inválido o expirado."));
-        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime ahora = TiempoUtc.ahora();
         if (token.getUsedAt() != null || !token.getExpiresAt().isAfter(ahora)) {
             throw new IllegalArgumentException("Token inválido o expirado.");
         }

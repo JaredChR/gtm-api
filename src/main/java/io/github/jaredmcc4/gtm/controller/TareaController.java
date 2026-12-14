@@ -15,6 +15,7 @@ import io.github.jaredmcc4.gtm.services.TareaService;
 import io.github.jaredmcc4.gtm.services.UsuarioService;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
 import io.github.jaredmcc4.gtm.util.PageUtil;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -29,7 +30,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -69,6 +69,25 @@ public class TareaController {
      * @return identificador interno del usuario autenticado
      * @throws UnauthorizedException si no hay JWT valido en el contexto
      */
+    private LocalDateTime parsearFechaOpcional(String valor, String nombre) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return TiempoUtc.parsear(valor);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "El parámetro " + nombre + " no es una fecha/hora ISO-8601 válida.");
+        }
+    }
+
+    private LocalDateTime parsearFechaRequerida(String valor, String nombre) {
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalArgumentException("El parámetro " + nombre + " es obligatorio.");
+        }
+        return parsearFechaOpcional(valor, nombre);
+    }
+
     private void validarPaginacionYOrden(int page, int size, String sortBy, String direction) {
         if (page < 0) {
             throw new IllegalArgumentException("La página debe ser mayor o igual a 0.");
@@ -131,10 +150,10 @@ public class TareaController {
             @Parameter(description = "Filtrar por prioridad") @RequestParam(required = false) Tarea.Prioridad prioridad,
             @Parameter(description = "Filtrar por etiqueta") @RequestParam(required = false) Long etiquetaId,
             @Parameter(description = "Texto a buscar en titulo/descripcion") @RequestParam(required = false) String search,
-            @Parameter(description = "Vencimiento desde (ISO-8601)")
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime desde,
-            @Parameter(description = "Vencimiento hasta (ISO-8601)")
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime hasta
+            @Parameter(description = "Vencimiento desde (ISO-8601 UTC u offset)")
+            @RequestParam(required = false) String desde,
+            @Parameter(description = "Vencimiento hasta (ISO-8601 UTC u offset)")
+            @RequestParam(required = false) String hasta
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
 
@@ -143,11 +162,14 @@ public class TareaController {
         Sort sort = Sort.by(Sort.Direction.fromString(direction.toUpperCase()), sortBy);
         Pageable pageable = PageRequest.of(page, size, sort);
 
+        LocalDateTime desdeUtc = parsearFechaOpcional(desde, "desde");
+        LocalDateTime hastaUtc = parsearFechaOpcional(hasta, "hasta");
         boolean tieneFiltros = estado != null || prioridad != null || etiquetaId != null
-                || (search != null && !search.isBlank()) || desde != null || hasta != null;
+                || (search != null && !search.isBlank()) || desdeUtc != null || hastaUtc != null;
         Page<Tarea> tareaPage;
         if (tieneFiltros) {
-            FiltrosTarea filtros = new FiltrosTarea(estado, prioridad, search, etiquetaId, desde, hasta);
+            FiltrosTarea filtros = new FiltrosTarea(
+                    estado, prioridad, search, etiquetaId, desdeUtc, hastaUtc);
             tareaPage = tareaService.buscarTareasConFiltros(usuarioId, filtros, pageable);
         } else {
             tareaPage = tareaService.obtenerTareasPorUsuarioId(usuarioId, pageable);
@@ -167,14 +189,16 @@ public class TareaController {
     @GetMapping("/calendario")
     public ResponseEntity<ApiResponse<List<TareaDto>>> obtenerTareasCalendario(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-            @Parameter(description = "Fecha/hora inicial ISO-8601")
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime desde,
-            @Parameter(description = "Fecha/hora final ISO-8601")
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime hasta
+            @Parameter(description = "Fecha/hora inicial ISO-8601 UTC u offset", example = "2026-12-01T06:00:00Z")
+            @RequestParam String desde,
+            @Parameter(description = "Fecha/hora final ISO-8601 UTC u offset", example = "2027-01-01T05:59:59Z")
+            @RequestParam String hasta
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
         log.info("GET /api/v1/tareas/calendario - Usuario ID: {}", usuarioId);
-        List<Tarea> tareas = tareaService.obtenerTareasEnRango(usuarioId, desde, hasta);
+        LocalDateTime desdeUtc = parsearFechaRequerida(desde, "desde");
+        LocalDateTime hastaUtc = parsearFechaRequerida(hasta, "hasta");
+        List<Tarea> tareas = tareaService.obtenerTareasEnRango(usuarioId, desdeUtc, hastaUtc);
         List<TareaDto> tareasDto = tareas.stream().map(tareaMapper::toDto).toList();
         return ResponseEntity.ok(ApiResponse.success("Calendario obtenido", tareasDto));
     }

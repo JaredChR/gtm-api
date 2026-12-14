@@ -9,6 +9,7 @@ import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
 import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -65,7 +66,7 @@ public class TareaServiceImpl implements TareaService {
         if (cantidadDias < 1 || cantidadDias > 90) {
             throw new IllegalArgumentException("La cantidad de días debe estar entre 1 y 90.");
         }
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = TiempoUtc.ahora();
         LocalDateTime limite = ahora.plusDays(cantidadDias);
         log.debug("Obteniendo tareas proximas a vencer Usuario ID: {} Desde: {} Hasta: {}", usuarioId, ahora, limite);
         return tareaRepository.findProximasVencer(usuarioId, ahora, limite);

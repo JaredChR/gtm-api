@@ -11,6 +11,7 @@ import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,7 +25,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
 
@@ -89,7 +89,7 @@ public class SesionServiceImpl implements SesionService {
             throw new UnauthorizedException("Sesión no válida o expirada.");
         }
 
-        if (!token.getExpiresAt().isAfter(LocalDateTime.now(ZoneOffset.UTC)) || !token.getUsuario().isActivo()) {
+        if (!token.getExpiresAt().isAfter(TiempoUtc.ahora()) || !token.getUsuario().isActivo()) {
             token.setRevoked(true);
             refreshTokenRepository.save(token);
             throw new UnauthorizedException("Sesión no válida o expirada.");
@@ -125,7 +125,7 @@ public class SesionServiceImpl implements SesionService {
 
     @Override
     public List<SesionActivaDto> listarSesionesActivas(Long usuarioId, String refreshTokenActual) {
-        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime ahora = TiempoUtc.ahora();
         String hashActual = (refreshTokenActual == null || refreshTokenActual.isBlank())
                 ? null
                 : hashToken(refreshTokenActual);
@@ -158,7 +158,7 @@ public class SesionServiceImpl implements SesionService {
         RefreshToken entidad = RefreshToken.builder()
                 .usuario(usuario)
                 .token(hashToken(refreshToken))
-                .expiresAt(LocalDateTime.now(ZoneOffset.UTC).plusDays(refreshExpirationDays))
+                .expiresAt(TiempoUtc.ahora().plusDays(refreshExpirationDays))
                 .revoked(false)
                 .build();
         refreshTokenRepository.save(entidad);

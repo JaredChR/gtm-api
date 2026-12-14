@@ -4,7 +4,7 @@ param(
 
 # Verificación aislada de backup/restauración (GTM-DB-005).
 # Crea dos contenedores efímeros propios con nombres aleatorios, aplica las
-# migraciones V1..V9, inserta datos sintéticos, respalda, restaura en un
+# migraciones V1..V10, inserta datos sintéticos, respalda, restaura en un
 # contenedor limpio y compara checksums. No monta ni elimina volúmenes
 # existentes del proyecto.
 
@@ -38,7 +38,7 @@ function Run-SqlFile {
     param([string]$ContainerName, [string]$LocalFile, [string]$TargetFile)
     docker cp $LocalFile "${ContainerName}:${TargetFile}"
     if ($LASTEXITCODE -ne 0) { throw "No se pudo copiar $LocalFile" }
-    docker exec $ContainerName sh -c "MYSQL_PWD=`"`$MYSQL_ROOT_PASSWORD`" mysql -uroot < $TargetFile"
+    docker exec $ContainerName sh -c "MYSQL_PWD=`"`$MYSQL_ROOT_PASSWORD`" mysql -uroot gtm < $TargetFile"
     if ($LASTEXITCODE -ne 0) { throw "Falló la ejecución de $TargetFile" }
 }
 
@@ -60,10 +60,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "No se pudo iniciar el contenedor MySQL origen." }
     Wait-MySql -ContainerName $sourceName
 
-    docker cp $migrationsDir "${sourceName}:/tmp/migrations"
-    if ($LASTEXITCODE -ne 0) { throw "No se pudieron copiar las migraciones." }
-    docker exec $sourceName sh -c 'for f in /tmp/migrations/V*.sql; do MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot gtm < "$f" || exit 1; done'
-    if ($LASTEXITCODE -ne 0) { throw "Falló la aplicación de migraciones V1..V9." }
+    # Aplicar en orden numérico de versión (V1, V2, ..., V10), no lexicográfico.
+    $migrationFiles = Get-ChildItem -Path $migrationsDir -Filter "V*.sql" |
+        Sort-Object { [int]([regex]::Match($_.Name, '^V(\d+)__').Groups[1].Value) }
+    if (-not $migrationFiles) { throw "No se encontraron migraciones en $migrationsDir" }
+    foreach ($migration in $migrationFiles) {
+        Run-SqlFile -ContainerName $sourceName -LocalFile $migration.FullName -TargetFile "/tmp/$($migration.Name)"
+    }
 
     $sampleSql = Join-Path $tempRoot "sample.sql"
     @"

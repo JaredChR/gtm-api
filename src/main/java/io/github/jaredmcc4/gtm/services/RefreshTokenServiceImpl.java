@@ -3,12 +3,12 @@ package io.github.jaredmcc4.gtm.services;
 import io.github.jaredmcc4.gtm.domain.RefreshToken;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,7 +32,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         RefreshToken refreshToken = RefreshToken.builder()
                 .usuario(usuario)
                 .token(UUID.randomUUID().toString())
-                .expiresAt(LocalDateTime.now().plusMinutes(validezTiempo))
+                .expiresAt(TiempoUtc.ahora().plusMinutes(validezTiempo))
                 .build();
         return refreshTokenRepository.save(refreshToken);
     }
@@ -43,7 +43,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Override
     public Optional<RefreshToken> validarRefreshToken(String token) {
         return refreshTokenRepository.findByTokenAndRevokedFalse(token)
-                .filter(rt -> rt.getExpiresAt().isAfter(LocalDateTime.now()));
+                .filter(rt -> rt.getExpiresAt().isAfter(TiempoUtc.ahora()));
     }
 
     /**
@@ -64,7 +64,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Override
     @Transactional
     public void limpiarRefreshTokensExpirados() {
-        refreshTokenRepository.deleteExpiredTokens(LocalDateTime.now());
+        refreshTokenRepository.deleteExpiredTokens(TiempoUtc.ahora());
     }
 }
 

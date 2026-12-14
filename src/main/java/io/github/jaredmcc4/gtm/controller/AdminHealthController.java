@@ -2,6 +2,7 @@ package io.github.jaredmcc4.gtm.controller;
 
 import io.github.jaredmcc4.gtm.dto.admin.AdminHealthDto;
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -43,7 +42,7 @@ public class AdminHealthController {
         }
         AdminHealthDto dto = AdminHealthDto.builder()
                 .status(health.getStatus().getCode())
-                .checkedAt(LocalDateTime.now(ZoneOffset.UTC))
+                .checkedAt(TiempoUtc.ahora())
                 .components(components)
                 .build();
         log.info("Consulta de salud administrativa");
