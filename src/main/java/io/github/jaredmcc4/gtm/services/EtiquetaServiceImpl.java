@@ -47,6 +47,8 @@ public class EtiquetaServiceImpl implements EtiquetaService {
             throw new DuplicateResourceException("Ya existe una etiqueta con el nombre: " + etiqueta.getNombre());
         }
 
+        // Un cliente nunca puede imponer el ID de una etiqueta ajena existente.
+        etiqueta.setId(null);
         etiqueta.setUsuario(usuario);
         validarEtiqueta(etiqueta);
         return etiquetaRepository.save(etiqueta);
@@ -104,7 +106,7 @@ public class EtiquetaServiceImpl implements EtiquetaService {
      */
     @Override
     public boolean existeEtiquetaPorNombreYUsuarioId(String nombre, Long usuarioId) {
-        log.debug("Verificando existencia de etiqueta con nombre: {} Usuario ID: {}", nombre, usuarioId);
+        log.debug("Verificando existencia de etiqueta para Usuario ID: {}", usuarioId);
         return etiquetaRepository.existsByUsuarioIdAndNombre(usuarioId, nombre);
     }
 

@@ -40,17 +40,14 @@ public class TareaServiceImpl implements TareaService {
 
     @Override
     public Page<Tarea> filtrarTareas(Long usuarioId, Tarea.EstadoTarea estado, String titulo, Tarea.Prioridad prioridad, Pageable pageable) {
-        log.debug("""
-                Filtrando tareas para el usuario con ID: {}
-                Estado: {}
-                Titulo: {}
-                Prioridad: {}""", usuarioId, estado, titulo, prioridad);
+        log.debug("Filtrando tareas para el usuario con ID: {} Estado: {} Prioridad: {}",
+                usuarioId, estado, prioridad);
         return tareaRepository.findByFilters(usuarioId, estado, prioridad, titulo, pageable);
     }
 
     @Override
     public Page<Tarea> buscarTareasPorTexto(Long usuarioId, String texto, Pageable pageable) {
-        log.debug("Buscando tareas para el usuario con ID: {} Texto: {}", usuarioId, texto);
+        log.debug("Buscando tareas para el usuario con ID: {}", usuarioId);
         return tareaRepository.searchByTexto(usuarioId, texto, pageable);
     }
 

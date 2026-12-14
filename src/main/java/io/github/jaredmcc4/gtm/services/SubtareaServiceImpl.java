@@ -34,6 +34,8 @@ public class SubtareaServiceImpl implements SubtareaService {
         Tarea tarea = tareaRepository.findByIdAndUsuarioId(tareaId, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada o no pertenece al usuario."));
         validarSubtarea(subtarea);
+        // Un cliente nunca puede imponer el ID de una subtarea ajena existente.
+        subtarea.setId(null);
         subtarea.setTarea(tarea);
         return subtareaRepository.save(subtarea);
     }

@@ -149,7 +149,7 @@ public class EtiquetaController {
             @Valid @RequestBody EtiquetaDto etiquetaDto
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("POST /api/v1/etiquetas - Usuario ID: {}, Nombre: '{}'", usuarioId, etiquetaDto.getNombre());
+        log.info("POST /api/v1/etiquetas - Usuario ID: {}", usuarioId);
 
         var usuario = usuarioService.obtenerUsuarioPorId(usuarioId);
         Etiqueta etiqueta = etiquetaMapper.toEntity(etiquetaDto);

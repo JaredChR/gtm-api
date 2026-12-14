@@ -76,7 +76,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
 
         } catch (IOException e) {
             borrarSiExiste(rutaDestino);
-            log.error("Error al guardar el archivo: {}", e.getMessage());
+            log.error("Error al guardar el archivo adjunto: {}", e.getClass().getSimpleName());
             throw new AlmacenamientoException("Error al guardar el archivo", e);
         } catch (RuntimeException e) {
             borrarSiExiste(rutaDestino);
@@ -108,7 +108,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
             Files.deleteIfExists(ruta);
             adjuntoRepository.delete(adjunto);
         } catch (IOException e) {
-            log.error("Error al eliminar el archivo fisico: {}", e.getMessage());
+            log.error("Error al eliminar el archivo adjunto: {}", e.getClass().getSimpleName());
             throw new AlmacenamientoException("Error al eliminar el archivo", e);
         }
     }
@@ -130,7 +130,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
             }
             throw new ResourceNotFoundException("El archivo no existe o no puede ser leído.");
         } catch (MalformedURLException e) {
-            log.error("Error al formar la URL del archivo: {}", e.getMessage());
+            log.error("Error al preparar la descarga del adjunto: {}", e.getClass().getSimpleName());
             throw new AlmacenamientoException("Error al descargar el archivo", e);
         }
     }
