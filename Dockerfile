@@ -12,17 +12,18 @@ RUN ./mvnw -B -DskipTests package
 
 FROM eclipse-temurin:21-jre AS runtime
 
-ARG CURL_VERSION=8.5.0-2ubuntu10.6
-
 ENV SERVER_PORT=2828
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
 ENV UPLOAD_DIR=/app/uploads
 
 WORKDIR /app
 
+# La versión de curl debe seguir las actualizaciones de la imagen base:
+# fijarla a un paquete de una release anterior de Ubuntu rompía el build.
+# hadolint ignore=DL3008
 RUN addgroup --system spring && adduser --system --ingroup spring --home /app spring \
     && apt-get update \
-    && apt-get install -y --no-install-recommends "curl=${CURL_VERSION}" \
+    && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /workspace/target/*.jar /app/app.jar
