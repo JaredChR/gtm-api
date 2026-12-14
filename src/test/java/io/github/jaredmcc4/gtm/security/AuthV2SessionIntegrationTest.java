@@ -95,8 +95,9 @@ class AuthV2SessionIntegrationTest {
         assertThat(refresh).isNotNull();
         assertThat(refresh.getPath()).isEqualTo("/api/v2/auth");
         List<String> headers = login.getResponse().getHeaders("Set-Cookie");
-        assertThat(headers).anyMatch(h -> h.startsWith("gtm_session=") && h.contains("HttpOnly") && h.contains("SameSite=Lax"));
-        assertThat(headers).anyMatch(h -> h.startsWith("gtm_refresh=") && h.contains("HttpOnly") && h.contains("SameSite=Lax"));
+        assertThat(headers)
+                .anyMatch(h -> h.startsWith("gtm_session=") && h.contains("HttpOnly") && h.contains("SameSite=Lax"))
+                .anyMatch(h -> h.startsWith("gtm_refresh=") && h.contains("HttpOnly") && h.contains("SameSite=Lax"));
 
         mockMvc.perform(get("/api/v2/auth/sesion").cookie(access))
                 .andExpect(status().isOk())

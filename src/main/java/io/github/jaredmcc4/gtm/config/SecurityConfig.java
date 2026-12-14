@@ -91,8 +91,8 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
             CookieSessionAuthenticationFilter cookieSessionAuthenticationFilter) throws Exception {
-        // NOSONAR: el token CSRF debe ser legible por el SPA para enviarlo en X-XSRF-TOKEN.
-        CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        // El token CSRF debe ser legible por el SPA para enviarlo en X-XSRF-TOKEN.
+        CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse(); // NOSONAR
         csrfRepository.setCookieCustomizer(builder -> builder.sameSite(sameSite).secure(secureCookies));
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
 
@@ -102,8 +102,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfHandler)
-                        // NOSONAR: v1 es una API Bearer sin cookies; v2 mantiene CSRF activo.
-                        .ignoringRequestMatchers("/api/v1/**")
+                        // v1 es una API Bearer sin cookies; v2 mantiene CSRF activo.
+                        .ignoringRequestMatchers("/api/v1/**") // NOSONAR
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
