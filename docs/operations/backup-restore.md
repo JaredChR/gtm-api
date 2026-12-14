@@ -24,7 +24,7 @@ El script:
 
 - Crea dos contenedores MySQL efímeros propios (nombres aleatorios, sin montar
   ni tocar los volúmenes existentes del proyecto).
-- Aplica las migraciones `V1..V7` en el origen e inserta una tarea y etiqueta
+- Aplica las migraciones `V1..V9` en el origen e inserta una tarea y etiqueta
   sintéticas.
 - Genera un archivo binario sintético, lo archiva con `tar`, lo restaura y
   compara su SHA-256.
