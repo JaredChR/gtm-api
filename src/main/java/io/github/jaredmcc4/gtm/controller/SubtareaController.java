@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/subtareas")
+@RequestMapping({"/api/v1/subtareas", "/api/v2/subtareas"})
 @RequiredArgsConstructor
 @SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Subtareas", description = "Gestion de subtareas.")

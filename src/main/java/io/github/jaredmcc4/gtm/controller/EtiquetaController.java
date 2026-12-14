@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/etiquetas")
+@RequestMapping({"/api/v1/etiquetas", "/api/v2/etiquetas"})
 @RequiredArgsConstructor
 @SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Etiquetas", description = "Gestion de etiquetas personalizadas para tareas.")

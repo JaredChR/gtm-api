@@ -1,4 +1,4 @@
-package io.github.jaredmcc4.gtm.security;
+package io.github.gtmsupport.security;
 
 import io.github.jaredmcc4.gtm.util.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
@@ -39,6 +39,7 @@ class SecurityConfigTest {
     @Import({
             io.github.jaredmcc4.gtm.config.SecurityConfig.class,
             io.github.jaredmcc4.gtm.config.ProjectConfig.class,
+            io.github.jaredmcc4.gtm.config.CookieSessionAuthenticationFilter.class,
             JwtUtil.class
     })
     static class TestApp {}

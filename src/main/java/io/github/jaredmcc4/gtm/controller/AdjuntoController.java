@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/adjuntos")
+@RequestMapping({"/api/v1/adjuntos", "/api/v2/adjuntos"})
 @RequiredArgsConstructor
 @SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Adjuntos", description = "Gestion de adjuntos en tareas.")
