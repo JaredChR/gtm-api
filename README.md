@@ -133,6 +133,7 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Contrato v2: [`docs/api/v2-contract.md`](docs/api/v2-contract.md)
 - Decisiones de arquitectura: [`docs/adr/`](docs/adr/)
 - Incidente histórico de secretos OAuth: [`docs/incidents/2026-12-14-oauth-release.md`](docs/incidents/2026-12-14-oauth-release.md)
+- Backup y restauración verificada: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
 - Política de seguridad: [`SECURITY.md`](SECURITY.md)
 
 La API v1 (`/api/v1`) sigue disponible temporalmente para clientes Bearer; el
