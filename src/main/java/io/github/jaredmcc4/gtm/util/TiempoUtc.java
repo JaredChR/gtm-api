@@ -11,7 +11,7 @@ import java.time.format.DateTimeParseException;
 import java.util.regex.Pattern;
 
 /**
- * Política temporal única de GTM: todo instante persistido y transportado se
+ * Política temporal única de GTM: cada instante persistido y transportado se
  * representa en UTC. Los valores naive se interpretan como UTC por
  * compatibilidad; los offsets explícitos se convierten al mismo instante UTC.
  */
