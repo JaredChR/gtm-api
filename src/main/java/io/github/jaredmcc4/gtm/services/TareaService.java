@@ -6,6 +6,7 @@ import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -118,4 +119,22 @@ public interface TareaService {
      * @return total de tareas en ese estado
      */
     long contarTareasPorEstado(Long usuarioId, Tarea.EstadoTarea estado);
+
+    /**
+     * Cuenta el total de tareas del usuario.
+     */
+    long contarTareasPorUsuarioId(Long usuarioId);
+
+    /**
+     * Búsqueda combinable con filtros opcionales y rango de vencimiento.
+     */
+    Page<Tarea> buscarTareasConFiltros(Long usuarioId, Tarea.EstadoTarea estado,
+                                       Tarea.Prioridad prioridad, String texto,
+                                       Long etiquetaId, LocalDateTime desde,
+                                       LocalDateTime hasta, Pageable pageable);
+
+    /**
+     * Lista tareas para el calendario dentro de un rango obligatorio de vencimiento.
+     */
+    List<Tarea> obtenerTareasEnRango(Long usuarioId, LocalDateTime desde, LocalDateTime hasta);
 }

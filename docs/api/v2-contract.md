@@ -43,8 +43,11 @@ Reglas de sesión:
 
 Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 
-- `/api/v2/tareas` y `/api/v2/tareas/{id}`: GET paginado (`page`, `size`, `sortBy`, `direction`, `estado`, `search`), POST, PUT/PATCH parcial y DELETE.
+- `/api/v2/tareas` y `/api/v2/tareas/{id}`: GET paginado (`page`, `size` de 1 a 100, `sortBy` permitido, `direction` ASC/DESC, `estado`, `prioridad`, `etiquetaId`, `search`, `desde`, `hasta` combinables), POST, PUT/PATCH parcial y DELETE.
 - PUT/PATCH distingue campos ausentes de `null` explícito: `descripcion: null` y `fechaVencimiento: null` limpian el valor; `etiquetasIds: []` limpia etiquetas; omitir un campo lo conserva.
+- `GET /api/v2/tareas/calendario?desde=ISO&hasta=ISO`: tareas con vencimiento en el rango (máximo 366 días), excluye canceladas y ordena por fecha ascendente; ambos extremos son obligatorios.
+- `GET /api/v2/tareas/proximas-vencer?dias=1..90`: excluye completadas y canceladas.
+- `GET /api/v2/usuarios/perfil`, `PUT /api/v2/usuarios/perfil` (`nombreUsuario`, `zonaHoraria` IANA validada), `PATCH /api/v2/usuarios/cambiar-password`.
 - `/api/v2/etiquetas`, `/api/v2/subtareas`, `/api/v2/adjuntos`, `/api/v2/usuarios`.
 - Las operaciones requieren rol `USER`; los recursos se filtran por propietario en el servicio.
 - Adjuntos: solo tipos académicos permitidos (PDF, ofimática, texto/CSV, JPEG/PNG/WebP), máximo 10 MB, validación de firma binaria y descarga únicamente mediante `/api/v2/adjuntos/{id}/descargar`.

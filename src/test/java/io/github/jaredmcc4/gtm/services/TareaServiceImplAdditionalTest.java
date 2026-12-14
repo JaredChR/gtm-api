@@ -74,6 +74,49 @@ class TareaServiceImplAdditionalTest {
     }
 
     @Test
+    @DisplayName("buscarTareasConFiltros delega todos los filtros y normaliza texto")
+    void deberiaDelegarFiltrosCombinados() {
+        LocalDateTime desde = LocalDateTime.of(2026, 12, 1, 0, 0);
+        LocalDateTime hasta = LocalDateTime.of(2026, 12, 31, 23, 59);
+        when(tareaRepository.buscarConFiltros(1L, Tarea.EstadoTarea.PENDIENTE,
+                Tarea.Prioridad.ALTA, "examen", 3L, desde, hasta, pageable))
+                .thenReturn(Page.empty());
+
+        tareaService.buscarTareasConFiltros(1L, Tarea.EstadoTarea.PENDIENTE,
+                Tarea.Prioridad.ALTA, "  examen  ", 3L, desde, hasta, pageable);
+
+        verify(tareaRepository).buscarConFiltros(1L, Tarea.EstadoTarea.PENDIENTE,
+                Tarea.Prioridad.ALTA, "examen", 3L, desde, hasta, pageable);
+    }
+
+    @Test
+    @DisplayName("buscarTareasConFiltros rechaza rango invertido o excesivo")
+    void deberiaRechazarRangoInvalido() {
+        LocalDateTime desde = LocalDateTime.of(2026, 12, 31, 0, 0);
+        LocalDateTime hasta = LocalDateTime.of(2026, 12, 1, 0, 0);
+
+        assertThatThrownBy(() -> tareaService.buscarTareasConFiltros(
+                1L, null, null, null, null, desde, hasta, pageable))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() -> tareaService.obtenerTareasEnRango(
+                1L, LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2027, 6, 1, 0, 0)))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() -> tareaService.obtenerTareasEnRango(1L, null, hasta))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("obtenerTareasProximasVencimiento valida el rango de días")
+    void deberiaValidarDiasProximasVencer() {
+        assertThatThrownBy(() -> tareaService.obtenerTareasProximasVencimiento(1L, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tareaService.obtenerTareasProximasVencimiento(1L, 91))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     @DisplayName("obtenerTareasPorEtiquetaId debe consultar por etiqueta y usuario")
     void deberiaObtenerTareasPorEtiqueta() {
         Page<Tarea> page = new PageImpl<>(List.of(tarea), pageable, 1);

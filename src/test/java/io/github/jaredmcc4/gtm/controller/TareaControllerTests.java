@@ -205,7 +205,9 @@ class TareaControllerTests {
         @WithMockUser
         @DisplayName("Debería filtrar las tareas por estado")
         void deberiaFiltrarPorEstado() throws Exception {
-            when(tareaService.filtrarTareas(eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), isNull(), isNull(), any()))
+            when(tareaService.buscarTareasConFiltros(
+                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), isNull(), isNull(),
+                    isNull(), isNull(), isNull(), any()))
                     .thenReturn(buildPage());
 
             mockMvc.perform(get("/api/v1/tareas")
@@ -213,21 +215,86 @@ class TareaControllerTests {
                             .param("estado", "PENDIENTE"))
                     .andExpect(status().isOk());
 
-            verify(tareaService).filtrarTareas(eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), isNull(), isNull(), any());
+            verify(tareaService).buscarTareasConFiltros(
+                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), isNull(), isNull(),
+                    isNull(), isNull(), isNull(), any());
         }
 
         @Test
         @WithMockUser
         @DisplayName("Debería buscar tareas por texto")
         void deberiaBuscarPorTexto() throws Exception {
-            when(tareaService.buscarTareasPorTexto(eq(1L), eq("prueba"), any())).thenReturn(buildPage());
+            when(tareaService.buscarTareasConFiltros(
+                    eq(1L), isNull(), isNull(), eq("prueba"),
+                    isNull(), isNull(), isNull(), any()))
+                    .thenReturn(buildPage());
 
             mockMvc.perform(get("/api/v1/tareas")
                             .with(jwt().jwt(jwtMock()))
                             .param("search", "prueba"))
                     .andExpect(status().isOk());
 
-            verify(tareaService).buscarTareasPorTexto(eq(1L), eq("prueba"), any());
+            verify(tareaService).buscarTareasConFiltros(
+                    eq(1L), isNull(), isNull(), eq("prueba"),
+                    isNull(), isNull(), isNull(), any());
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("Debería combinar filtros y rango de calendario")
+        void deberiaCombinarFiltros() throws Exception {
+            when(tareaService.buscarTareasConFiltros(
+                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), eq(Tarea.Prioridad.ALTA),
+                    eq("examen"), eq(3L), any(), any(), any()))
+                    .thenReturn(buildPage());
+
+            mockMvc.perform(get("/api/v1/tareas")
+                            .with(jwt().jwt(jwtMock()))
+                            .param("estado", "PENDIENTE")
+                            .param("prioridad", "ALTA")
+                            .param("search", "examen")
+                            .param("etiquetaId", "3")
+                            .param("desde", "2026-12-01T00:00:00")
+                            .param("hasta", "2026-12-31T23:59:59"))
+                    .andExpect(status().isOk());
+
+            verify(tareaService).buscarTareasConFiltros(
+                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), eq(Tarea.Prioridad.ALTA),
+                    eq("examen"), eq(3L), any(), any(), any());
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("Debería rechazar paginación u orden inválidos")
+        void deberiaRechazarPaginacionInvalida() throws Exception {
+            mockMvc.perform(get("/api/v1/tareas")
+                            .with(jwt().jwt(jwtMock()))
+                            .param("size", "500"))
+                    .andExpect(status().isBadRequest());
+
+            mockMvc.perform(get("/api/v1/tareas")
+                            .with(jwt().jwt(jwtMock()))
+                            .param("sortBy", "password"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/v1/tareas/calendario")
+    class CalendarioTests {
+        @Test
+        @WithMockUser
+        @DisplayName("Debería devolver tareas en el rango solicitado")
+        void deberiaObtenerCalendario() throws Exception {
+            when(tareaService.obtenerTareasEnRango(eq(1L), any(), any()))
+                    .thenReturn(List.of(tarea));
+
+            mockMvc.perform(get("/api/v1/tareas/calendario")
+                            .with(jwt().jwt(jwtMock()))
+                            .param("desde", "2026-12-01T00:00:00")
+                            .param("hasta", "2026-12-31T23:59:59"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data").isArray());
         }
     }
 
@@ -298,6 +365,7 @@ class TareaControllerTests {
             when(tareaService.contarTareasPorEstado(1L, Tarea.EstadoTarea.PENDIENTE)).thenReturn(2L);
             when(tareaService.contarTareasPorEstado(1L, Tarea.EstadoTarea.COMPLETADA)).thenReturn(1L);
             when(tareaService.contarTareasPorEstado(1L, Tarea.EstadoTarea.CANCELADA)).thenReturn(1L);
+            when(tareaService.contarTareasPorUsuarioId(1L)).thenReturn(4L);
 
             mockMvc.perform(get("/api/v1/tareas/estadisticas")
                             .with(jwt().jwt(jwtMock())))

@@ -122,7 +122,8 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
                                              Pageable pageable);
 
     @Query("SELECT t FROM Tarea t WHERE t.usuario.id = :usuarioId " +
-            "AND t.estado <> 'COMPLETADA' " +
+            "AND t.estado NOT IN ('COMPLETADA', 'CANCELADA') " +
+            "AND t.fechaVencimiento IS NOT NULL " +
             "AND t.fechaVencimiento BETWEEN :ahora AND :limite")
     /**
      * Obtiene tareas pendientes cuya fecha de vencimiento cae en una ventana.
@@ -144,4 +145,42 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
      * @return total de tareas en ese estado
      */
     public long countByUsuarioIdAndEstado(Long usuarioId, Tarea.EstadoTarea estado);
+
+    /**
+     * Cuenta todas las tareas del usuario sin depender de los estados conocidos.
+     */
+    public long countByUsuarioId(Long usuarioId);
+
+    /**
+     * Consulta combinada de filtros opcionales: estado, prioridad, texto, etiqueta y rango de vencimiento.
+     */
+    @Query("SELECT DISTINCT t FROM Tarea t LEFT JOIN t.etiquetas e " +
+            "WHERE t.usuario.id = :usuarioId " +
+            "AND (:estado IS NULL OR t.estado = :estado) " +
+            "AND (:prioridad IS NULL OR t.prioridad = :prioridad) " +
+            "AND (:texto IS NULL OR (LOWER(t.titulo) LIKE LOWER(CONCAT('%', :texto, '%')) " +
+            "OR (t.descripcion IS NOT NULL AND LOWER(CAST(t.descripcion AS string)) LIKE LOWER(CONCAT('%', :texto, '%'))))) " +
+            "AND (:etiquetaId IS NULL OR e.id = :etiquetaId) " +
+            "AND (:desde IS NULL OR (t.fechaVencimiento IS NOT NULL AND t.fechaVencimiento >= :desde)) " +
+            "AND (:hasta IS NULL OR (t.fechaVencimiento IS NOT NULL AND t.fechaVencimiento <= :hasta))")
+    Page<Tarea> buscarConFiltros(@Param("usuarioId") Long usuarioId,
+                                 @Param("estado") Tarea.EstadoTarea estado,
+                                 @Param("prioridad") Tarea.Prioridad prioridad,
+                                 @Param("texto") String texto,
+                                 @Param("etiquetaId") Long etiquetaId,
+                                 @Param("desde") LocalDateTime desde,
+                                 @Param("hasta") LocalDateTime hasta,
+                                 Pageable pageable);
+
+    /**
+     * Lista tareas con vencimiento dentro de un rango, excluyendo las canceladas y ordenando por fecha.
+     */
+    @Query("SELECT t FROM Tarea t WHERE t.usuario.id = :usuarioId " +
+            "AND t.fechaVencimiento IS NOT NULL " +
+            "AND t.fechaVencimiento BETWEEN :desde AND :hasta " +
+            "AND t.estado <> 'CANCELADA' " +
+            "ORDER BY t.fechaVencimiento ASC")
+    List<Tarea> findEnRangoCalendario(@Param("usuarioId") Long usuarioId,
+                                      @Param("desde") LocalDateTime desde,
+                                      @Param("hasta") LocalDateTime hasta);
 }

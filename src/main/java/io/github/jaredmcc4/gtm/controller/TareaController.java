@@ -28,6 +28,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -37,7 +38,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -65,6 +68,23 @@ public class TareaController {
      * @return identificador interno del usuario autenticado
      * @throws UnauthorizedException si no hay JWT valido en el contexto
      */
+    private void validarPaginacionYOrden(int page, int size, String sortBy, String direction) {
+        if (page < 0) {
+            throw new IllegalArgumentException("La página debe ser mayor o igual a 0.");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("El tamaño de página debe estar entre 1 y 100.");
+        }
+        Set<String> camposPermitidos = Set.of(
+                "id", "titulo", "prioridad", "estado", "fechaVencimiento", "createdAt", "updatedAt");
+        if (sortBy == null || !camposPermitidos.contains(sortBy)) {
+            throw new IllegalArgumentException("Campo de ordenamiento no permitido.");
+        }
+        if (direction == null || (!direction.equalsIgnoreCase("ASC") && !direction.equalsIgnoreCase("DESC"))) {
+            throw new IllegalArgumentException("La dirección debe ser ASC o DESC.");
+        }
+    }
+
     private Long resolverUsuarioId(Jwt jwt) {
         if (jwt != null) {
             return jwtUtil.extraerUsuarioId(jwt.getTokenValue());
@@ -107,25 +127,55 @@ public class TareaController {
             @Parameter(description = "Campo para ordenar", example = "createdAt") @RequestParam(defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Direccion de orden", example = "DESC") @RequestParam(defaultValue = "DESC") String direction,
             @Parameter(description = "Filtrar por estado") @RequestParam(required = false) Tarea.EstadoTarea estado,
-            @Parameter(description = "Texto a buscar en titulo/descripcion") @RequestParam(required = false) String search
+            @Parameter(description = "Filtrar por prioridad") @RequestParam(required = false) Tarea.Prioridad prioridad,
+            @Parameter(description = "Filtrar por etiqueta") @RequestParam(required = false) Long etiquetaId,
+            @Parameter(description = "Texto a buscar en titulo/descripcion") @RequestParam(required = false) String search,
+            @Parameter(description = "Vencimiento desde (ISO-8601)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime desde,
+            @Parameter(description = "Vencimiento hasta (ISO-8601)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime hasta
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
 
         log.info("GET /api/v1/tareas - Usuario ID: {}, Page: {}, Size: {}", usuarioId, page, size);
-        Sort sort = Sort.by(Sort.Direction.fromString(direction), sortBy);
+        validarPaginacionYOrden(page, size, sortBy, direction);
+        Sort sort = Sort.by(Sort.Direction.fromString(direction.toUpperCase()), sortBy);
         Pageable pageable = PageRequest.of(page, size, sort);
 
+        boolean tieneFiltros = estado != null || prioridad != null || etiquetaId != null
+                || (search != null && !search.isBlank()) || desde != null || hasta != null;
         Page<Tarea> tareaPage;
-        if (search != null) {
-            tareaPage = tareaService.buscarTareasPorTexto(usuarioId, search, pageable);
-        } else if (estado != null) {
-            tareaPage = tareaService.filtrarTareas(usuarioId, estado, null, null, pageable);
+        if (tieneFiltros) {
+            tareaPage = tareaService.buscarTareasConFiltros(
+                    usuarioId, estado, prioridad, search, etiquetaId, desde, hasta, pageable);
         } else {
             tareaPage = tareaService.obtenerTareasPorUsuarioId(usuarioId, pageable);
         }
 
         PageResponse<TareaDto> pageResponse = PageUtil.toPageResponse(tareaPage, tareaMapper::toDto);
         return ResponseEntity.ok(ApiResponse.success("Tareas obtenidas exitosamente", pageResponse));
+    }
+
+    /**
+     * Lista las tareas con vencimiento dentro de un rango para la vista de calendario.
+     */
+    @Operation(
+            summary = "Obtener tareas en rango de calendario",
+            description = "Tareas del usuario con vencimiento entre desde y hasta, excluyendo canceladas y ordenadas por fecha."
+    )
+    @GetMapping("/calendario")
+    public ResponseEntity<ApiResponse<List<TareaDto>>> obtenerTareasCalendario(
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
+            @Parameter(description = "Fecha/hora inicial ISO-8601")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime desde,
+            @Parameter(description = "Fecha/hora final ISO-8601")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime hasta
+    ) {
+        Long usuarioId = resolverUsuarioId(jwt);
+        log.info("GET /api/v1/tareas/calendario - Usuario ID: {}", usuarioId);
+        List<Tarea> tareas = tareaService.obtenerTareasEnRango(usuarioId, desde, hasta);
+        List<TareaDto> tareasDto = tareas.stream().map(tareaMapper::toDto).collect(Collectors.toList());
+        return ResponseEntity.ok(ApiResponse.success("Calendario obtenido", tareasDto));
     }
 
     /**
@@ -298,7 +348,7 @@ public class TareaController {
         long pendientes = tareaService.contarTareasPorEstado(usuarioId, Tarea.EstadoTarea.PENDIENTE);
         long completadas = tareaService.contarTareasPorEstado(usuarioId, Tarea.EstadoTarea.COMPLETADA);
         long canceladas = tareaService.contarTareasPorEstado(usuarioId, Tarea.EstadoTarea.CANCELADA);
-        long total = pendientes + completadas + canceladas;
+        long total = tareaService.contarTareasPorUsuarioId(usuarioId);
 
         EstadisticasDto estadisticas = EstadisticasDto.builder()
                 .pendientes(pendientes)
