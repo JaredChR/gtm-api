@@ -113,14 +113,13 @@ secrets/
 *.pfx
 *.jks
 *.keystore
-application.yml
-application.yaml
-application.properties
 application-*.yml
 application-*.yaml
 application-*.properties
 !src/main/resources/application-example.properties
 !src/test/resources/application-example.properties
+# Configuración privada local fuera del JAR
+/config/application-local.properties
 
 # Skills instaladas localmente
 /.agents/skills/

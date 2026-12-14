@@ -26,6 +26,21 @@ spring.log
 !.env.example
 !.env.test.example
 .env.docker.local
+config/application-local.properties
+config/application-*.properties
+src/main/resources/application-*.properties
+!src/main/resources/application-example.properties
+src/test/resources/application-*.properties
+!src/test/resources/application-example.properties
+src/main/resources/db/migration/local
+secrets
+.secrets
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
 
 # Runtime data
 uploads
