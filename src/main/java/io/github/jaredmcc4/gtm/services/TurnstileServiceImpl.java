@@ -1,5 +1,6 @@
 package io.github.jaredmcc4.gtm.services;
 
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,15 +29,30 @@ public class TurnstileServiceImpl implements TurnstileService {
     @Value("${turnstile.secret-key:}")
     private String secretKey;
 
+    @Value("${turnstile.enabled:true}")
+    private boolean enabled;
+
+    /**
+     * Falla al arrancar si Turnstile está habilitado pero no tiene secreto,
+     * evitando un bypass silencioso del CAPTCHA.
+     */
+    @PostConstruct
+    void validarConfiguracion() {
+        if (enabled && !StringUtils.hasText(secretKey)) {
+            throw new IllegalStateException(
+                    "turnstile.secret-key es obligatoria cuando Turnstile está habilitado; "
+                            + "define TURNSTILE_ENABLED=false solo en pruebas explícitas");
+        }
+    }
+
     @Override
     public boolean verificarToken(String token, String remoteIp) {
-        if (!StringUtils.hasText(secretKey)) {
-            log.warn("Turnstile secret key no configurado, omitiendo verificación");
+        if (!enabled) {
+            log.debug("Turnstile deshabilitado explícitamente por configuración");
             return true;
         }
 
         if (!StringUtils.hasText(token)) {
-            log.warn("Token de Turnstile vacío");
             throw new IllegalArgumentException("El token de verificación es requerido.");
         }
 
