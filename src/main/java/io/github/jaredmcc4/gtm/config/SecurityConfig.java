@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
@@ -116,10 +117,17 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfHandler)
+                        // La autenticación por cookie se resuelve en cada petición;
+                        // no se rota ni expira la cookie CSRF del SPA tras lecturas.
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                         // v1 es una API Bearer sin cookies; v2 mantiene CSRF activo.
                         .ignoringRequestMatchers("/api/v1/**") // NOSONAR
                 )
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // La sesión es stateless por cookies propias: no aplicar la estrategia
+                // de sesión por defecto, que expiraría la cookie CSRF tras cada lectura.
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .authorizeHttpRequests(auth -> auth
                         // Públicos v1
                         .requestMatchers("/api/v1/auth/**").permitAll()
