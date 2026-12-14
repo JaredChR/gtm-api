@@ -16,7 +16,7 @@ import java.util.Optional;
  * Repositorio JPA para operaciones sobre tareas del usuario autenticado.
  */
 @Repository
-public interface TareaRepository extends JpaRepository<Tarea, Long> {
+public interface TareaRepository extends JpaRepository<Tarea, Long>, TareaRepositoryCustom {
 
     /**
      * Busca una tarea especifica validando pertenencia a un usuario.
@@ -122,7 +122,8 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
                                              Pageable pageable);
 
     @Query("SELECT t FROM Tarea t WHERE t.usuario.id = :usuarioId " +
-            "AND t.estado <> 'COMPLETADA' " +
+            "AND t.estado NOT IN ('COMPLETADA', 'CANCELADA') " +
+            "AND t.fechaVencimiento IS NOT NULL " +
             "AND t.fechaVencimiento BETWEEN :ahora AND :limite")
     /**
      * Obtiene tareas pendientes cuya fecha de vencimiento cae en una ventana.
@@ -144,4 +145,21 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
      * @return total de tareas en ese estado
      */
     public long countByUsuarioIdAndEstado(Long usuarioId, Tarea.EstadoTarea estado);
+
+    /**
+     * Cuenta todas las tareas del usuario sin depender de los estados conocidos.
+     */
+    public long countByUsuarioId(Long usuarioId);
+
+    /**
+     * Lista tareas con vencimiento dentro de un rango, excluyendo las canceladas y ordenando por fecha.
+     */
+    @Query("SELECT t FROM Tarea t WHERE t.usuario.id = :usuarioId " +
+            "AND t.fechaVencimiento IS NOT NULL " +
+            "AND t.fechaVencimiento BETWEEN :desde AND :hasta " +
+            "AND t.estado <> 'CANCELADA' " +
+            "ORDER BY t.fechaVencimiento ASC")
+    List<Tarea> findEnRangoCalendario(@Param("usuarioId") Long usuarioId,
+                                      @Param("desde") LocalDateTime desde,
+                                      @Param("hasta") LocalDateTime hasta);
 }

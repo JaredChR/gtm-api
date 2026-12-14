@@ -375,6 +375,98 @@ class TareaRepositoryTest {
 
             assertThat(resultado).isEmpty();
         }
+
+        @Test
+        @DisplayName("No debería incluir tareas canceladas")
+        void noDeberiaIncluirTareasCanceladas() {
+
+            LocalDateTime ahora = LocalDateTime.now();
+            LocalDateTime fin = ahora.plusDays(7);
+
+            Tarea cancelada = crearTarea("Cancelada", usuario);
+            cancelada.setFechaVencimiento(ahora.plusDays(2));
+            cancelada.setEstado(Tarea.EstadoTarea.CANCELADA);
+            tareaRepository.save(cancelada);
+
+            entityManager.flush();
+
+            assertThat(tareaRepository.findProximasVencer(usuario.getId(), ahora, fin)).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("buscarConFiltros() y findEnRangoCalendario()")
+    class FiltrosCombinadosTests {
+
+        @Test
+        @DisplayName("combina estado, prioridad, texto, etiqueta y rango de fechas")
+        void deberiaCombinarTodosLosFiltros() {
+            Etiqueta etiqueta = crearEtiqueta("Examen");
+            LocalDateTime desde = LocalDateTime.of(2026, 12, 1, 0, 0);
+            LocalDateTime hasta = LocalDateTime.of(2026, 12, 31, 23, 59);
+
+            Tarea coincide = crearTareaCompleta("Examen de cálculo",
+                    Tarea.EstadoTarea.PENDIENTE, Tarea.Prioridad.ALTA, etiqueta);
+            coincide.setFechaVencimiento(LocalDateTime.of(2026, 12, 10, 9, 0));
+            tareaRepository.save(coincide);
+
+            Tarea otraFecha = crearTareaCompleta("Examen de física",
+                    Tarea.EstadoTarea.PENDIENTE, Tarea.Prioridad.ALTA, etiqueta);
+            otraFecha.setFechaVencimiento(LocalDateTime.of(2027, 1, 10, 9, 0));
+            tareaRepository.save(otraFecha);
+
+            Tarea otraPrioridad = crearTareaCompleta("Examen de historia",
+                    Tarea.EstadoTarea.PENDIENTE, Tarea.Prioridad.BAJA, etiqueta);
+            otraPrioridad.setFechaVencimiento(LocalDateTime.of(2026, 12, 12, 9, 0));
+            tareaRepository.save(otraPrioridad);
+
+            entityManager.flush();
+
+            Page<Tarea> resultado = tareaRepository.buscarConFiltros(
+                    usuario.getId(),
+                    new io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea(
+                            Tarea.EstadoTarea.PENDIENTE,
+                            Tarea.Prioridad.ALTA,
+                            "cálculo",
+                            etiqueta.getId(),
+                            desde,
+                            hasta),
+                    pageable
+            );
+
+            assertThat(resultado.getContent()).hasSize(1);
+            assertThat(resultado.getContent().get(0).getTitulo()).isEqualTo("Examen de cálculo");
+        }
+
+        @Test
+        @DisplayName("findEnRangoCalendario excluye canceladas y ordena por fecha")
+        void deberiaListarCalendarioSinCanceladas() {
+            LocalDateTime desde = LocalDateTime.of(2026, 12, 1, 0, 0);
+            LocalDateTime hasta = LocalDateTime.of(2026, 12, 31, 23, 59);
+
+            Tarea primera = crearTarea("Primera", usuario);
+            primera.setFechaVencimiento(LocalDateTime.of(2026, 12, 5, 8, 0));
+            tareaRepository.save(primera);
+
+            Tarea segunda = crearTarea("Segunda", usuario);
+            segunda.setFechaVencimiento(LocalDateTime.of(2026, 12, 20, 8, 0));
+            segunda.setEstado(Tarea.EstadoTarea.COMPLETADA);
+            tareaRepository.save(segunda);
+
+            Tarea cancelada = crearTarea("Cancelada", usuario);
+            cancelada.setFechaVencimiento(LocalDateTime.of(2026, 12, 10, 8, 0));
+            cancelada.setEstado(Tarea.EstadoTarea.CANCELADA);
+            tareaRepository.save(cancelada);
+
+            entityManager.flush();
+
+            List<Tarea> resultado = tareaRepository.findEnRangoCalendario(
+                    usuario.getId(), desde, hasta);
+
+            assertThat(resultado)
+                    .extracting(Tarea::getTitulo)
+                    .containsExactly("Primera", "Segunda");
+        }
     }
 
     @Nested

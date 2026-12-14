@@ -6,6 +6,7 @@ import io.github.jaredmcc4.gtm.domain.Etiqueta;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
+import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
@@ -71,6 +72,49 @@ class TareaServiceImplAdditionalTest {
 
         assertThat(resultado.getContent()).hasSize(1);
         verify(tareaRepository).findByUsuarioId(1L, pageable);
+    }
+
+    @Test
+    @DisplayName("buscarTareasConFiltros delega todos los filtros y normaliza texto")
+    void deberiaDelegarFiltrosCombinados() {
+        LocalDateTime desde = LocalDateTime.of(2026, 12, 1, 0, 0);
+        LocalDateTime hasta = LocalDateTime.of(2026, 12, 31, 23, 59);
+        FiltrosTarea esperados = new FiltrosTarea(
+                Tarea.EstadoTarea.PENDIENTE, Tarea.Prioridad.ALTA, "examen", 3L, desde, hasta);
+        when(tareaRepository.buscarConFiltros(1L, esperados, pageable)).thenReturn(Page.empty());
+
+        tareaService.buscarTareasConFiltros(1L, new FiltrosTarea(
+                Tarea.EstadoTarea.PENDIENTE, Tarea.Prioridad.ALTA, "  examen  ", 3L, desde, hasta), pageable);
+
+        verify(tareaRepository).buscarConFiltros(1L, esperados, pageable);
+    }
+
+    @Test
+    @DisplayName("buscarTareasConFiltros rechaza rango invertido o excesivo")
+    void deberiaRechazarRangoInvalido() {
+        LocalDateTime desde = LocalDateTime.of(2026, 12, 31, 0, 0);
+        LocalDateTime hasta = LocalDateTime.of(2026, 12, 1, 0, 0);
+        FiltrosTarea rangoInvertido = new FiltrosTarea(null, null, null, null, desde, hasta);
+        LocalDateTime inicioLejano = LocalDateTime.of(2026, 1, 1, 0, 0);
+        LocalDateTime finLejano = LocalDateTime.of(2027, 6, 1, 0, 0);
+
+        assertThatThrownBy(() -> tareaService.buscarTareasConFiltros(1L, rangoInvertido, pageable))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() -> tareaService.obtenerTareasEnRango(1L, inicioLejano, finLejano))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() -> tareaService.obtenerTareasEnRango(1L, null, hasta))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("obtenerTareasProximasVencimiento valida el rango de días")
+    void deberiaValidarDiasProximasVencer() {
+        assertThatThrownBy(() -> tareaService.obtenerTareasProximasVencimiento(1L, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tareaService.obtenerTareasProximasVencimiento(1L, 91))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

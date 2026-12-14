@@ -84,7 +84,7 @@ class TareaControllerResolverTest {
         when(tareaService.obtenerTareasPorUsuarioId(eq(9L), any())).thenReturn(page);
 
         ApiResponse<PageResponse<TareaDto>> respuesta = tareaController
-                .obtenerTareas(null, 0, 10, "createdAt", "DESC", null, null)
+                .obtenerTareas(null, 0, 10, "createdAt", "DESC", null, null, null, null, null, null)
                 .getBody();
 
         assertThat(respuesta).isNotNull();
@@ -116,7 +116,7 @@ class TareaControllerResolverTest {
     void deberiaLanzarUnauthorizedSinContexto() {
         SecurityContextHolder.clearContext();
 
-        assertThatThrownBy(() -> tareaController.obtenerTareas(null, 0, 10, "createdAt", "DESC", null, null))
+        assertThatThrownBy(() -> tareaController.obtenerTareas(null, 0, 10, "createdAt", "DESC", null, null, null, null, null, null))
                 .isInstanceOf(UnauthorizedException.class);
     }
 }

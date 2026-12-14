@@ -4,6 +4,7 @@ import io.github.jaredmcc4.gtm.domain.Etiqueta;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
+import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
@@ -59,6 +60,9 @@ public class TareaServiceImpl implements TareaService {
 
     @Override
     public List<Tarea> obtenerTareasProximasVencimiento(Long usuarioId, int cantidadDias) {
+        if (cantidadDias < 1 || cantidadDias > 90) {
+            throw new IllegalArgumentException("La cantidad de días debe estar entre 1 y 90.");
+        }
         LocalDateTime ahora = LocalDateTime.now();
         LocalDateTime limite = ahora.plusDays(cantidadDias);
         log.debug("Obteniendo tareas proximas a vencer Usuario ID: {} Desde: {} Hasta: {}", usuarioId, ahora, limite);
@@ -136,6 +140,50 @@ public class TareaServiceImpl implements TareaService {
     @Override
     public long contarTareasPorEstado(Long usuarioId, Tarea.EstadoTarea estado) {
         return tareaRepository.countByUsuarioIdAndEstado(usuarioId, estado);
+    }
+
+    @Override
+    public long contarTareasPorUsuarioId(Long usuarioId) {
+        return tareaRepository.countByUsuarioId(usuarioId);
+    }
+
+    @Override
+    public Page<Tarea> buscarTareasConFiltros(Long usuarioId, FiltrosTarea filtros, Pageable pageable) {
+        String textoNormalizado = filtros.texto() == null || filtros.texto().isBlank()
+                ? null
+                : filtros.texto().trim();
+        validarRangoOpcional(filtros.desde(), filtros.hasta());
+        FiltrosTarea normalizados = new FiltrosTarea(
+                filtros.estado(), filtros.prioridad(), textoNormalizado,
+                filtros.etiquetaId(), filtros.desde(), filtros.hasta());
+        log.debug("Buscando tareas combinadas Usuario ID: {} Estado: {} Prioridad: {}",
+                usuarioId, filtros.estado(), filtros.prioridad());
+        return tareaRepository.buscarConFiltros(usuarioId, normalizados, pageable);
+    }
+
+    @Override
+    public List<Tarea> obtenerTareasEnRango(Long usuarioId, LocalDateTime desde, LocalDateTime hasta) {
+        if (desde == null || hasta == null) {
+            throw new IllegalArgumentException("Las fechas desde y hasta son obligatorias.");
+        }
+        validarRango(desde, hasta);
+        log.debug("Obteniendo tareas en rango Usuario ID: {} Desde: {} Hasta: {}", usuarioId, desde, hasta);
+        return tareaRepository.findEnRangoCalendario(usuarioId, desde, hasta);
+    }
+
+    private void validarRangoOpcional(LocalDateTime desde, LocalDateTime hasta) {
+        if (desde != null && hasta != null) {
+            validarRango(desde, hasta);
+        }
+    }
+
+    private void validarRango(LocalDateTime desde, LocalDateTime hasta) {
+        if (desde.isAfter(hasta)) {
+            throw new IllegalArgumentException("La fecha desde no puede ser posterior a la fecha hasta.");
+        }
+        if (desde.plusDays(366).isBefore(hasta)) {
+            throw new IllegalArgumentException("El rango de fechas no puede exceder 366 días.");
+        }
     }
 
     private Set<Etiqueta> resolverEtiquetasDelUsuario(Set<Long> etiquetasIds, Long usuarioId) {
