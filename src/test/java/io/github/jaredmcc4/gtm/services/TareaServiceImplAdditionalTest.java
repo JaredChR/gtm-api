@@ -9,6 +9,7 @@ import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -44,6 +45,9 @@ class TareaServiceImplAdditionalTest {
 
     @Mock
     private EtiquetaRepository etiquetaRepository;
+
+    @Mock
+    private RecordatorioRepository recordatorioRepository;
 
     @InjectMocks
     private TareaServiceImpl tareaService;

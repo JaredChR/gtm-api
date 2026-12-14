@@ -6,6 +6,7 @@ import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.SubtareaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
@@ -37,6 +38,7 @@ public class CuentaServiceImpl implements CuentaService {
     private final TareaRepository tareaRepository;
     private final SubtareaRepository subtareaRepository;
     private final AdjuntoRepository adjuntoRepository;
+    private final RecordatorioRepository recordatorioRepository;
     private final EtiquetaRepository etiquetaRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenRecuperacionRepository tokenRecuperacionRepository;
@@ -60,6 +62,7 @@ public class CuentaServiceImpl implements CuentaService {
                 borrarArchivoSeguro(adjunto.getPath());
             }
             adjuntoRepository.deleteAll(adjuntos);
+            recordatorioRepository.deleteByTareaId(tarea.getId());
             subtareaRepository.deleteAll(subtareaRepository.findByTareaId(tarea.getId()));
             tareaRepository.delete(tarea);
         }
