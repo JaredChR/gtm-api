@@ -5,6 +5,7 @@ import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,9 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DateTimeException;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 
 /**
  * Implementacion de {@link UsuarioService} orientada a perfil y cambio de contraseña.
@@ -96,7 +95,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuarioRepository.saveAndFlush(usuario);
         // Cambiar la contraseña invalida todas las sesiones y enlaces de recuperación vigentes.
         refreshTokenRepository.revokeAllActiveByUsuarioId(usuarioId);
-        tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuarioId, LocalDateTime.now(ZoneOffset.UTC));
+        tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuarioId, TiempoUtc.ahora());
     }
 }
 

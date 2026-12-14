@@ -1,11 +1,11 @@
 package io.github.jaredmcc4.gtm.domain;
 
 import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -45,7 +45,13 @@ public class IdentidadOAuth {
     @Column(name = "provider_subject", nullable = false, length = 191)
     private String providerSubject;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    void prefijarFechaUtc() {
+        if (createdAt == null) {
+            createdAt = TiempoUtc.ahora();
+        }
+    }
 }

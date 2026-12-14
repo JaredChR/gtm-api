@@ -5,13 +5,13 @@ import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 
 /**
@@ -47,7 +47,7 @@ public class RecordatorioServiceImpl implements RecordatorioService {
         if (esTareaCerrada(tarea)) {
             throw new IllegalArgumentException("No se pueden crear recordatorios para tareas cerradas.");
         }
-        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime ahora = TiempoUtc.ahora();
         if (programadoPara == null || !programadoPara.isAfter(ahora)) {
             throw new IllegalArgumentException("La fecha del recordatorio debe ser futura.");
         }
@@ -69,7 +69,7 @@ public class RecordatorioServiceImpl implements RecordatorioService {
             throw new IllegalArgumentException("Solo se pueden marcar como leídos los recordatorios notificados.");
         }
         recordatorio.setEstado(Recordatorio.EstadoRecordatorio.LEIDO);
-        recordatorio.setLeidoEn(LocalDateTime.now(ZoneOffset.UTC));
+        recordatorio.setLeidoEn(TiempoUtc.ahora());
         return recordatorioRepository.save(recordatorio);
     }
 
@@ -83,7 +83,7 @@ public class RecordatorioServiceImpl implements RecordatorioService {
     @Override
     @Transactional
     public int procesarPendientes() {
-        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime ahora = TiempoUtc.ahora();
         List<Recordatorio> pendientes = recordatorioRepository
                 .findByEstadoAndProgramadoParaLessThanEqual(
                         Recordatorio.EstadoRecordatorio.PENDIENTE, ahora);

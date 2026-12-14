@@ -154,7 +154,8 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Swagger UI: `http://localhost:2828/swagger`
 - OpenAPI JSON: `http://localhost:2828/v3/api-docs`
 - Contrato v2: [`docs/api/v2-contract.md`](docs/api/v2-contract.md)
-- Decisiones de arquitectura: [`docs/adr/`](docs/adr/)
+- Decisiones de arquitectura: [`docs/adr/`](docs/adr/) (política temporal UTC en ADR-0007)
+- Fechas: la API v2 serializa instantes ISO-8601 UTC con `Z` y acepta `Z` u offsets; la conexión MySQL fuerza sesión UTC.
 - Incidente histórico de secretos OAuth: [`docs/incidents/2026-12-14-oauth-release.md`](docs/incidents/2026-12-14-oauth-release.md)
 - Backup y restauración verificada: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
 - Política de seguridad: [`SECURITY.md`](SECURITY.md)
@@ -174,6 +175,7 @@ frontend usa `/api/v2` con cookies y CSRF.
 - `V7__oauth_identities_and_states.sql`: identidades OAuth y estados PKCE.
 - `V8__oauth_state_hash_varchar.sql`: alinea hashes OAuth con el mapeo JPA.
 - `V9__password_reset_token_hash_varchar.sql`: alinea `token_hash` de recuperación con el mapeo JPA.
+- `V10__temporal_policy_utc.sql`: documenta en el esquema la política temporal UTC global (ADR-0007).
 
 No se editan migraciones aplicadas; cualquier cambio de esquema se añade como
 migración incremental y se prueba sobre base vacía y actualizada.

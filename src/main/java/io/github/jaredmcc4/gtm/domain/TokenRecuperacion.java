@@ -1,8 +1,8 @@
 package io.github.jaredmcc4.gtm.domain;
 
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -40,7 +40,13 @@ public class TokenRecuperacion {
     @Column(name = "used_at")
     private LocalDateTime usedAt;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    void prefijarFechaUtc() {
+        if (createdAt == null) {
+            createdAt = TiempoUtc.ahora();
+        }
+    }
 }

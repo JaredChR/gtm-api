@@ -14,6 +14,7 @@ import io.github.jaredmcc4.gtm.repository.EstadoOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.IdentidadOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,7 +29,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -74,7 +74,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
             throw new IllegalArgumentException("La expiración del estado OAuth está fuera de rango.");
         }
 
-        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime ahora = TiempoUtc.ahora();
         estadoRepository.deleteExpiredBefore(ahora.minusDays(1));
 
         String state = aleatorioBase64Url(STATE_BYTES);
@@ -110,7 +110,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
         if (!StringUtils.hasText(code) || !StringUtils.hasText(state) || !StringUtils.hasText(bindingCookie)) {
             throw new UnauthorizedException("Estado OAuth inválido o expirado.");
         }
-        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime ahora = TiempoUtc.ahora();
         EstadoOAuth estado = estadoRepository.findByStateHash(sha256Hex(state))
                 .orElseThrow(() -> new UnauthorizedException("Estado OAuth inválido o expirado."));
 
