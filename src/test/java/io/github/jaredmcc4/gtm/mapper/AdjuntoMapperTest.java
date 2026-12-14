@@ -36,7 +36,6 @@ class AdjuntoMapperTest {
         assertThat(resultado.getNombre()).isEqualTo("documento.pdf");
         assertThat(resultado.getMimeType()).isEqualTo("application/pdf");
         assertThat(resultado.getSizeBytes()).isEqualTo(1024L);
-        assertThat(resultado.getPath()).isEqualTo("/uploads/documento.pdf");
         assertThat(resultado.getUpdatedAt()).isEqualTo(now);
     }
 
@@ -89,8 +88,8 @@ class AdjuntoMapperTest {
     }
 
     @Test
-    @DisplayName("Debería mapear correctamente el path del archivo")
-    void deberiaMapeARPathCorrectamente() {
+    @DisplayName("No debe exponer la ruta física del almacenamiento")
+    void noDebeExponerPath() {
 
         Adjunto adjunto = Adjunto.builder()
                 .id(3L)
@@ -102,7 +101,8 @@ class AdjuntoMapperTest {
 
         AdjuntoDto resultado = adjuntoMapper.toDto(adjunto);
 
-        assertThat(resultado.getPath()).isEqualTo("/uploads/tareas/1/reporte.xlsx");
         assertThat(resultado.getNombre()).isEqualTo("reporte.xlsx");
+        assertThat(AdjuntoDto.class.getDeclaredFields())
+                .noneMatch(field -> field.getName().equals("path"));
     }
 }

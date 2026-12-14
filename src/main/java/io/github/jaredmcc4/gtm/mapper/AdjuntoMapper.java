@@ -22,7 +22,6 @@ public class AdjuntoMapper {
                 .nombre(adjunto.getNombre())
                 .mimeType(adjunto.getMimeType())
                 .sizeBytes(adjunto.getSizeBytes())
-                .path(adjunto.getPath())
                 .updatedAt(adjunto.getUploadedAt())
                 .build();
     }

@@ -24,8 +24,6 @@ public class AdjuntoDto {
     private String mimeType;
     @Schema(description = "Tamaño del archivo en bytes", example = "2048")
     private Long sizeBytes;
-    @Schema(description = "Ruta de almacenamiento (solo visible internamente en dev)", example = "/uploads/1/reporte.pdf")
-    private String path;
     @Schema(description = "Fecha de carga")
     private LocalDateTime updatedAt;
 }
