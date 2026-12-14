@@ -5,7 +5,9 @@ import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
+import io.github.jaredmcc4.gtm.repository.EstadoOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.IdentidadOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.SubtareaRepository;
@@ -42,6 +44,8 @@ public class CuentaServiceImpl implements CuentaService {
     private final EtiquetaRepository etiquetaRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenRecuperacionRepository tokenRecuperacionRepository;
+    private final IdentidadOAuthRepository identidadOAuthRepository;
+    private final EstadoOAuthRepository estadoOAuthRepository;
 
     @Value("${app.upload.dir}")
     private String uploadDir;
@@ -70,6 +74,8 @@ public class CuentaServiceImpl implements CuentaService {
         etiquetaRepository.deleteAll(etiquetaRepository.findByUsuarioId(usuarioId));
         refreshTokenRepository.deleteByUsuarioId(usuarioId);
         tokenRecuperacionRepository.deleteByUsuarioId(usuarioId);
+        identidadOAuthRepository.deleteByUsuarioId(usuarioId);
+        estadoOAuthRepository.deleteByLinkUsuarioId(usuarioId);
         usuarioRepository.delete(usuario);
         usuarioRepository.flush();
         log.info("Cuenta eliminada para usuario ID: {}", usuarioId);

@@ -18,6 +18,8 @@ public class SesionCookieService {
     public static final String ACCESS_COOKIE = "gtm_session";
     public static final String REFRESH_COOKIE = "gtm_refresh";
     public static final String REFRESH_COOKIE_PATH = "/api/v2/auth"; // NOSONAR: ruta fija de la API v2
+    public static final String OAUTH_STATE_COOKIE = "gtm_oauth_state";
+    public static final String OAUTH_COOKIE_PATH = "/api/v2/auth/oauth"; // NOSONAR: ruta fija de la API v2
 
     @Value("${app.cookies.secure:false}")
     private boolean secure;
@@ -41,6 +43,28 @@ public class SesionCookieService {
                 .httpOnly(true).secure(secure).sameSite(sameSite).path("/").maxAge(Duration.ZERO).build().toString());
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(REFRESH_COOKIE, "")
                 .httpOnly(true).secure(secure).sameSite(sameSite).path(REFRESH_COOKIE_PATH).maxAge(Duration.ZERO).build().toString());
+    }
+
+    public void escribirCookieOAuth(HttpServletResponse response, String binding, Duration maxAge) {
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(OAUTH_STATE_COOKIE, binding)
+                .httpOnly(true)
+                .secure(secure)
+                .sameSite(sameSite)
+                .path(OAUTH_COOKIE_PATH)
+                .maxAge(maxAge)
+                .build()
+                .toString());
+    }
+
+    public void limpiarCookieOAuth(HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(OAUTH_STATE_COOKIE, "")
+                .httpOnly(true)
+                .secure(secure)
+                .sameSite(sameSite)
+                .path(OAUTH_COOKIE_PATH)
+                .maxAge(Duration.ZERO)
+                .build()
+                .toString());
     }
 
     private ResponseCookie accessCookie(String token) {

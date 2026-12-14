@@ -127,12 +127,13 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v2/auth/registro",
                                 "/api/v2/auth/login",
-                                "/api/v2/auth/oauth/login",
                                 "/api/v2/auth/refresh",
                                 "/api/v2/auth/logout",
                                 "/api/v2/auth/csrf",
                                 "/api/v2/auth/recuperacion",
-                                "/api/v2/auth/restablecer"
+                                "/api/v2/auth/restablecer",
+                                "/api/v2/auth/oauth/*/start",
+                                "/api/v2/auth/oauth/*/callback"
                         ).permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
@@ -149,6 +150,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/adjuntos/**", "/api/v2/adjuntos/**").hasRole("USER")
                         .requestMatchers("/api/v2/recordatorios/**").hasRole("USER")
                         .requestMatchers("/api/v2/auth/sesion", "/api/v2/auth/cuenta/**").hasRole("USER")
+                        .requestMatchers("/api/v2/auth/oauth/*/link/start").hasRole("USER")
 
                         .anyRequest().authenticated()
                 )

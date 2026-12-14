@@ -31,10 +31,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v1/auth/refresh",
             "/api/v2/auth/login",
             "/api/v2/auth/registro",
-            "/api/v2/auth/oauth/login",
             "/api/v2/auth/refresh",
             "/api/v2/auth/recuperacion",
-            "/api/v2/auth/restablecer"
+            "/api/v2/auth/restablecer",
+            "/api/v2/auth/oauth/google/start",
+            "/api/v2/auth/oauth/github/start",
+            "/api/v2/auth/oauth/google/callback",
+            "/api/v2/auth/oauth/github/callback",
+            "/api/v2/auth/oauth/google/link/start",
+            "/api/v2/auth/oauth/github/link/start"
     );
 
     private final RateLimiterService rateLimiterService;

@@ -2,11 +2,13 @@ package io.github.jaredmcc4.gtm.controller;
 
 import io.github.jaredmcc4.gtm.dto.auth.EliminarCuentaRequest;
 import io.github.jaredmcc4.gtm.dto.auth.LoginRequest;
+import io.github.jaredmcc4.gtm.dto.auth.OAuthCallbackRequest;
+import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
+import io.github.jaredmcc4.gtm.dto.auth.OAuthStartResponse;
 import io.github.jaredmcc4.gtm.dto.auth.RegistroRequest;
 import io.github.jaredmcc4.gtm.dto.auth.RestablecerPasswordRequest;
 import io.github.jaredmcc4.gtm.dto.auth.SesionActivaDto;
 import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
-import io.github.jaredmcc4.gtm.dto.auth.SocialLoginRequest;
 import io.github.jaredmcc4.gtm.dto.auth.SolicitudRecuperacionRequest;
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
 import io.github.jaredmcc4.gtm.dto.usuario.UsuarioDto;
@@ -15,10 +17,11 @@ import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.mapper.UsuarioMapper;
 import io.github.jaredmcc4.gtm.services.AuthService;
 import io.github.jaredmcc4.gtm.services.CuentaService;
+import io.github.jaredmcc4.gtm.services.OAuthAuthorizationService;
+import io.github.jaredmcc4.gtm.services.OAuthStartResult;
 import io.github.jaredmcc4.gtm.services.RecoveryService;
 import io.github.jaredmcc4.gtm.services.SesionCookieService;
 import io.github.jaredmcc4.gtm.services.SesionService;
-import io.github.jaredmcc4.gtm.services.SocialAuthService;
 import io.github.jaredmcc4.gtm.services.TurnstileService;
 import io.github.jaredmcc4.gtm.services.UsuarioService;
 import io.github.jaredmcc4.gtm.util.JwtExtractorUtil;
@@ -42,7 +45,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -63,7 +68,7 @@ public class AuthV2Controller {
     private final UsuarioMapper usuarioMapper;
     private final RecoveryService recoveryService;
     private final CuentaService cuentaService;
-    private final SocialAuthService socialAuthService;
+    private final OAuthAuthorizationService oauthAuthorizationService;
 
     @Operation(summary = "Registrar usuario")
     @PostMapping("/registro")
@@ -86,15 +91,67 @@ public class AuthV2Controller {
         return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(tokens.usuario())));
     }
 
-    @Operation(summary = "Iniciar sesión con proveedor OAuth y crear cookies HttpOnly")
-    @PostMapping("/oauth/login")
-    public ResponseEntity<ApiResponse<UsuarioDto>> oauthLogin(
-            @Valid @RequestBody SocialLoginRequest request,
+    @Operation(summary = "Iniciar flujo OAuth con state y PKCE gestionados por el servidor")
+    @GetMapping("/oauth/{provider}/start")
+    public ResponseEntity<ApiResponse<OAuthStartResponse>> oauthStart(
+            @PathVariable String provider,
             HttpServletResponse response) {
-        var usuario = socialAuthService.autenticarUsuario(request);
-        SesionTokens tokens = sesionService.iniciarSesionParaUsuario(usuario);
-        cookieService.escribirCookies(response, tokens.accessToken(), tokens.refreshToken());
-        return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(usuario)));
+        OAuthProvider providerEnum = parseProvider(provider);
+        OAuthStartResult inicio = oauthAuthorizationService.iniciar(providerEnum, null);
+        cookieService.escribirCookieOAuth(response, inicio.bindingValue(),
+                Duration.ofSeconds(inicio.expiresInSeconds()));
+        return ResponseEntity.ok(ApiResponse.success("Flujo OAuth iniciado",
+                OAuthStartResponse.builder()
+                        .provider(providerEnum.name().toLowerCase(Locale.ROOT))
+                        .authorizationUrl(inicio.authorizationUrl())
+                        .build()));
+    }
+
+    @Operation(summary = "Iniciar vinculación OAuth para la cuenta autenticada")
+    @PostMapping("/oauth/{provider}/link/start")
+    public ResponseEntity<ApiResponse<OAuthStartResponse>> oauthLinkStart(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String provider,
+            HttpServletResponse response) {
+        Long usuarioId = requireUsuarioId(jwt);
+        OAuthProvider providerEnum = parseProvider(provider);
+        OAuthStartResult inicio = oauthAuthorizationService.iniciar(providerEnum, usuarioId);
+        cookieService.escribirCookieOAuth(response, inicio.bindingValue(),
+                Duration.ofSeconds(inicio.expiresInSeconds()));
+        return ResponseEntity.ok(ApiResponse.success("Vinculación OAuth iniciada",
+                OAuthStartResponse.builder()
+                        .provider(providerEnum.name().toLowerCase(Locale.ROOT))
+                        .authorizationUrl(inicio.authorizationUrl())
+                        .build()));
+    }
+
+    @Operation(summary = "Completar callback OAuth con state y PKCE")
+    @PostMapping("/oauth/{provider}/callback")
+    public ResponseEntity<ApiResponse<UsuarioDto>> oauthCallback(
+            @PathVariable String provider,
+            @Valid @RequestBody OAuthCallbackRequest request,
+            @CookieValue(name = SesionCookieService.OAUTH_STATE_COOKIE, required = false) String bindingCookie,
+            @AuthenticationPrincipal Jwt jwt,
+            HttpServletResponse response) {
+        OAuthProvider providerEnum = parseProvider(provider);
+        Long usuarioAutenticadoId = jwt != null ? JwtExtractorUtil.extractUsuarioId(jwt) : null;
+        try {
+            var usuario = oauthAuthorizationService.completar(
+                    providerEnum, request.getCode(), request.getState(), bindingCookie, usuarioAutenticadoId);
+            SesionTokens tokens = sesionService.iniciarSesionParaUsuario(usuario);
+            cookieService.escribirCookies(response, tokens.accessToken(), tokens.refreshToken());
+            return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(usuario)));
+        } finally {
+            cookieService.limpiarCookieOAuth(response);
+        }
+    }
+
+    private OAuthProvider parseProvider(String provider) {
+        try {
+            return OAuthProvider.valueOf(provider.trim().toUpperCase(Locale.ROOT));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Proveedor OAuth no soportado.");
+        }
     }
 
     @Operation(summary = "Renovar sesión rotando el refresh token")

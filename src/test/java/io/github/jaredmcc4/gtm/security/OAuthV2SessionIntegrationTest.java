@@ -4,104 +4,292 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.jaredmcc4.gtm.domain.Rol;
 import io.github.jaredmcc4.gtm.domain.Usuario;
-import io.github.jaredmcc4.gtm.dto.auth.SocialLoginRequest;
+import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
+import io.github.jaredmcc4.gtm.dto.auth.OAuthUserInfo;
+import io.github.jaredmcc4.gtm.repository.EstadoOAuthRepository;
+import io.github.jaredmcc4.gtm.repository.IdentidadOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
-import io.github.jaredmcc4.gtm.services.SocialAuthService;
+import io.github.jaredmcc4.gtm.services.OAuthProviderClient;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = io.github.jaredmcc4.gtm.GtmApiApplication.class)
+@SpringBootTest(
+        classes = io.github.jaredmcc4.gtm.GtmApiApplication.class,
+        properties = {
+                "oauth.google.client-id=test-google-client-id",
+                "oauth.google.client-secret=test-google-client-secret",
+                "oauth.google.redirect-uri=http://localhost:3000/auth/callback/google",
+                "oauth.google.token-uri=http://localhost:9999/token",
+                "oauth.google.user-info-uri=http://localhost:9999/userinfo"
+        }
+)
 @AutoConfigureMockMvc
 @Transactional
-@DisplayName("OAuth v2 - sesión por cookies tras validar proveedor")
+@DisplayName("OAuth v2 - state de un solo uso, PKCE y vinculación de identidad")
 class OAuthV2SessionIntegrationTest {
+
+    private static final String PASSWORD = "PasswordSegura1!";
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private RolRepository rolRepository;
-    @MockitoBean private SocialAuthService socialAuthService;
+    @Autowired private IdentidadOAuthRepository identidadOAuthRepository;
+    @Autowired private EstadoOAuthRepository estadoOAuthRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @MockitoBean private OAuthProviderClient oauthProviderClient;
 
-    private Usuario usuario;
+    private Rol rolUser;
 
     @BeforeEach
     void setUp() {
+        estadoOAuthRepository.deleteAll();
+        identidadOAuthRepository.deleteAll();
         usuarioRepository.deleteAll();
         rolRepository.deleteAll();
-        Rol userRole = rolRepository.save(Rol.builder().nombreRol("USER").build());
-        usuario = usuarioRepository.save(Usuario.builder()
-                .email("oauth@example.com")
-                .contrasenaHash("hash-oauth")
-                .nombreUsuario("OAuth User")
-                .activo(true)
-                .roles(Set.of(userRole))
-                .build());
+        rolUser = rolRepository.save(Rol.builder().nombreRol("USER").build());
+    }
+
+    private CsrfData csrf() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v2/auth/csrf"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        return new CsrfData(result.getResponse().getCookie("XSRF-TOKEN"),
+                body.path("data").path("token").asText());
+    }
+
+    private Map<String, String> queryParams(String url) {
+        Map<String, String> params = new HashMap<>();
+        String query = URI.create(url).getRawQuery();
+        for (String pair : query.split("&")) {
+            String[] parts = pair.split("=", 2);
+            params.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                    parts.length > 1 ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "");
+        }
+        return params;
+    }
+
+    private StartData startGoogle() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v2/auth/oauth/google/start"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.provider").value("google"))
+                .andReturn();
+        Cookie oauthCookie = result.getResponse().getCookie("gtm_oauth_state");
+        assertThat(oauthCookie).isNotNull();
+        assertThat(oauthCookie.isHttpOnly()).isTrue();
+        assertThat(oauthCookie.getPath()).isEqualTo("/api/v2/auth/oauth");
+        String authorizationUrl = objectMapper.readTree(result.getResponse().getContentAsString())
+                .path("data").path("authorizationUrl").asText();
+        Map<String, String> params = queryParams(authorizationUrl);
+        assertThat(params.get("code_challenge_method")).isEqualTo("S256");
+        assertThat(params.get("state")).isNotBlank();
+        assertThat(params.get("code_challenge")).isNotBlank();
+        return new StartData(authorizationUrl, params.get("state"), oauthCookie);
     }
 
     @Test
-    @DisplayName("crea cookies HttpOnly sin exponer tokens y permite refrescar la sesión")
-    void deberiaCrearSesionPorCookies() throws Exception {
-        MvcResult csrfResult = mockMvc.perform(get("/api/v2/auth/csrf"))
-                .andExpect(status().isOk())
-                .andReturn();
-        Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
-        JsonNode csrfBody = objectMapper.readTree(csrfResult.getResponse().getContentAsString());
-        String csrfToken = csrfBody.path("data").path("token").asText();
+    @DisplayName("inicia con state+PKCE, valida callback, crea cookies y evita reutilizar state")
+    void flujoCompletoConStateUnicoYPkce() throws Exception {
+        CsrfData csrf = csrf();
+        StartData inicio = startGoogle();
+        Map<String, String> params = queryParams(inicio.authorizationUrl());
+        assertThat(params.get("redirect_uri")).isEqualTo("http://localhost:3000/auth/callback/google");
+        assertThat(params.get("scope")).contains("email");
 
-        when(socialAuthService.autenticarUsuario(any(SocialLoginRequest.class))).thenReturn(usuario);
+        when(oauthProviderClient.intercambiarYObtenInfo(
+                eq(OAuthProvider.GOOGLE), any(), eq("auth-code"), anyString(), anyString()))
+                .thenReturn(new OAuthUserInfo("oauth@example.com", "OAuth User", "google-sub-1"));
 
-        MvcResult login = mockMvc.perform(post("/api/v2/auth/oauth/login")
-                        .cookie(csrfCookie)
-                        .header("X-XSRF-TOKEN", csrfToken)
+        MvcResult callback = mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(csrf.cookie(), inicio.oauthCookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"provider\":\"GOOGLE\",\"code\":\"codigo-de-prueba\"}"))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "auth-code", "state", inicio.state()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.email").value("oauth@example.com"))
                 .andExpect(jsonPath("$.data.jwtToken").doesNotExist())
-                .andExpect(jsonPath("$.data.refreshToken").doesNotExist())
                 .andReturn();
 
-        Cookie session = login.getResponse().getCookie("gtm_session");
-        Cookie refresh = login.getResponse().getCookie("gtm_refresh");
+        ArgumentCaptor<String> verifierCaptor = ArgumentCaptor.forClass(String.class);
+        verify(oauthProviderClient).intercambiarYObtenInfo(
+                eq(OAuthProvider.GOOGLE), any(), eq("auth-code"), anyString(), verifierCaptor.capture());
+        String esperadoChallenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
+                MessageDigest.getInstance("SHA-256").digest(verifierCaptor.getValue().getBytes(StandardCharsets.UTF_8)));
+        assertThat(params.get("code_challenge")).isEqualTo(esperadoChallenge);
+
+        Cookie session = callback.getResponse().getCookie("gtm_session");
+        Cookie refresh = callback.getResponse().getCookie("gtm_refresh");
         assertThat(session).isNotNull();
         assertThat(refresh).isNotNull();
-        assertThat(login.getResponse().getHeaders("Set-Cookie"))
+        assertThat(callback.getResponse().getHeaders("Set-Cookie"))
                 .anyMatch(h -> h.startsWith("gtm_session=") && h.contains("HttpOnly"))
-                .anyMatch(h -> h.startsWith("gtm_refresh=") && h.contains("HttpOnly"));
+                .anyMatch(h -> h.startsWith("gtm_refresh=") && h.contains("HttpOnly"))
+                .anyMatch(h -> h.startsWith("gtm_oauth_state=") && h.contains("Max-Age=0"));
+
+        assertThat(identidadOAuthRepository
+                .findByProviderAndProviderSubject(OAuthProvider.GOOGLE, "google-sub-1"))
+                .isPresent();
 
         mockMvc.perform(get("/api/v2/auth/sesion").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.email").value("oauth@example.com"));
 
-        mockMvc.perform(post("/api/v2/auth/refresh")
-                        .cookie(csrfCookie, refresh)
-                        .header("X-XSRF-TOKEN", csrfToken))
+        // Reutilizar el mismo state falla aunque se reenvíe la cookie anterior.
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(csrf.cookie(), inicio.oauthCookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "auth-code", "state", inicio.state()))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("rechaza callback sin cookie de navegador, con state inválido o sin CSRF")
+    void rechazaCallbackInvalido() throws Exception {
+        CsrfData csrf = csrf();
+        StartData inicio = startGoogle();
+
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "auth-code", "state", inicio.state()))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(csrf.cookie(), inicio.oauthCookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "auth-code", "state", "state-falso"))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(inicio.oauthCookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "auth-code", "state", inicio.state()))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("no vincula automáticamente OAuth a una cuenta local con el mismo correo")
+    void rechazaColisionDeCorreoLocal() throws Exception {
+        usuarioRepository.save(Usuario.builder()
+                .email("existente@example.com")
+                .contrasenaHash(passwordEncoder.encode(PASSWORD))
+                .nombreUsuario("Existente")
+                .activo(true)
+                .roles(Set.of(rolUser))
+                .build());
+        CsrfData csrf = csrf();
+        StartData inicio = startGoogle();
+        when(oauthProviderClient.intercambiarYObtenInfo(
+                eq(OAuthProvider.GOOGLE), any(), eq("auth-code"), anyString(), anyString()))
+                .thenReturn(new OAuthUserInfo("existente@example.com", "Otro", "google-sub-2"));
+
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(csrf.cookie(), inicio.oauthCookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "auth-code", "state", inicio.state()))))
+                .andExpect(status().isConflict());
+
+        assertThat(identidadOAuthRepository
+                .findByProviderAndProviderSubject(OAuthProvider.GOOGLE, "google-sub-2"))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("una cuenta autenticada puede vincular un proveedor con state propio")
+    void vinculaProveedorDesdeSesionAutenticada() throws Exception {
+        Usuario local = usuarioRepository.save(Usuario.builder()
+                .email("local@example.com")
+                .contrasenaHash(passwordEncoder.encode(PASSWORD))
+                .nombreUsuario("Local")
+                .activo(true)
+                .roles(Set.of(rolUser))
+                .build());
+        CsrfData csrf = csrf();
+        MvcResult login = mockMvc.perform(post("/api/v2/auth/login")
+                        .cookie(csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "local@example.com", "password", PASSWORD))))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie session = login.getResponse().getCookie("gtm_session");
+
+        MvcResult linkStart = mockMvc.perform(post("/api/v2/auth/oauth/google/link/start")
+                        .cookie(session, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token()))
+                .andExpect(status().isOk())
+                .andReturn();
+        String url = objectMapper.readTree(linkStart.getResponse().getContentAsString())
+                .path("data").path("authorizationUrl").asText();
+        Cookie oauthCookie = linkStart.getResponse().getCookie("gtm_oauth_state");
+        String state = queryParams(url).get("state");
+
+        when(oauthProviderClient.intercambiarYObtenInfo(
+                eq(OAuthProvider.GOOGLE), any(), eq("link-code"), anyString(), anyString()))
+                .thenReturn(new OAuthUserInfo("local@example.com", "Local", "google-sub-link"));
+
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(session, csrf.cookie(), oauthCookie)
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "link-code", "state", state))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/v2/auth/oauth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"provider\":\"GOOGLE\",\"code\":\"codigo-de-prueba\"}"))
-                .andExpect(status().isForbidden());
+        var identidad = identidadOAuthRepository
+                .findByProviderAndProviderSubject(OAuthProvider.GOOGLE, "google-sub-link")
+                .orElseThrow();
+        assertThat(identidad.getUsuario().getId()).isEqualTo(local.getId());
+    }
+
+    private record CsrfData(Cookie cookie, String token) {
+    }
+
+    private record StartData(String authorizationUrl, String state, Cookie oauthCookie) {
     }
 }
