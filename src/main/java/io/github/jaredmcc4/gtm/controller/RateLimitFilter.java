@@ -31,6 +31,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v1/auth/refresh",
             "/api/v2/auth/login",
             "/api/v2/auth/registro",
+            "/api/v2/auth/oauth/login",
             "/api/v2/auth/refresh",
             "/api/v2/auth/recuperacion",
             "/api/v2/auth/restablecer"

@@ -49,6 +49,12 @@ public class SocialAuthServiceImpl implements SocialAuthService {
     @Override
     @Transactional
     public JwtResponse login(SocialLoginRequest request) {
+        return authService.emitirTokensParaUsuario(autenticarUsuario(request));
+    }
+
+    @Override
+    @Transactional
+    public Usuario autenticarUsuario(SocialLoginRequest request) {
         OAuthProvider provider = Objects.requireNonNull(request.getProvider(), "El proveedor es obligatorio");
         OAuthProviderProperties.Provider cfg = oauthProperties.getProvider(provider);
         validarConfiguracion(cfg, provider);
@@ -64,8 +70,7 @@ public class SocialAuthServiceImpl implements SocialAuthService {
         if (!usuario.isActivo()) {
             throw new UnauthorizedException("El usuario está desactivado.");
         }
-
-        return authService.emitirTokensParaUsuario(usuario);
+        return usuario;
     }
 
     private void validarConfiguracion(OAuthProviderProperties.Provider cfg, OAuthProvider provider) {
