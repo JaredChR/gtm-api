@@ -2,10 +2,12 @@ package io.github.jaredmcc4.gtm.services;
 
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Contrato para operaciones de negocio sobre tareas de un usuario.
@@ -76,19 +78,29 @@ public interface TareaService {
      *
      * @param tarea datos de la tarea
      * @param usuario propietario
+     * @param etiquetasIds etiquetas opcionales que deben pertenecer al usuario
      * @return tarea creada
      */
-    Tarea crearTarea(Tarea tarea, Usuario usuario);
+    Tarea crearTarea(Tarea tarea, Usuario usuario, Set<Long> etiquetasIds);
 
     /**
-     * Actualiza una tarea ya existente del usuario.
+     * Compatibilidad para creación sin etiquetas.
+     */
+    default Tarea crearTarea(Tarea tarea, Usuario usuario) {
+        return crearTarea(tarea, usuario, null);
+    }
+
+    /**
+     * Actualiza parcialmente una tarea existente del usuario.
+     * Los campos no informados conservan su valor; null explícito limpia
+     * descripción o fecha de vencimiento cuando el campo está presente.
      *
      * @param tareaId id de la tarea
-     * @param tareaActualizada datos a modificar
+     * @param request cambios solicitados
      * @param usuarioId propietario
      * @return tarea actualizada
      */
-    Tarea actualizarTarea(Long tareaId, Tarea tareaActualizada, Long usuarioId);
+    Tarea actualizarTarea(Long tareaId, ActualizarTareaRequest request, Long usuarioId);
 
     /**
      * Elimina una tarea y sus dependencias verificando pertenencia al usuario.
