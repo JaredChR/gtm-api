@@ -4,7 +4,7 @@ param(
 
 # Verificación aislada de backup/restauración (GTM-DB-005).
 # Crea dos contenedores efímeros propios con nombres aleatorios, aplica las
-# migraciones V1..V7, inserta datos sintéticos, respalda, restaura en un
+# migraciones V1..V8, inserta datos sintéticos, respalda, restaura en un
 # contenedor limpio y compara checksums. No monta ni elimina volúmenes
 # existentes del proyecto.
 
@@ -63,7 +63,7 @@ try {
     docker cp $migrationsDir "${sourceName}:/tmp/migrations"
     if ($LASTEXITCODE -ne 0) { throw "No se pudieron copiar las migraciones." }
     docker exec $sourceName sh -c 'for f in /tmp/migrations/V*.sql; do MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot gtm < "$f" || exit 1; done'
-    if ($LASTEXITCODE -ne 0) { throw "Falló la aplicación de migraciones V1..V7." }
+    if ($LASTEXITCODE -ne 0) { throw "Falló la aplicación de migraciones V1..V8." }
 
     $sampleSql = Join-Path $tempRoot "sample.sql"
     @"
