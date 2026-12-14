@@ -58,6 +58,10 @@ public class Tarea {
     @Column(name = "fecha_vencimiento")
     private LocalDateTime fechaVencimiento;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @ManyToMany
     @JoinTable(
             name = "tarea_etiquetas",

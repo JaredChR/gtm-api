@@ -40,6 +40,8 @@ public class TareaDto {
     @Schema(description = "Etiquetas asociadas")
     private Set<EtiquetaDto> etiquetas;
 
+    @Schema(description = "Versión para detección de conflictos de edición")
+    private Long version;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
