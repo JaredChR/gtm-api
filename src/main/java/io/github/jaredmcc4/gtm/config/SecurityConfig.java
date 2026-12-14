@@ -1,5 +1,9 @@
 package io.github.jaredmcc4.gtm.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.jaredmcc4.gtm.controller.RateLimitFilter;
+import io.github.jaredmcc4.gtm.controller.RequestCorrelationFilter;
+import io.github.jaredmcc4.gtm.services.RateLimiterService;
 import io.github.jaredmcc4.gtm.util.JwtKeyUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -79,6 +83,16 @@ public class SecurityConfig {
      * @return filtro de seguridad completamente configurado
      * @throws Exception si ocurre un error al construir la cadena
      */
+    @Bean
+    public RequestCorrelationFilter requestCorrelationFilter() {
+        return new RequestCorrelationFilter();
+    }
+
+    @Bean
+    public RateLimitFilter rateLimitFilter(RateLimiterService rateLimiterService, ObjectMapper objectMapper) {
+        return new RateLimitFilter(rateLimiterService, objectMapper);
+    }
+
     @Bean
     public CookieSessionAuthenticationFilter cookieSessionAuthenticationFilter(
             JwtDecoder jwtDecoder,

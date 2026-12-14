@@ -68,7 +68,14 @@ Error:
 
 Códigos usados: 200, 201, 400 validación/regla de negocio, 401 no autenticado,
 403 CSRF/rol insuficiente, 404 recurso inexistente o ajeno, 409 duplicado,
-413 archivo demasiado grande y 500 error interno sin detalles sensibles.
+413 archivo demasiado grande, 429 demasiadas solicitudes (cabecera `Retry-After`)
+y 500 error interno sin detalles sensibles.
+
+Límites y trazabilidad:
+
+- Los endpoints sensibles de autenticación (`login`, `registro`, `refresh`, `recuperación`, `restablecimiento` y OAuth v1) limitan por IP remota y ruta (`app.rate-limit.auth-requests` por `app.rate-limit.auth-window-seconds`). El limitador en memoria es por instancia para la demo local.
+- Las llamadas HTTP salientes (Turnstile/OAuth) usan timeouts de conexión y lectura configurables (`HTTP_CONNECT_TIMEOUT_SECONDS`, `HTTP_READ_TIMEOUT_SECONDS`).
+- Todas las respuestas incluyen `X-Request-Id`; un valor entrante válido se propaga y el resto se reemplaza por un UUID. El identificador se registra en logs y nunca incluye datos personales.
 
 ## Migración desde v1
 
