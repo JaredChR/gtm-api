@@ -1,10 +1,13 @@
 package io.github.jaredmcc4.gtm.security;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.jaredmcc4.gtm.domain.Rol;
 import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
-import io.github.jaredmcc4.gtm.util.JwtUtil;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,23 +15,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,39 +40,57 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("GTM-DB-004 - política temporal UTC entre zonas horarias")
 class TemporalPolicyIntegrationTest {
 
+    private static final String EMAIL = "tiempo@example.com";
+    private static final String PASSWORD = "PasswordSegura1!";
+
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UsuarioRepository usuarioRepository;
-    @Autowired private JwtUtil jwtUtil;
+    @Autowired private RolRepository rolRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
 
-    private Jwt jwtUsuario;
+    private Cookie sesion;
+    private CsrfData csrf;
 
     @BeforeEach
-    void setUp() {
-        Usuario usuario = usuarioRepository.save(Usuario.builder()
-                .email("tiempo@example.com")
-                .contrasenaHash("hash")
+    void setUp() throws Exception {
+        usuarioRepository.deleteAll();
+        rolRepository.deleteAll();
+        Rol userRole = rolRepository.save(Rol.builder().nombreRol("USER").build());
+        usuarioRepository.save(Usuario.builder()
+                .email(EMAIL)
+                .contrasenaHash(passwordEncoder.encode(PASSWORD))
                 .nombreUsuario("Tiempo")
                 .zonaHoraria("Asia/Tokyo")
                 .activo(true)
+                .roles(Set.of(userRole))
                 .build());
-        String token = jwtUtil.generarToken(usuario.getEmail(), usuario.getId(), List.of("USER"));
-        jwtUsuario = Jwt.withTokenValue(token)
-                .header("alg", "HS256")
-                .claim("usuarioId", usuario.getId())
-                .claim("roles", List.of("USER"))
-                .claim("sub", usuario.getEmail())
-                .build();
+        csrf = csrf();
+        MvcResult login = mockMvc.perform(post("/api/v2/auth/login")
+                        .cookie(csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", EMAIL, "password", PASSWORD))))
+                .andExpect(status().isOk())
+                .andReturn();
+        sesion = login.getResponse().getCookie("gtm_session");
+        assertThat(sesion).isNotNull();
     }
 
-    private RequestPostProcessor auth() {
-        return jwt().jwt(jwtUsuario).authorities(new SimpleGrantedAuthority("ROLE_USER"));
+    private CsrfData csrf() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v2/auth/csrf"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        return new CsrfData(result.getResponse().getCookie("XSRF-TOKEN"),
+                body.path("data").path("token").asText());
     }
 
     private String crearTarea(String body) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v2/tareas")
-                        .with(auth())
-                        .with(csrf())
+                        .cookie(sesion, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -95,14 +112,15 @@ class TemporalPolicyIntegrationTest {
         long tareaId = objectMapper.readTree(creada).path("data").path("id").asLong();
 
         mockMvc.perform(patch("/api/v2/tareas/" + tareaId)
-                        .with(auth()).with(csrf())
+                        .cookie(sesion, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fechaVencimiento\":\"2026-12-21T19:00:00+09:00\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.fechaVencimiento").value("2026-12-21T10:00:00Z"));
 
         mockMvc.perform(get("/api/v2/tareas/calendario")
-                        .with(auth())
+                        .cookie(sesion)
                         .param("desde", "2026-12-21T00:00:00-06:00")
                         .param("hasta", "2026-12-21T23:59:59-06:00"))
                 .andExpect(status().isOk())
@@ -110,14 +128,15 @@ class TemporalPolicyIntegrationTest {
                 .andExpect(jsonPath("$.data[0].fechaVencimiento").value("2026-12-21T10:00:00Z"));
 
         mockMvc.perform(get("/api/v2/tareas/calendario")
-                        .with(auth())
+                        .cookie(sesion)
                         .param("desde", "2026-12-21T10:00:01Z")
                         .param("hasta", "2026-12-21T23:59:59Z"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(0));
 
         mockMvc.perform(post("/api/v2/recordatorios/tarea/" + tareaId)
-                        .with(auth()).with(csrf())
+                        .cookie(sesion, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "programadoPara", futuro.plusHours(2)
@@ -142,5 +161,8 @@ class TemporalPolicyIntegrationTest {
         } finally {
             TimeZone.setDefault(original);
         }
+    }
+
+    private record CsrfData(Cookie cookie, String token) {
     }
 }
