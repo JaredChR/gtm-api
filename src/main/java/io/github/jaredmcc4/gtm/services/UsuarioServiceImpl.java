@@ -2,12 +2,19 @@ package io.github.jaredmcc4.gtm.services;
 
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
+import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
+import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.DateTimeException;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 
 /**
  * Implementacion de {@link UsuarioService} orientada a perfil y cambio de contraseña.
@@ -20,6 +27,8 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final TokenRecuperacionRepository tokenRecuperacionRepository;
 
     /**
      * Recupera un usuario por ID o lanza excepcion si no existe.
@@ -47,7 +56,18 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
 
         if (datosActualizados.getZonaHoraria() != null) {
-            usuario.setZonaHoraria(datosActualizados.getZonaHoraria());
+            String zonaHoraria = datosActualizados.getZonaHoraria().trim();
+            if (!zonaHoraria.isEmpty()) {
+                if (zonaHoraria.length() > 64) {
+                    throw new IllegalArgumentException("La zona horaria no puede ser mayor a 64 caracteres.");
+                }
+                try {
+                    ZoneId.of(zonaHoraria);
+                } catch (DateTimeException e) {
+                    throw new IllegalArgumentException("Zona horaria inválida.");
+                }
+                usuario.setZonaHoraria(zonaHoraria);
+            }
         }
 
         return usuarioRepository.save(usuario);
@@ -72,7 +92,11 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
 
         usuario.setContrasenaHash(passwordEncoder.encode(passwordNueva));
-        usuarioRepository.save(usuario);
+        // Se fuerza el flush antes de las actualizaciones masivas que limpian el contexto JPA.
+        usuarioRepository.saveAndFlush(usuario);
+        // Cambiar la contraseña invalida todas las sesiones y enlaces de recuperación vigentes.
+        refreshTokenRepository.revokeAllActiveByUsuarioId(usuarioId);
+        tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuarioId, LocalDateTime.now(ZoneOffset.UTC));
     }
 }
 

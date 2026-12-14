@@ -4,6 +4,7 @@ import io.github.jaredmcc4.gtm.dto.auth.EliminarCuentaRequest;
 import io.github.jaredmcc4.gtm.dto.auth.LoginRequest;
 import io.github.jaredmcc4.gtm.dto.auth.RegistroRequest;
 import io.github.jaredmcc4.gtm.dto.auth.RestablecerPasswordRequest;
+import io.github.jaredmcc4.gtm.dto.auth.SesionActivaDto;
 import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
 import io.github.jaredmcc4.gtm.dto.auth.SolicitudRecuperacionRequest;
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
@@ -31,12 +32,15 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -113,6 +117,46 @@ public class AuthV2Controller {
         }
     }
 
+    @Operation(summary = "Listar sesiones activas del usuario")
+    @GetMapping("/sesiones")
+    public ResponseEntity<ApiResponse<List<SesionActivaDto>>> sesiones(
+            @AuthenticationPrincipal Jwt jwt,
+            @CookieValue(name = SesionCookieService.REFRESH_COOKIE, required = false) String refreshToken) {
+        Long usuarioId = requireUsuarioId(jwt);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Sesiones activas",
+                sesionService.listarSesionesActivas(usuarioId, refreshToken)));
+    }
+
+    @Operation(summary = "Revocar todas las sesiones activas")
+    @DeleteMapping("/sesiones")
+    public ResponseEntity<ApiResponse<Void>> revocarTodasLasSesiones(
+            @AuthenticationPrincipal Jwt jwt,
+            HttpServletResponse response) {
+        Long usuarioId = requireUsuarioId(jwt);
+        sesionService.revocarTodasLasSesiones(usuarioId);
+        cookieService.limpiarCookies(response);
+        return ResponseEntity.ok(ApiResponse.success("Sesiones revocadas", null));
+    }
+
+    @Operation(summary = "Revocar una sesión propia")
+    @DeleteMapping("/sesiones/{id}")
+    public ResponseEntity<ApiResponse<Void>> revocarSesion(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long id,
+            @CookieValue(name = SesionCookieService.REFRESH_COOKIE, required = false) String refreshToken,
+            HttpServletResponse response) {
+        Long usuarioId = requireUsuarioId(jwt);
+        boolean esActual = sesionService.listarSesionesActivas(usuarioId, refreshToken)
+                .stream()
+                .anyMatch(sesion -> id.equals(sesion.getId()) && sesion.isActual());
+        sesionService.revocarSesion(usuarioId, id);
+        if (esActual) {
+            cookieService.limpiarCookies(response);
+        }
+        return ResponseEntity.ok(ApiResponse.success("Sesión revocada", null));
+    }
+
     @Operation(summary = "Solicitar recuperación de contraseña")
     @PostMapping("/recuperacion")
     public ResponseEntity<ApiResponse<Void>> recuperacion(@Valid @RequestBody SolicitudRecuperacionRequest request) {
@@ -150,6 +194,13 @@ public class AuthV2Controller {
                 "headerName", csrfToken.getHeaderName(),
                 "token", csrfToken.getToken()
         )));
+    }
+
+    private Long requireUsuarioId(Jwt jwt) {
+        if (jwt == null) {
+            throw new UnauthorizedException("Sesión requerida.");
+        }
+        return JwtExtractorUtil.extractUsuarioId(jwt);
     }
 
     private String clientIp(HttpServletRequest request) {

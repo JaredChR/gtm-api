@@ -6,6 +6,7 @@ import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.usuario.CambiarPasswordRequest;
 import io.github.jaredmcc4.gtm.dto.usuario.UsuarioDto;
 import io.github.jaredmcc4.gtm.mapper.UsuarioMapper;
+import io.github.jaredmcc4.gtm.services.SesionCookieService;
 import io.github.jaredmcc4.gtm.services.UsuarioService;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +54,9 @@ class UsuarioControllerTests {
 
     @MockitoBean
     private JwtUtil jwtUtil;
+
+    @MockitoBean
+    private SesionCookieService cookieService;
 
     private Usuario usuario;
 

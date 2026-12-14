@@ -8,6 +8,7 @@ import io.github.jaredmcc4.gtm.dto.usuario.CambiarPasswordRequest;
 import io.github.jaredmcc4.gtm.dto.usuario.UsuarioDto;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.mapper.UsuarioMapper;
+import io.github.jaredmcc4.gtm.services.SesionCookieService;
 import io.github.jaredmcc4.gtm.services.UsuarioService;
 import io.github.jaredmcc4.gtm.util.JwtExtractorUtil;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
@@ -18,6 +19,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +42,7 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
     private final UsuarioMapper usuarioMapper;
     private final JwtUtil jwtUtil;
+    private final SesionCookieService cookieService;
 
     /**
      * Determina el ID de usuario autenticado leyendo el JWT del principal o del header Authorization.
@@ -145,12 +148,14 @@ public class UsuarioController {
     public ResponseEntity<ApiResponse<Void>> cambiarPassword(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader,
-            @Valid @RequestBody CambiarPasswordRequest request
+            @Valid @RequestBody CambiarPasswordRequest request,
+            HttpServletResponse response
     ) {
         Long usuarioId = resolverUsuarioId(jwt, authorizationHeader);
         log.info("PATCH /api/v1/usuarios/cambiar-password - Usuario ID: {}", usuarioId);
 
         usuarioService.cambiarPassword(usuarioId, request.getContrasenaActual(), request.getNuevaContrasena());
+        cookieService.limpiarCookies(response);
         return ResponseEntity.ok(ApiResponse.success("Contrasena cambiada exitosamente", null));
     }
 }

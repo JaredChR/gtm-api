@@ -6,6 +6,7 @@ import io.github.jaredmcc4.gtm.dto.usuario.ActualizarUsuarioRequest;
 import io.github.jaredmcc4.gtm.dto.usuario.UsuarioDto;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.mapper.UsuarioMapper;
+import io.github.jaredmcc4.gtm.services.SesionCookieService;
 import io.github.jaredmcc4.gtm.services.UsuarioService;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +37,9 @@ class UsuarioControllerResolverTest {
 
     @Mock
     private JwtUtil jwtUtil;
+
+    @Mock
+    private SesionCookieService cookieService;
 
     @InjectMocks
     private UsuarioController usuarioController;

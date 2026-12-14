@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -53,4 +54,15 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Modifying(clearAutomatically = true)
     @Query("UPDATE RefreshToken rt SET rt.revoked = true WHERE rt.usuario.id = :usuarioId AND rt.revoked = false")
     public int revokeAllActiveByUsuarioId(@Param("usuarioId") Long usuarioId);
+
+    /**
+     * Lista las sesiones activas y vigentes de un usuario, de la más reciente a la más antigua.
+     */
+    List<RefreshToken> findByUsuarioIdAndRevokedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
+            Long usuarioId, LocalDateTime now);
+
+    /**
+     * Busca una sesión por su identificador verificando que pertenece al usuario.
+     */
+    Optional<RefreshToken> findByIdAndUsuarioId(Long id, Long usuarioId);
 }
