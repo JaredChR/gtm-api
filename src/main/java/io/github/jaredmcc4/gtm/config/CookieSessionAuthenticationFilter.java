@@ -31,7 +31,9 @@ public class CookieSessionAuthenticationFilter extends OncePerRequestFilter {
             "/api/v2/auth/login",
             "/api/v2/auth/refresh",
             "/api/v2/auth/logout",
-            "/api/v2/auth/csrf"
+            "/api/v2/auth/csrf",
+            "/api/v2/auth/recuperacion",
+            "/api/v2/auth/restablecer"
     );
 
     private final JwtDecoder jwtDecoder;

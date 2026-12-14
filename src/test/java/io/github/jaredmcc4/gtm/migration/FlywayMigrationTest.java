@@ -40,7 +40,7 @@ class FlywayMigrationTest {
 
         assertThat(flyway.info().applied())
                 .extracting(info -> info.getVersion().getVersion())
-                .contains("1", "2", "3");
+                .contains("1", "2", "3", "4");
 
         try (Connection connection = DriverManager.getConnection(url, username, password);
              Statement statement = connection.createStatement()) {

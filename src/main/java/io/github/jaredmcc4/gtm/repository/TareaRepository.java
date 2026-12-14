@@ -36,6 +36,9 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
      */
     public Page<Tarea> findByUsuarioId(Long usuarioId, Pageable pageable);
 
+    @Query("SELECT t FROM Tarea t WHERE t.usuario.id = :usuarioId")
+    public List<Tarea> findAllByUsuarioId(@Param("usuarioId") Long usuarioId);
+
     /**
      * Lista tareas por estado para un usuario.
      *
