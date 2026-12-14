@@ -3,13 +3,9 @@ package io.github.jaredmcc4.gtm.util;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.io.DecodingException;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Collections;
 import java.util.Date;
@@ -36,36 +32,17 @@ public class JwtUtil {
      * @return llave HMAC-SHA necesaria por JJWT
      */
     private Key getSigningKey() {
-        byte[] keyBytes = decodeSecret(secret);
-        return Keys.hmacShaKeyFor(keyBytes);
+        return JwtKeyUtils.buildSecretKey(secret);
     }
 
     /**
-     * Decodifica el secreto aceptando Base64, Base64URL o devolviendo los bytes
-     * del texto plano cuando no se pudo decodificar.
+     * Delegado de compatibilidad para las pruebas existentes.
      *
      * @param rawSecret secreto configurado
      * @return bytes listos para construir la llave
-     * @throws IllegalArgumentException si el secreto es nulo o vacio
      */
     private byte[] decodeSecret(String rawSecret) {
-        if (rawSecret == null || rawSecret.isBlank()) {
-            throw new IllegalArgumentException("La propiedad jwt.secret no puede ser vacia");
-        }
-
-        try {
-            return Decoders.BASE64.decode(rawSecret);
-        } catch (IllegalArgumentException | DecodingException ignored) {
-            // Intenta siguiente estrategia
-        }
-
-        try {
-            return Decoders.BASE64URL.decode(rawSecret);
-        } catch (IllegalArgumentException | DecodingException ignored) {
-            // Fallback final a texto plano
-        }
-
-        return rawSecret.getBytes(StandardCharsets.UTF_8);
+        return JwtKeyUtils.decodeSecret(rawSecret);
     }
 
     /**
