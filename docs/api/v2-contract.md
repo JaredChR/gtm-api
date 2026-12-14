@@ -16,6 +16,9 @@ JSON nunca contiene tokens de acceso ni refresh.
 | POST | `/api/v2/auth/refresh` | Cookie refresh + CSRF | 200 `UsuarioDto`; rota refresh |
 | POST | `/api/v2/auth/logout` | Pública + CSRF | 200; revoca refresh y limpia cookies |
 | GET | `/api/v2/auth/csrf` | Pública | 200 `{headerName, token}` y cookie `XSRF-TOKEN` |
+| POST | `/api/v2/auth/recuperacion` | Pública + CSRF | 200 genérico; envía enlace de un solo uso si la cuenta existe |
+| POST | `/api/v2/auth/restablecer` | Pública + CSRF | 200; valida token vigente, cambia contraseña y revoca sesiones |
+| POST | `/api/v2/auth/cuenta/eliminar` | Cookie/CSRF + contraseña actual | 200; elimina cuenta, datos, adjuntos y cookies |
 
 Cookies:
 
@@ -27,6 +30,7 @@ Reglas de sesión:
 
 - El refresh se persiste solo como hash SHA-256; cada uso rota el token y revoca el anterior.
 - Reutilizar un refresh revocado invalida todas las sesiones activas del usuario.
+- Los tokens de recuperación son aleatorios, se guardan como hash SHA-256, caducan a los 30 minutos por defecto y son de un solo uso; nunca se registran en logs.
 - El frontend usa `credentials: "include"` y reintenta una sola vez tras 401 mediante `/auth/refresh`.
 - El acceso v1 continúa usando `Authorization: Bearer`.
 

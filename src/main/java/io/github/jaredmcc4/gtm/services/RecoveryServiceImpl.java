@@ -1,0 +1,139 @@
+package io.github.jaredmcc4.gtm.services;
+
+import io.github.jaredmcc4.gtm.domain.TokenRecuperacion;
+import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
+import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
+import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Base64;
+import java.util.HexFormat;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class RecoveryServiceImpl implements RecoveryService {
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final int TOKEN_BYTES = 32;
+
+    private final UsuarioRepository usuarioRepository;
+    private final TokenRecuperacionRepository tokenRecuperacionRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final ObjectProvider<JavaMailSender> mailSenderProvider;
+
+    @Value("${app.password-reset.expiration-minutes:30}")
+    private long expirationMinutes;
+
+    @Value("${app.password-reset.base-url:http://localhost:3000}")
+    private String baseUrl;
+
+    @Value("${app.mail.from:no-reply@gtm.local}")
+    private String fromAddress;
+
+    @Override
+    @Transactional
+    public void solicitarRecuperacion(String email) {
+        if (!StringUtils.hasText(email)) {
+            return;
+        }
+        usuarioRepository.findByEmail(email.trim()).ifPresentOrElse(usuario -> {
+            if (!usuario.isActivo()) {
+                log.info("Solicitud de recuperación para cuenta no activa");
+                return;
+            }
+            LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+            tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuario.getId(), ahora);
+            String rawToken = generarToken();
+            TokenRecuperacion token = TokenRecuperacion.builder()
+                    .usuario(usuario)
+                    .tokenHash(hashToken(rawToken))
+                    .expiresAt(ahora.plusMinutes(expirationMinutes))
+                    .build();
+            tokenRecuperacionRepository.save(token);
+            enviarCorreoRecuperacion(usuario, rawToken);
+            log.info("Solicitud de recuperación procesada para usuario ID: {}", usuario.getId());
+        }, () -> log.info("Solicitud de recuperación para correo no registrado"));
+    }
+
+    @Override
+    @Transactional
+    public void restablecerPassword(String rawToken, String nuevaPassword) {
+        if (!StringUtils.hasText(rawToken) || nuevaPassword == null || nuevaPassword.length() < 8 || nuevaPassword.length() > 72) {
+            throw new IllegalArgumentException("Datos de recuperación inválidos.");
+        }
+        TokenRecuperacion token = tokenRecuperacionRepository.findByTokenHash(hashToken(rawToken))
+                .orElseThrow(() -> new IllegalArgumentException("Token inválido o expirado."));
+        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        if (token.getUsedAt() != null || !token.getExpiresAt().isAfter(ahora)) {
+            throw new IllegalArgumentException("Token inválido o expirado.");
+        }
+        Usuario usuario = token.getUsuario();
+        if (usuario == null || !usuario.isActivo()) {
+            throw new IllegalArgumentException("Token inválido o expirado.");
+        }
+
+        usuario.setContrasenaHash(passwordEncoder.encode(nuevaPassword));
+        usuarioRepository.saveAndFlush(usuario);
+        token.setUsedAt(ahora);
+        tokenRecuperacionRepository.saveAndFlush(token);
+        refreshTokenRepository.revokeAllActiveByUsuarioId(usuario.getId());
+        log.info("Contraseña restablecida para usuario ID: {}", usuario.getId());
+    }
+
+    private void enviarCorreoRecuperacion(Usuario usuario, String rawToken) {
+        JavaMailSender sender = mailSenderProvider.getIfAvailable();
+        if (sender == null) {
+            log.warn("Servicio de correo no configurado; no se envió el correo de recuperación");
+            return;
+        }
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromAddress);
+        message.setTo(usuario.getEmail());
+        message.setSubject("GTM — Recuperación de contraseña");
+        message.setText("Solicitaste restablecer tu contraseña. Enlace válido por "
+                + expirationMinutes + " minutos:\n\n"
+                + baseUrl + "/auth/restablecer?token=" + rawToken
+                + "\n\nSi no solicitaste este cambio, ignora este correo.");
+        try {
+            sender.send(message);
+        } catch (MailException e) {
+            log.warn("No se pudo enviar el correo de recuperación: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    private static String generarToken() {
+        byte[] bytes = new byte[TOKEN_BYTES];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static String hashToken(String rawToken) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 no disponible", e);
+        }
+    }
+}

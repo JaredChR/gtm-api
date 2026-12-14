@@ -6,6 +6,7 @@ import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.SubtareaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
+import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -47,5 +48,10 @@ public class MockRepositoriesConfig {
     @Bean
     public AdjuntoRepository adjuntoRepository() {
         return Mockito.mock(AdjuntoRepository.class);
+    }
+
+    @Bean
+    public TokenRecuperacionRepository tokenRecuperacionRepository() {
+        return Mockito.mock(TokenRecuperacionRepository.class);
     }
 }

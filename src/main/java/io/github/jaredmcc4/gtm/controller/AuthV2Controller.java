@@ -1,13 +1,19 @@
 package io.github.jaredmcc4.gtm.controller;
 
+import io.github.jaredmcc4.gtm.dto.auth.EliminarCuentaRequest;
 import io.github.jaredmcc4.gtm.dto.auth.LoginRequest;
 import io.github.jaredmcc4.gtm.dto.auth.RegistroRequest;
+import io.github.jaredmcc4.gtm.dto.auth.RestablecerPasswordRequest;
 import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
+import io.github.jaredmcc4.gtm.dto.auth.SolicitudRecuperacionRequest;
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
 import io.github.jaredmcc4.gtm.dto.usuario.UsuarioDto;
+import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.mapper.UsuarioMapper;
 import io.github.jaredmcc4.gtm.services.AuthService;
+import io.github.jaredmcc4.gtm.services.CuentaService;
+import io.github.jaredmcc4.gtm.services.RecoveryService;
 import io.github.jaredmcc4.gtm.services.SesionCookieService;
 import io.github.jaredmcc4.gtm.services.SesionService;
 import io.github.jaredmcc4.gtm.services.TurnstileService;
@@ -49,6 +55,8 @@ public class AuthV2Controller {
     private final TurnstileService turnstileService;
     private final UsuarioService usuarioService;
     private final UsuarioMapper usuarioMapper;
+    private final RecoveryService recoveryService;
+    private final CuentaService cuentaService;
 
     @Operation(summary = "Registrar usuario")
     @PostMapping("/registro")
@@ -98,7 +106,41 @@ public class AuthV2Controller {
             throw new UnauthorizedException("Sesión requerida.");
         }
         Long usuarioId = JwtExtractorUtil.extractUsuarioId(jwt);
-        return ResponseEntity.ok(ApiResponse.success("Sesión activa", usuarioMapper.toDto(usuarioService.obtenerUsuarioPorId(usuarioId))));
+        try {
+            return ResponseEntity.ok(ApiResponse.success("Sesión activa", usuarioMapper.toDto(usuarioService.obtenerUsuarioPorId(usuarioId))));
+        } catch (ResourceNotFoundException e) {
+            throw new UnauthorizedException("Sesión no válida o expirada.");
+        }
+    }
+
+    @Operation(summary = "Solicitar recuperación de contraseña")
+    @PostMapping("/recuperacion")
+    public ResponseEntity<ApiResponse<Void>> recuperacion(@Valid @RequestBody SolicitudRecuperacionRequest request) {
+        recoveryService.solicitarRecuperacion(request.getEmail());
+        return ResponseEntity.ok(ApiResponse.success(
+                "Si el correo está registrado, recibirás instrucciones de recuperación.", null));
+    }
+
+    @Operation(summary = "Restablecer contraseña con token de un solo uso")
+    @PostMapping("/restablecer")
+    public ResponseEntity<ApiResponse<Void>> restablecer(@Valid @RequestBody RestablecerPasswordRequest request) {
+        recoveryService.restablecerPassword(request.getToken(), request.getNuevaPassword());
+        return ResponseEntity.ok(ApiResponse.success("Contraseña restablecida", null));
+    }
+
+    @Operation(summary = "Eliminar la cuenta autenticada")
+    @PostMapping("/cuenta/eliminar")
+    public ResponseEntity<ApiResponse<Void>> eliminarCuenta(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody EliminarCuentaRequest request,
+            HttpServletResponse response) {
+        if (jwt == null) {
+            throw new UnauthorizedException("Sesión requerida.");
+        }
+        Long usuarioId = JwtExtractorUtil.extractUsuarioId(jwt);
+        cuentaService.eliminarCuenta(usuarioId, request.getPasswordActual());
+        cookieService.limpiarCookies(response);
+        return ResponseEntity.ok(ApiResponse.success("Cuenta eliminada", null));
     }
 
     @Operation(summary = "Obtener token CSRF para escrituras")
