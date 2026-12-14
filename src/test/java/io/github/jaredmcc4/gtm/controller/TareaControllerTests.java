@@ -35,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -116,7 +117,7 @@ class TareaControllerTests {
                     .fechaVencimiento(LocalDateTime.now().plusDays(7))
                     .build();
 
-            when(tareaService.crearTarea(any(Tarea.class), any(Usuario.class))).thenReturn(tarea);
+            when(tareaService.crearTarea(any(Tarea.class), any(Usuario.class), any())).thenReturn(tarea);
 
             mockMvc.perform(post("/api/v1/tareas")
                             .with(csrf())
@@ -126,7 +127,7 @@ class TareaControllerTests {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.success").value(true));
 
-            verify(tareaService).crearTarea(any(Tarea.class), eq(usuario));
+            verify(tareaService).crearTarea(any(Tarea.class), eq(usuario), isNull());
         }
 
         @Test
@@ -142,7 +143,7 @@ class TareaControllerTests {
                             .content(objectMapper.writeValueAsString(request)))
                     .andExpect(status().isBadRequest());
 
-            verify(tareaService, never()).crearTarea(any(), any());
+            verify(tareaService, never()).crearTarea(any(), any(), any());
         }
 
         @Test
@@ -155,6 +156,27 @@ class TareaControllerTests {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(request)))
                     .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("Debería propagar etiquetasIds al crear una tarea")
+        void deberiaPropagarEtiquetasIdsAlCrear() throws Exception {
+            CrearTareaRequest request = CrearTareaRequest.builder()
+                    .titulo("Nueva tarea")
+                    .etiquetasIds(Set.of(2L, 3L))
+                    .build();
+            when(tareaService.crearTarea(any(Tarea.class), any(Usuario.class), eq(Set.of(2L, 3L))))
+                    .thenReturn(tarea);
+
+            mockMvc.perform(post("/api/v1/tareas")
+                            .with(csrf())
+                            .with(jwt().jwt(jwtMock()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isCreated());
+
+            verify(tareaService).crearTarea(any(Tarea.class), eq(usuario), eq(Set.of(2L, 3L)));
         }
     }
 
@@ -327,7 +349,7 @@ class TareaControllerTests {
                     .prioridad(Tarea.Prioridad.ALTA)
                     .build();
 
-            when(tareaService.actualizarTarea(eq(1L), any(Tarea.class), eq(1L))).thenReturn(tarea);
+            when(tareaService.actualizarTarea(eq(1L), any(ActualizarTareaRequest.class), eq(1L))).thenReturn(tarea);
 
             mockMvc.perform(put("/api/v1/tareas/1")
                             .with(csrf())
@@ -339,11 +361,26 @@ class TareaControllerTests {
 
         @Test
         @WithMockUser
+        @DisplayName("Debería aceptar PATCH para actualización parcial")
+        void deberiaAceptarPatchParcial() throws Exception {
+            when(tareaService.actualizarTarea(eq(1L), any(ActualizarTareaRequest.class), eq(1L)))
+                    .thenReturn(tarea);
+
+            mockMvc.perform(patch("/api/v1/tareas/1")
+                            .with(csrf())
+                            .with(jwt().jwt(jwtMock()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"etiquetasIds\":[]}"))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @WithMockUser
         @DisplayName("Debería retornar 404 al actualizar una tarea inexistente")
         void deberiaRetornar404AlActualizarInexistente() throws Exception {
             ActualizarTareaRequest request = ActualizarTareaRequest.builder().titulo("Título actualizado").build();
 
-            when(tareaService.actualizarTarea(eq(999L), any(Tarea.class), eq(1L)))
+            when(tareaService.actualizarTarea(eq(999L), any(ActualizarTareaRequest.class), eq(1L)))
                     .thenThrow(new ResourceNotFoundException("Tarea no encontrada"));
 
             mockMvc.perform(put("/api/v1/tareas/999")

@@ -4,7 +4,9 @@ import io.github.jaredmcc4.gtm.builders.TareaTestBuilder;
 import io.github.jaredmcc4.gtm.builders.UsuarioTestBuilder;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
+import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +35,9 @@ class TareaServiceImplTest {
 
     @Mock
     private TareaRepository tareaRepository;
+
+    @Mock
+    private EtiquetaRepository etiquetaRepository;
 
     @InjectMocks
     private TareaServiceImpl tareaService;
@@ -251,18 +256,18 @@ class TareaServiceImplTest {
         @Test
         @DisplayName("Debería actualizar todos los campos que sean modificables")
         void deberiaActualizarTodosLosCampos() {
-            Tarea tareaActualizada = TareaTestBuilder.unaTarea()
-                    .conTitulo("Título actualizado")
-                    .conPrioridad(Tarea.Prioridad.ALTA)
-                    .conEstado(Tarea.EstadoTarea.COMPLETADA)
-                    .venceEn(14)
-                    .build();
+            LocalDateTime vencimiento = LocalDateTime.now().plusDays(14);
+            ActualizarTareaRequest solicitud = new ActualizarTareaRequest();
+            solicitud.setTitulo("Título actualizado");
+            solicitud.setPrioridad(Tarea.Prioridad.ALTA);
+            solicitud.setEstado(Tarea.EstadoTarea.COMPLETADA);
+            solicitud.setFechaVencimiento(vencimiento);
 
             when(tareaRepository.findByIdAndUsuarioId(1L, 1L))
                     .thenReturn(Optional.of(tareaBase));
-            when(tareaRepository.save(any(Tarea.class))).thenReturn(tareaBase);
+            when(tareaRepository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            Tarea resultado = tareaService.actualizarTarea(1L, tareaActualizada, 1L);
+            Tarea resultado = tareaService.actualizarTarea(1L, solicitud, 1L);
 
             assertThat(resultado).isNotNull();
             assertThat(resultado.getTitulo()).isEqualTo("Título actualizado");

@@ -379,7 +379,7 @@ public class TareaController {
                 .fechaVencimiento(request.getFechaVencimiento())
                 .build();
 
-        Tarea tareaCreada = tareaService.crearTarea(tarea, usuario);
+        Tarea tareaCreada = tareaService.crearTarea(tarea, usuario, request.getEtiquetasIds());
         TareaDto tareaDto = tareaMapper.toDto(tareaCreada);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -408,24 +408,16 @@ public class TareaController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Tarea no encontrada",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
-    @PutMapping("/{id}")
+    @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ResponseEntity<ApiResponse<TareaDto>> actualizarTarea(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "ID de la tarea", example = "10") @PathVariable Long id,
             @Valid @RequestBody ActualizarTareaRequest request
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("PUT /api/v1/tareas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("PUT/PATCH /api/v1/tareas/{} - Usuario ID: {}", id, usuarioId);
 
-        Tarea tareaActualizada = Tarea.builder()
-                .titulo(request.getTitulo())
-                .descripcion(request.getDescripcion())
-                .prioridad(request.getPrioridad())
-                .estado(request.getEstado())
-                .fechaVencimiento(request.getFechaVencimiento())
-                .build();
-
-        Tarea tarea = tareaService.actualizarTarea(id, tareaActualizada, usuarioId);
+        Tarea tarea = tareaService.actualizarTarea(id, request, usuarioId);
         TareaDto tareaDto = tareaMapper.toDto(tarea);
 
         return ResponseEntity.ok(ApiResponse.success("Tarea actualizada exitosamente", tareaDto));
