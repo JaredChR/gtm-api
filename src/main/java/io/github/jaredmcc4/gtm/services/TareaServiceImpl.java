@@ -4,6 +4,7 @@ import io.github.jaredmcc4.gtm.domain.Etiqueta;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
+import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
@@ -15,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -148,15 +148,17 @@ public class TareaServiceImpl implements TareaService {
     }
 
     @Override
-    public Page<Tarea> buscarTareasConFiltros(Long usuarioId, Tarea.EstadoTarea estado,
-                                               Tarea.Prioridad prioridad, String texto,
-                                               Long etiquetaId, LocalDateTime desde,
-                                               LocalDateTime hasta, Pageable pageable) {
-        String textoNormalizado = texto == null || texto.isBlank() ? null : texto.trim();
-        validarRangoOpcional(desde, hasta);
-        log.debug("Buscando tareas combinadas Usuario ID: {} Estado: {} Prioridad: {}", usuarioId, estado, prioridad);
-        return tareaRepository.buscarConFiltros(usuarioId, estado, prioridad, textoNormalizado,
-                etiquetaId, desde, hasta, pageable);
+    public Page<Tarea> buscarTareasConFiltros(Long usuarioId, FiltrosTarea filtros, Pageable pageable) {
+        String textoNormalizado = filtros.texto() == null || filtros.texto().isBlank()
+                ? null
+                : filtros.texto().trim();
+        validarRangoOpcional(filtros.desde(), filtros.hasta());
+        FiltrosTarea normalizados = new FiltrosTarea(
+                filtros.estado(), filtros.prioridad(), textoNormalizado,
+                filtros.etiquetaId(), filtros.desde(), filtros.hasta());
+        log.debug("Buscando tareas combinadas Usuario ID: {} Estado: {} Prioridad: {}",
+                usuarioId, filtros.estado(), filtros.prioridad());
+        return tareaRepository.buscarConFiltros(usuarioId, normalizados, pageable);
     }
 
     @Override
@@ -179,7 +181,7 @@ public class TareaServiceImpl implements TareaService {
         if (desde.isAfter(hasta)) {
             throw new IllegalArgumentException("La fecha desde no puede ser posterior a la fecha hasta.");
         }
-        if (ChronoUnit.DAYS.between(desde, hasta) > 366) {
+        if (desde.plusDays(366).isBefore(hasta)) {
             throw new IllegalArgumentException("El rango de fechas no puede exceder 366 días.");
         }
     }

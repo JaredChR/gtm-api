@@ -7,6 +7,7 @@ import io.github.jaredmcc4.gtm.dto.response.PageResponse;
 import io.github.jaredmcc4.gtm.dto.tarea.CrearTareaRequest;
 import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import io.github.jaredmcc4.gtm.dto.tarea.EstadisticasDto;
+import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.dto.tarea.TareaDto;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.mapper.TareaMapper;
@@ -146,8 +147,8 @@ public class TareaController {
                 || (search != null && !search.isBlank()) || desde != null || hasta != null;
         Page<Tarea> tareaPage;
         if (tieneFiltros) {
-            tareaPage = tareaService.buscarTareasConFiltros(
-                    usuarioId, estado, prioridad, search, etiquetaId, desde, hasta, pageable);
+            FiltrosTarea filtros = new FiltrosTarea(estado, prioridad, search, etiquetaId, desde, hasta);
+            tareaPage = tareaService.buscarTareasConFiltros(usuarioId, filtros, pageable);
         } else {
             tareaPage = tareaService.obtenerTareasPorUsuarioId(usuarioId, pageable);
         }
@@ -174,7 +175,7 @@ public class TareaController {
         Long usuarioId = resolverUsuarioId(jwt);
         log.info("GET /api/v1/tareas/calendario - Usuario ID: {}", usuarioId);
         List<Tarea> tareas = tareaService.obtenerTareasEnRango(usuarioId, desde, hasta);
-        List<TareaDto> tareasDto = tareas.stream().map(tareaMapper::toDto).collect(Collectors.toList());
+        List<TareaDto> tareasDto = tareas.stream().map(tareaMapper::toDto).toList();
         return ResponseEntity.ok(ApiResponse.success("Calendario obtenido", tareasDto));
     }
 

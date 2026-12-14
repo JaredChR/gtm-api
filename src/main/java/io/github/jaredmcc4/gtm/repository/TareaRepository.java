@@ -16,7 +16,7 @@ import java.util.Optional;
  * Repositorio JPA para operaciones sobre tareas del usuario autenticado.
  */
 @Repository
-public interface TareaRepository extends JpaRepository<Tarea, Long> {
+public interface TareaRepository extends JpaRepository<Tarea, Long>, TareaRepositoryCustom {
 
     /**
      * Busca una tarea especifica validando pertenencia a un usuario.
@@ -150,27 +150,6 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
      * Cuenta todas las tareas del usuario sin depender de los estados conocidos.
      */
     public long countByUsuarioId(Long usuarioId);
-
-    /**
-     * Consulta combinada de filtros opcionales: estado, prioridad, texto, etiqueta y rango de vencimiento.
-     */
-    @Query("SELECT DISTINCT t FROM Tarea t LEFT JOIN t.etiquetas e " +
-            "WHERE t.usuario.id = :usuarioId " +
-            "AND (:estado IS NULL OR t.estado = :estado) " +
-            "AND (:prioridad IS NULL OR t.prioridad = :prioridad) " +
-            "AND (:texto IS NULL OR (LOWER(t.titulo) LIKE LOWER(CONCAT('%', :texto, '%')) " +
-            "OR (t.descripcion IS NOT NULL AND LOWER(CAST(t.descripcion AS string)) LIKE LOWER(CONCAT('%', :texto, '%'))))) " +
-            "AND (:etiquetaId IS NULL OR e.id = :etiquetaId) " +
-            "AND (:desde IS NULL OR (t.fechaVencimiento IS NOT NULL AND t.fechaVencimiento >= :desde)) " +
-            "AND (:hasta IS NULL OR (t.fechaVencimiento IS NOT NULL AND t.fechaVencimiento <= :hasta))")
-    Page<Tarea> buscarConFiltros(@Param("usuarioId") Long usuarioId,
-                                 @Param("estado") Tarea.EstadoTarea estado,
-                                 @Param("prioridad") Tarea.Prioridad prioridad,
-                                 @Param("texto") String texto,
-                                 @Param("etiquetaId") Long etiquetaId,
-                                 @Param("desde") LocalDateTime desde,
-                                 @Param("hasta") LocalDateTime hasta,
-                                 Pageable pageable);
 
     /**
      * Lista tareas con vencimiento dentro de un rango, excluyendo las canceladas y ordenando por fecha.

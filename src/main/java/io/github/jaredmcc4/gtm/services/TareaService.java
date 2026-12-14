@@ -3,6 +3,7 @@ package io.github.jaredmcc4.gtm.services;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
+import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -128,10 +129,7 @@ public interface TareaService {
     /**
      * Búsqueda combinable con filtros opcionales y rango de vencimiento.
      */
-    Page<Tarea> buscarTareasConFiltros(Long usuarioId, Tarea.EstadoTarea estado,
-                                       Tarea.Prioridad prioridad, String texto,
-                                       Long etiquetaId, LocalDateTime desde,
-                                       LocalDateTime hasta, Pageable pageable);
+    Page<Tarea> buscarTareasConFiltros(Long usuarioId, FiltrosTarea filtros, Pageable pageable);
 
     /**
      * Lista tareas para el calendario dentro de un rango obligatorio de vencimiento.

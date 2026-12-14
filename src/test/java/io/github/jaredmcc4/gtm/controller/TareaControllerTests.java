@@ -8,6 +8,7 @@ import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import io.github.jaredmcc4.gtm.dto.tarea.CrearTareaRequest;
+import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.dto.tarea.TareaDto;
 import io.github.jaredmcc4.gtm.exception.GlobalExceptionHandler;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
@@ -205,9 +206,7 @@ class TareaControllerTests {
         @WithMockUser
         @DisplayName("Debería filtrar las tareas por estado")
         void deberiaFiltrarPorEstado() throws Exception {
-            when(tareaService.buscarTareasConFiltros(
-                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), isNull(), isNull(),
-                    isNull(), isNull(), isNull(), any()))
+            when(tareaService.buscarTareasConFiltros(eq(1L), any(FiltrosTarea.class), any()))
                     .thenReturn(buildPage());
 
             mockMvc.perform(get("/api/v1/tareas")
@@ -215,18 +214,16 @@ class TareaControllerTests {
                             .param("estado", "PENDIENTE"))
                     .andExpect(status().isOk());
 
-            verify(tareaService).buscarTareasConFiltros(
-                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), isNull(), isNull(),
-                    isNull(), isNull(), isNull(), any());
+            verify(tareaService).buscarTareasConFiltros(eq(1L),
+                    argThat(filtros -> filtros.estado() == Tarea.EstadoTarea.PENDIENTE
+                            && filtros.prioridad() == null && filtros.texto() == null), any());
         }
 
         @Test
         @WithMockUser
         @DisplayName("Debería buscar tareas por texto")
         void deberiaBuscarPorTexto() throws Exception {
-            when(tareaService.buscarTareasConFiltros(
-                    eq(1L), isNull(), isNull(), eq("prueba"),
-                    isNull(), isNull(), isNull(), any()))
+            when(tareaService.buscarTareasConFiltros(eq(1L), any(FiltrosTarea.class), any()))
                     .thenReturn(buildPage());
 
             mockMvc.perform(get("/api/v1/tareas")
@@ -234,18 +231,15 @@ class TareaControllerTests {
                             .param("search", "prueba"))
                     .andExpect(status().isOk());
 
-            verify(tareaService).buscarTareasConFiltros(
-                    eq(1L), isNull(), isNull(), eq("prueba"),
-                    isNull(), isNull(), isNull(), any());
+            verify(tareaService).buscarTareasConFiltros(eq(1L),
+                    argThat(filtros -> "prueba".equals(filtros.texto()) && filtros.estado() == null), any());
         }
 
         @Test
         @WithMockUser
         @DisplayName("Debería combinar filtros y rango de calendario")
         void deberiaCombinarFiltros() throws Exception {
-            when(tareaService.buscarTareasConFiltros(
-                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), eq(Tarea.Prioridad.ALTA),
-                    eq("examen"), eq(3L), any(), any(), any()))
+            when(tareaService.buscarTareasConFiltros(eq(1L), any(FiltrosTarea.class), any()))
                     .thenReturn(buildPage());
 
             mockMvc.perform(get("/api/v1/tareas")
@@ -258,9 +252,12 @@ class TareaControllerTests {
                             .param("hasta", "2026-12-31T23:59:59"))
                     .andExpect(status().isOk());
 
-            verify(tareaService).buscarTareasConFiltros(
-                    eq(1L), eq(Tarea.EstadoTarea.PENDIENTE), eq(Tarea.Prioridad.ALTA),
-                    eq("examen"), eq(3L), any(), any(), any());
+            verify(tareaService).buscarTareasConFiltros(eq(1L),
+                    argThat(filtros -> filtros.estado() == Tarea.EstadoTarea.PENDIENTE
+                            && filtros.prioridad() == Tarea.Prioridad.ALTA
+                            && "examen".equals(filtros.texto())
+                            && Long.valueOf(3L).equals(filtros.etiquetaId())
+                            && filtros.desde() != null && filtros.hasta() != null), any());
         }
 
         @Test

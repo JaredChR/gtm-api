@@ -424,12 +424,13 @@ class TareaRepositoryTest {
 
             Page<Tarea> resultado = tareaRepository.buscarConFiltros(
                     usuario.getId(),
-                    Tarea.EstadoTarea.PENDIENTE,
-                    Tarea.Prioridad.ALTA,
-                    "cálculo",
-                    etiqueta.getId(),
-                    desde,
-                    hasta,
+                    new io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea(
+                            Tarea.EstadoTarea.PENDIENTE,
+                            Tarea.Prioridad.ALTA,
+                            "cálculo",
+                            etiqueta.getId(),
+                            desde,
+                            hasta),
                     pageable
             );
 
