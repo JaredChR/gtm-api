@@ -18,6 +18,7 @@
 | Backup y restauración | `pwsh -NoProfile -File scripts/verify-backup-restore.ps1` | OK, 13 tablas restauradas y checksums coincidentes |
 | Rendimiento | `pnpm test:perf:stack` desde frontend | Baseline API/SQL/Web Vitals en `docs/testing/performance-baseline.md`; N+1 corregido y SQL acotado |
 | Seguridad | `docs/security/regression-matrix.md` + `SecurityRegressionIntegrationTest` | Aislamiento entre cuentas, sesión/CSRF, archivos y configuración verificados |
+| Controles CI (`GTM-DEVOPS-003`, PR #48) | workflows `CodeQL` y `Security` | `Analyze (java-kotlin)` pass; `trivy-fs-sbom` pass (SBOM `sbom-api-fs`); `trivy-image-sbom` pass (SBOM `sbom-api-image`, 0 HIGH/CRITICAL corregibles); `dependency-review` pass condicionado a Dependency Graph (HTTP 404, bloqueo externo) |
 | Cadena de suministro | `docs/operations/supply-chain.md` | Acciones por SHA y bases/imágenes por digest; hadolint en CI |
 | Demo Compose | `docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait` | Health frontend/backend, login 200, Flyway V10 y sesión MySQL UTC (+00:00) comprobados en entorno aislado |
 
@@ -32,8 +33,15 @@ principales en cada push/PR.
    (la parte axe/teclado/reflow 320 px ya está automatizada).
 2. **`GTM-SEC-001`**: revocación/rotación de credenciales OAuth históricas y
    retirada del JAR público `v1.1.0` a cargo del propietario.
-3. **Configuración remota**: protección de `main`, checks obligatorios, escaneo
-   SCA/secretos/SBOM y atestaciones requieren autorización/configuración externa.
+3. **Configuración remota**: protección de `main`, checks obligatorios,
+   Dependency Graph/Dependency Review (HTTP 404/403; el job emite aviso y omite
+   la acción), evaluación de alertas de Code Scanning y Dependabot security
+   updates requieren autorización/configuración externa (`GTM-DEVOPS-004`).
+   CodeQL, Trivy FS/imagen con bloqueo HIGH/CRITICAL corregibles y SBOM
+   CycloneDX ya están integrados y verificados en PR; los SBOM son artefactos
+   temporales de CI (30 días), no assets publicados. Secret scanning y push
+   protection están habilitados por GitHub. La procedencia, atestaciones y
+   publicación de artefactos dependen de `GTM-DEVOPS-006`/`GTM-QA-008`.
 4. **Despliegue**: la configuración productiva de referencia está preparada en
    `docs/operations/production-runbook.md` (`GTM-INFRA-008`), pero proveedor de
    producción, HTTPS real (`COOKIE_SECURE=true`), claves reales de
