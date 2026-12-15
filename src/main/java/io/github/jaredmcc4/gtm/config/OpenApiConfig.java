@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
                 title = "Gestor de Tareas Moderno - GTM API",
                 version = "1.1.1",
                 description = "API REST para autenticacion, gestion de tareas, subtareas, etiquetas, adjuntos y perfil de usuario.",
-                contact = @Contact(name = "Jared Ch", email = "jaredjosue888@gmail.com", url = "https://github.com/JaredMCC4"),
+                contact = @Contact(name = "Jared Ch", email = "jaredjosue888@gmail.com", url = "https://github.com/JaredChR"),
                 license = @License(name = "MIT License", url = "https://opensource.org/licenses/MIT")
         ),
         servers = {
