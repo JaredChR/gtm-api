@@ -26,6 +26,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -169,6 +170,29 @@ class AuthV2SessionIntegrationTest {
 
         mockMvc.perform(get("/api/v2/tareas"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("una lectura autenticada no expira la cookie CSRF para escrituras posteriores")
+    void lecturaAutenticadaConservaCookieCsrf() throws Exception {
+        CsrfData csrf = csrf();
+        MvcResult login = login(csrf);
+        Cookie session = login.getResponse().getCookie("gtm_session");
+
+        MvcResult lectura = mockMvc.perform(get("/api/v2/usuarios/perfil")
+                        .cookie(session, csrf.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(lectura.getResponse().getHeaders("Set-Cookie"))
+                .noneMatch(h -> h.startsWith("XSRF-TOKEN="));
+
+        mockMvc.perform(put("/api/v2/usuarios/perfil")
+                        .cookie(session, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombreUsuario\":\"Nombre CSRF\",\"zonaHoraria\":\"UTC\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.nombreUsuario").value("Nombre CSRF"));
     }
 
     @Test

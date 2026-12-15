@@ -19,7 +19,10 @@ por Spring Security, mismo origen y CSRF.
   todas las sesiones activas si se reutiliza uno revocado.
 - Proteger escrituras con `XSRF-TOKEN` legible y cabecera `X-XSRF-TOKEN`.
   Autenticar la cookie con un filtro dedicado (`CookieSessionAuthenticationFilter`)
-  para que Spring Security no exima de CSRF las escrituras v2.
+  para que Spring Security no exima de CSRF las escrituras v2. La sesión es
+  stateless por cookies propias, por lo que no se aplica la estrategia de
+  autenticación de sesión por defecto (`NullAuthenticatedSessionStrategy`):
+  las lecturas autenticadas no deben expirar la cookie CSRF del SPA.
 - Exponer listado/revocación de sesiones propias y revocar sesiones al cambiar la
   contraseña o restablecerla.
 - Mantener v1 con `Bearer` únicamente durante la ventana de migración.
