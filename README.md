@@ -163,6 +163,7 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Backup y restauración verificada: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
 - Política de seguridad: [`SECURITY.md`](SECURITY.md)
 - Matriz de regresión de seguridad (`GTM-QA-007`): [`docs/security/regression-matrix.md`](docs/security/regression-matrix.md)
+- Cadena de suministro, acciones e imágenes fijadas (`GTM-DEP-007`): [`docs/operations/supply-chain.md`](docs/operations/supply-chain.md)
 
 La API v1 (`/api/v1`) sigue disponible temporalmente para clientes Bearer; el
 frontend usa `/api/v2` con cookies y CSRF.

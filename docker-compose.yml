@@ -41,7 +41,7 @@ services:
       - gtm
 
   mysql:
-    image: mysql:8.4.13
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
@@ -69,7 +69,7 @@ services:
       - gtm
 
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.27@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     networks:
