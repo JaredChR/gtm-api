@@ -277,9 +277,10 @@ tipos permitidos se validan tanto en el cliente como en el servidor.
 | Local / demo | `http://localhost:3000` | `http://localhost:2828` | `127.0.0.1:3307` | Mailpit local | Puertos ligados a loopback; Compose con volúmenes `db_data` y `uploads` |
 | Producción futura | Proxy inverso TLS | Red interna | Red interna | SMTP real | Mismo origen, secretos externos, backups externos, límites de recursos y rotación de logs |
 
-El procedimiento de respaldo y restauración está en
-`docs/operations/backup-restore.md`. Las migraciones se ejecutan al arrancar y
-requieren respaldo previo en entornos con datos reales.
+La configuración productiva de referencia (no desplegada) está en
+`docs/operations/production-runbook.md`; el respaldo y la restauración se
+detallan en `docs/operations/backup-restore.md`. Las migraciones se ejecutan al
+arrancar y requieren respaldo previo en entornos con datos reales.
 
 ## 7. Decisiones de arquitectura
 

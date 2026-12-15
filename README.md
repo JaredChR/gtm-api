@@ -124,6 +124,19 @@ Invoke-RestMethod http://localhost:2828/actuator/health
 - `docker-compose.demo.yml` usa el contexto `../gtm-frontend`; cada repositorio
   conserva su ejecución independiente y su propio Dockerfile.
 
+## Configuración productiva de referencia (`GTM-INFRA-008`)
+
+No hay proveedor contratado ni despliegue público realizado. La configuración
+de referencia para un futuro despliegue autorizado está en
+[`docs/operations/production-runbook.md`](docs/operations/production-runbook.md),
+con [`docker-compose.prod.yml`](docker-compose.prod.yml) (imágenes por digest,
+red interna sin MySQL público, límites de recursos y rotación de logs) y la
+plantilla sanitizada
+[`docs/operations/production.env.example`](docs/operations/production.env.example).
+Incluye perfil `prod`, cookies `Secure`, proxy TLS de mismo origen, backups,
+logs, verificación y rollback. El despliegue real corresponde a
+`GTM-INFRA-009` y requiere autorización.
+
 ## Ejecución local sin contenedor de API
 
 ```powershell
@@ -167,6 +180,7 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Cadena de suministro, acciones e imágenes fijadas (`GTM-DEP-007`): [`docs/operations/supply-chain.md`](docs/operations/supply-chain.md)
 - Revisión de herramientas/plugins (`GTM-DEP-006`): [`docs/operations/tooling.md`](docs/operations/tooling.md)
 - Validación de release (`GTM-QA-008`): [`docs/operations/release-validation.md`](docs/operations/release-validation.md)
+- Configuración productiva de referencia (`GTM-INFRA-008`): [`docs/operations/production-runbook.md`](docs/operations/production-runbook.md)
 
 La API v1 (`/api/v1`) sigue disponible temporalmente para clientes Bearer; el
 frontend usa `/api/v2` con cookies y CSRF.

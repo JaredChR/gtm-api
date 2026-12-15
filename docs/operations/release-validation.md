@@ -34,9 +34,11 @@ principales en cada push/PR.
    retirada del JAR público `v1.1.0` a cargo del propietario.
 3. **Configuración remota**: protección de `main`, checks obligatorios, escaneo
    SCA/secretos/SBOM y atestaciones requieren autorización/configuración externa.
-4. **Despliegue**: proveedor de producción, HTTPS real (`COOKIE_SECURE=true`),
-   claves reales de Turnstile/OAuth opcional y calendario de retirada de API v1
-   no están definidos; no se publicó release ni tag.
+4. **Despliegue**: la configuración productiva de referencia está preparada en
+   `docs/operations/production-runbook.md` (`GTM-INFRA-008`), pero proveedor de
+   producción, HTTPS real (`COOKIE_SECURE=true`), claves reales de
+   Turnstile/OAuth opcional y calendario de retirada de API v1 no están
+   definidos; no se desplegó, no se publicó release ni tag (`GTM-INFRA-009`).
 
 ## Repetición recomendada antes de etiquetar
 

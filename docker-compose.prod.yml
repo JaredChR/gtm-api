@@ -1,0 +1,136 @@
+# Referencia de despliegue productivo (GTM-INFRA-008).
+# No es la demo local y no se ha desplegado en ningún proveedor (GTM-INFRA-009).
+# Requiere imágenes inmutables por digest, TLS/proxy inverso en el host y un
+# archivo de entorno fuera de Git (ver docs/operations/production-runbook.md).
+#
+# Validación de sintaxis:
+#   docker compose -f docker-compose.prod.yml --env-file <env-prod> config -q
+# Uso previsto (solo con autorización de despliegue):
+#   docker compose -f docker-compose.prod.yml --env-file <env-prod> up -d --wait
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  api:
+    image: ${GTM_API_IMAGE:?GTM_API_IMAGE must be set}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 2828
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:?DB_NAME must be set}?allowPublicKeyRetrieval=true&sslMode=PREFERRED&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME must be set}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      JWT_KEY: ${JWT_KEY:?JWT_KEY must be set}
+      APP_TIME_ZONE: UTC
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS must be set}
+      APP_WEB_URL: ${APP_WEB_URL:?APP_WEB_URL must be set}
+      UPLOAD_DIR: /app/uploads
+      COOKIE_SECURE: "true"
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-Lax}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
+      TURNSTILE_ENABLED: "true"
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?TURNSTILE_SECRET_KEY must be set}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-}
+      MAIL_HOST: ${MAIL_HOST:?MAIL_HOST must be set}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:?MAIL_USERNAME must be set}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?MAIL_PASSWORD must be set}
+      MAIL_FROM: ${MAIL_FROM:?MAIL_FROM must be set}
+      MAIL_SMTP_AUTH: "true"
+      MAIL_SMTP_STARTTLS: "true"
+      MAIL_SMTP_STARTTLS_REQUIRED: "true"
+      PASSWORD_RESET_EXPIRATION_MINUTES: ${PASSWORD_RESET_EXPIRATION_MINUTES:-30}
+      RATE_LIMIT_ENABLED: "true"
+      REMINDERS_ENABLED: ${REMINDERS_ENABLED:-true}
+    ports:
+      - "127.0.0.1:${APP_PORT:-2828}:2828"
+    volumes:
+      - uploads:/app/uploads
+    networks:
+      - gtm
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${API_CPUS_LIMIT:-1.0}"
+          memory: "${API_MEMORY_LIMIT:-1024M}"
+
+  frontend:
+    image: ${GTM_FRONTEND_IMAGE:?GTM_FRONTEND_IMAGE must be set}
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    networks:
+      - gtm
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${FRONTEND_CPUS_LIMIT:-0.5}"
+          memory: "${FRONTEND_MEMORY_LIMIT:-512M}"
+
+  mysql:
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?DB_NAME must be set}
+      MYSQL_USER: ${DB_USERNAME:?DB_USERNAME must be set}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u\"$$MYSQL_USER\" -D \"$$MYSQL_DATABASE\" -e 'SELECT 1' >/dev/null 2>&1 || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    networks:
+      - gtm
+    restart: unless-stopped
+    stop_grace_period: 60s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${MYSQL_CPUS_LIMIT:-1.0}"
+          memory: "${MYSQL_MEMORY_LIMIT:-1024M}"
+
+volumes:
+  db_data:
+  uploads:
+
+networks:
+  gtm:
+    driver: bridge
