@@ -165,6 +165,7 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Matriz de regresión de seguridad (`GTM-QA-007`): [`docs/security/regression-matrix.md`](docs/security/regression-matrix.md)
 - Cadena de suministro, acciones e imágenes fijadas (`GTM-DEP-007`): [`docs/operations/supply-chain.md`](docs/operations/supply-chain.md)
 - Revisión de herramientas/plugins (`GTM-DEP-006`): [`docs/operations/tooling.md`](docs/operations/tooling.md)
+- Validación de release (`GTM-QA-008`): [`docs/operations/release-validation.md`](docs/operations/release-validation.md)
 
 La API v1 (`/api/v1`) sigue disponible temporalmente para clientes Bearer; el
 frontend usa `/api/v2` con cookies y CSRF.
