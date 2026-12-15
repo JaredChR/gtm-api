@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -61,6 +62,7 @@ public class Tarea implements FechasUtcActualizacion {
     @Column(name = "version", nullable = false)
     private Long version;
 
+    @BatchSize(size = 100)
     @ManyToMany
     @JoinTable(
             name = "tarea_etiquetas",

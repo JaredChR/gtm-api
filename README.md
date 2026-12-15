@@ -58,7 +58,7 @@ src/main/java/io/github/jaredmcc4/gtm/
 └── util/, validator/
 src/main/resources/
 ├── application.properties
-└── db/migration/ # V1..V6 (no editar migraciones aplicadas)
+└── db/migration/ # V1..V10 (no editar migraciones aplicadas)
 docs/
 ├── api/v2-contract.md
 ├── adr/
@@ -143,9 +143,12 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Incluye pruebas unitarias, de controlador, repositorio, seguridad e
   integración (sesión v2, recuperación/eliminación, sesiones, recordatorios,
   concurrencia, salud admin, rate limiting).
-- `FlywayMigrationTest` valida V1–V6 contra MySQL real cuando se define
+- `FlywayMigrationTest` valida V1-V10 contra MySQL real cuando se define
   `TEST_DB_URL` con motor MySQL y credenciales de prueba; el CI provisiona MySQL
   8.4.
+- `ListQueriesIntegrationTest` verifica que el listado paginado con etiquetas
+  usa un número acotado de sentencias SQL (`@BatchSize(100)` en `Tarea.etiquetas`).
+- Línea base de rendimiento API/SQL/Web Vitals: [`docs/operations/performance-baseline.md`](docs/operations/performance-baseline.md).
 - Reportes JaCoCo en `target/site/jacoco/index.html` y XML consolidado; el build
   falla si no se cumplen los umbrales.
 
