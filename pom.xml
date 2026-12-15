@@ -40,7 +40,7 @@
     <properties>
         <java.version>21</java.version>
         <jacoco.version>0.8.16</jacoco.version>
-        <flyway.version>12.11.0</flyway.version>
+        <flyway.version>13.14.0</flyway.version>
         <jacoco.skip>false</jacoco.skip>
         <skipTests>false</skipTests>
     </properties>
