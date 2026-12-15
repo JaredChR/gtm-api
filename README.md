@@ -157,7 +157,8 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Swagger UI: `http://localhost:2828/swagger`
 - OpenAPI JSON: `http://localhost:2828/v3/api-docs`
 - Contrato v2: [`docs/api/v2-contract.md`](docs/api/v2-contract.md)
-- Decisiones de arquitectura: [`docs/adr/`](docs/adr/) (política temporal UTC en ADR-0007)
+- Arquitectura, modelo de datos y secuencias: [`docs/architecture/overview.md`](docs/architecture/overview.md)
+- Decisiones de arquitectura: [`docs/adr/`](docs/adr/) ([índice de ADR](docs/adr/README.md))
 - Fechas: la API v2 serializa instantes ISO-8601 UTC con `Z` y acepta `Z` u offsets; la conexión MySQL fuerza sesión UTC.
 - Incidente histórico de secretos OAuth: [`docs/incidents/2026-12-14-oauth-release.md`](docs/incidents/2026-12-14-oauth-release.md)
 - Backup y restauración verificada: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
@@ -187,8 +188,16 @@ frontend usa `/api/v2` con cookies y CSRF.
 No se editan migraciones aplicadas; cualquier cambio de esquema se añade como
 migración incremental y se prueba sobre base vacía y actualizada.
 
+## Contribución y gobernanza
+
+- Guía de contribución: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Código de conducta: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- Política de seguridad: [`SECURITY.md`](SECURITY.md)
+- Guía para agentes de desarrollo: [`AGENTS.md`](AGENTS.md)
+- Arquitectura y diagramas (`GTM-OSS-004`): [`docs/architecture/overview.md`](docs/architecture/overview.md)
+
 ## Licencia y autor
 
-MIT — consulta [LICENSE](LICENSE).
+MIT - consulta [LICENSE](LICENSE).
 
 Mantenedor: Jared Ch ([@JaredChR](https://github.com/JaredChR)).
