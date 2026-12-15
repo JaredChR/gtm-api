@@ -15,11 +15,11 @@ import static org.assertj.core.api.Assertions.*;
         classes = {GtmApiApplication.class, MockRepositoriesConfig.class},
         properties = {
                 "spring.autoconfigure.exclude=" +
-                        "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration," +
-                        "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration," +
-                        "org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration," +
-                        "org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration," +
-                        "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration"
+                        "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration," +
+                        "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration," +
+                        "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration," +
+                        "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration," +
+                        "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration"
         }
 )
 @DisplayName("GTM API - Smoke Tests")

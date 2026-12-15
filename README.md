@@ -1,6 +1,6 @@
 # GTM API — Gestor de Tareas Moderno
 
-Backend REST de GTM (agenda académica) construido con **Java 21**, **Spring Boot 3.5.16**,
+Backend REST de GTM (agenda académica) construido con **Java 21**, **Spring Boot 4.2.0**,
 **MySQL 8.4**, **Flyway** y **Spring Security**. Expone la API web v2 basada en
 cookies `HttpOnly` + CSRF y mantiene la API v1 con `Bearer` durante la ventana de
 migración.
@@ -35,9 +35,9 @@ migración.
 
 ## Stack
 
-- Java 21, Spring Boot 3.5.16 (Web, Validation, Security, OAuth2 Resource Server,
-  Actuator, Mail).
-- Spring Data JPA + Hibernate 6.6, MySQL 8.4, Flyway 11.
+- Java 21, Spring Boot 4.2.0 (Web MVC, Validation, Security 7, OAuth2 Resource
+  Server, Actuator, Mail), Jackson 3 y Springdoc OpenAPI 3.2.
+- Spring Data JPA + Hibernate 7.4, MySQL 8.4, Flyway 12.
 - JJWT + Nimbus JOSE JWT.
 - JUnit 5, Mockito, Spring Boot Test, AssertJ y JaCoCo (umbrales 70 % líneas /
   60 % ramas).

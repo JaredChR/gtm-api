@@ -7,9 +7,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.actuate.health.CompositeHealth;
-import org.springframework.boot.actuate.health.HealthComponent;
-import org.springframework.boot.actuate.health.HealthEndpoint;
+import org.springframework.boot.health.actuate.endpoint.CompositeHealthDescriptor;
+import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,9 +34,9 @@ public class AdminHealthController {
     @Operation(summary = "Consultar estado sanitizado del backend (ADMIN)")
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<AdminHealthDto>> health() {
-        HealthComponent health = healthEndpoint.health();
+        HealthDescriptor health = healthEndpoint.health();
         Map<String, String> components = new TreeMap<>();
-        if (health instanceof CompositeHealth composite && composite.getComponents() != null) {
+        if (health instanceof CompositeHealthDescriptor composite && composite.getComponents() != null) {
             composite.getComponents().forEach((nombre, componente) ->
                     components.put(nombre, componente.getStatus().getCode()));
         }
