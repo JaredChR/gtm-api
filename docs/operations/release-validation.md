@@ -1,0 +1,50 @@
+# Validación de release (`GTM-QA-008`)
+
+- Fecha: 2026-12-15
+- Estado: **candidato no aprobado todavía**; quedan verificaciones manuales y
+  acciones externas documentadas abajo.
+- Alcance: ambos repositorios (`gtm-api` y `gtm-frontend`) con base MySQL 8.4
+  real y frontend standalone.
+
+## Evidencia automatizada disponible
+
+| Área | Comando / prueba | Resultado de referencia |
+|---|---|---|
+| Regresión backend | `.\mvnw.cmd clean verify -P integration-tests` | 378 pruebas unitarias, 28 de integración (incluye Flyway MySQL CI, seguridad, sesión/CSRF, OAuth, recordatorios, concurrencia, contrato OpenAPI), JaCoCo OK |
+| Lint/tipos/unitarias frontend | `pnpm lint && pnpm exec tsc --noEmit && pnpm test` | 0 errores ESLint; 20 archivos / 66 pruebas OK |
+| Build frontend | `pnpm build` | Build Next.js standalone OK |
+| E2E + accesibilidad automatizada | `pnpm test:e2e:stack` (también en CI `E2E`) | 11/11 pruebas OK: auth, tareas/etiquetas/recordatorios/calendario, perfil, seguridad y axe WCAG 2.2 AA |
+| Contrato v2 | `OpenApiContractIntegrationTest` | `/v3/api-docs` expone recursos v2 principales sin hashes/secretos |
+| Backup y restauración | `pwsh -NoProfile -File scripts/verify-backup-restore.ps1` | OK, 13 tablas restauradas y checksums coincidentes |
+| Rendimiento | `pnpm test:perf:stack` desde frontend | Baseline API/SQL/Web Vitals en `docs/testing/performance-baseline.md`; N+1 corregido y SQL acotado |
+| Seguridad | `docs/security/regression-matrix.md` + `SecurityRegressionIntegrationTest` | Aislamiento entre cuentas, sesión/CSRF, archivos y configuración verificados |
+| Cadena de suministro | `docs/operations/supply-chain.md` | Acciones por SHA y bases/imágenes por digest; hadolint en CI |
+| Demo Compose | `docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait` | Health frontend/backend, login 200, Flyway V10 y sesión MySQL UTC (+00:00) comprobados en entorno aislado |
+
+La ejecución local de cada comando y sus resultados quedan registrados en los
+PRs/commits de cada tarea; el CI de ambos repositorios ejecuta las suites
+principales en cada push/PR.
+
+## Bloqueos antes de aprobar release
+
+1. **`GTM-QA-006` manual**: falta verificación con NVDA en Windows, zoom de texto
+   al 200 %/navegador, dispositivo móvil real y revisión de lectores de pantalla
+   (la parte axe/teclado/reflow 320 px ya está automatizada).
+2. **`GTM-SEC-001`**: revocación/rotación de credenciales OAuth históricas y
+   retirada del JAR público `v1.1.0` a cargo del propietario.
+3. **Configuración remota**: protección de `main`, checks obligatorios, escaneo
+   SCA/secretos/SBOM y atestaciones requieren autorización/configuración externa.
+4. **Despliegue**: proveedor de producción, HTTPS real (`COOKIE_SECURE=true`),
+   claves reales de Turnstile/OAuth opcional y calendario de retirada de API v1
+   no están definidos; no se publicó release ni tag.
+
+## Repetición recomendada antes de etiquetar
+
+1. Clonar ambos repositorios en ramas limpias desde `main`.
+2. Ejecutar backend `clean verify -P integration-tests` y frontend
+   `pnpm install --frozen-lockfile && pnpm lint && pnpm exec tsc --noEmit && pnpm test && pnpm build`.
+3. Levantar la demo Compose aislada con variables de prueba y verificar
+   `/api/health`, `/actuator/health`, login y versión Flyway 10.
+4. Ejecutar `pnpm test:e2e:stack` y `scripts/verify-backup-restore.ps1`.
+5. Completar la lista manual de accesibilidad y registrar fecha, responsable y
+   resultados antes de aprobar el candidato.
