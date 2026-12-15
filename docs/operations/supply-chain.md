@@ -1,8 +1,9 @@
-# Cadena de suministro y reproducibilidad (`GTM-DEP-007`)
+# Cadena de suministro y reproducibilidad (`GTM-DEP-007` / `GTM-DEVOPS-003`)
 
 - Fecha: 2026-12-15
 - Decisión: fijar acciones de GitHub por SHA completo y bases de contenedor por
-  digest, manteniendo comentarios legibles y actualización mediante Dependabot.
+  digest, manteniendo comentarios legibles y actualización mediante Dependabot;
+  incorporar controles automáticos de seguridad en CI (`GTM-DEVOPS-003`).
 
 ## Acciones fijadas
 
@@ -10,6 +11,10 @@
 |---|---|---|
 | `actions/checkout` | `11d5960a326750d5838078e36cf38b85af677262` | v4 |
 | `actions/setup-java` | `cf277c60eb25467037889841efdb72551f06f6c3` | v4 |
+| `actions/upload-artifact` | `ea165f8d65b6e75b540449e92b4886f43607fa02` | v4 |
+| `github/codeql-action/init`, `autobuild`, `analyze`, `upload-sarif` | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` | v4.39.7 |
+| `actions/dependency-review-action` | `bbc44d14a204704ccc493733616cd1e93a0321ec` | v5.0.1 |
+| `aquasecurity/trivy-action` | `ed142fd0673e97e23eac54620cfb913e5ce36c25` | v0.36.0 (Trivy v0.77.0 fijado en `security.yml`) |
 
 ## Imágenes fijadas
 
@@ -26,18 +31,72 @@ Los Dockerfiles usan `imagen:tag@sha256:...` para conservar legibilidad y
 verificar el contenido exacto. El CI ejecuta `hadolint` con la imagen fijada y
 construye la imagen de la API en cada cambio.
 
+### Endurecimiento del runtime (`GTM-DEVOPS-003`)
+
+- La etapa runtime de la API ejecuta `apt-get upgrade` antes de instalar
+  `curl`, para aplicar parches de seguridad de la distro base (corrige
+  `CVE-2026-136270` en `libc6`/`libc-bin`/`locales`/`libc-gconv-modules-extra`,
+  2.43-2ubuntu2.7 → 2.43-2ubuntu2.8). El digest de la imagen base sigue
+  fijado; cada reconstrucción debe registrar su digest resultante.
+- El runtime de la API conserva usuario no root `spring`, healthcheck y
+  `JAVA_OPTS` con `MaxRAMPercentage`.
+- Verificación local con Trivy v0.77.0 sobre la imagen reconstruida
+  `gtm-api:devsec-test`: **0 vulnerabilidades HIGH/CRITICAL corregibles**
+  (`ubuntu 26.04`, `app/app.jar` y `usr/bin/pebble`).
+
+## Controles de seguridad en CI (`GTM-DEVOPS-003`)
+
+| Workflow / job | Disparadores | Permisos del job | Qué hace |
+|---|---|---|---|
+| `codeql.yml` / `analyze` | push `main`, PR, cron semanal, manual | `actions: read`, `contents: read`, `packages: read`, `security-events: write` | CodeQL `java-kotlin` (`build-mode: autobuild`) y SARIF a Code Scanning |
+| `security.yml` / `dependency-review` | solo PR | `contents: read`, `pull-requests: write` | Comprueba disponibilidad de Dependency Graph; si está activo ejecuta Dependency Review (`fail-on-severity: high`, resumen en fallo) |
+| `security.yml` / `trivy-fs-sbom` | push `main`, PR, cron semanal, manual | `contents: read`, `security-events: write` | Calienta caché Maven, escanea FS (vuln CRITICAL/HIGH corregibles), sube SARIF `trivy-fs` y genera SBOM CycloneDX `sbom-api-fs` (artefacto 30 días) |
+| `security.yml` / `trivy-image-sbom` | push `main`, PR, cron semanal, manual | `contents: read`, `security-events: write` | Construye la imagen, escanea vuln CRITICAL/HIGH corregibles, sube SARIF `trivy-image` y genera SBOM CycloneDX `sbom-api-image` (artefacto 30 días) |
+
+- El workflow declara `permissions: contents: read` por defecto; la escritura
+  de eventos de seguridad solo se concede a los jobs de escaneo.
+- Los escaneos Trivy usan `scanners: vuln`, `ignore-unfixed: true`,
+  `limit-severities-for-sarif: true` y `exit-code: "1"`, por lo que bloquean
+  el job si aparecen vulnerabilidades HIGH/CRITICAL con parche disponible.
+- El job `trivy-fs-sbom` ejecuta `./mvnw -B -q -DskipTests dependency:resolve`
+  antes de Trivy para evitar consultas a Maven Central durante el análisis del
+  `pom.xml` (sin caché local Trivy devolvía HTTP 429 y abortaba).
+- Evidencia de PR #48 (rama `security/gtm-devops-003-security-controls`):
+  `Analyze (java-kotlin)` pass, `trivy-fs-sbom` pass, `trivy-image-sbom` pass,
+  `lint-test-build` pass, SonarCloud pass; artefactos `sbom-api-fs` (8 736 B) y
+  `sbom-api-image` (48 816 B). `dependency-review` termina en pass con aviso
+  porque Dependency Graph devuelve HTTP 404 en el repositorio (ver bloqueos).
+
 ## Procedimiento de actualización
 
 1. Revisar notas de versión y compatibilidad con runners/MySQL/JDK 21.
 2. Resolver el nuevo SHA/digest con `git ls-remote` o
    `docker buildx imagetools inspect`.
 3. Actualizar workflow/Dockerfile/compose conservando el comentario de versión.
-4. Ejecutar pruebas unitarias/integración, build de imagen y smoke Compose.
+4. Ejecutar pruebas unitarias/integración, build de imagen y smoke Compose;
+   verificar los checks `CodeQL` y `Security` en el PR.
 5. Dependabot (ecosistemas `docker`, `github-actions`, `maven`) propone cambios
    semanales; las actualizaciones mayores requieren validación explícita.
 
-## Limitaciones residuales
+## Bloqueos externos y limitaciones residuales
 
-- No se incorpora aún escaneo automático de vulnerabilidades de imagen/SBOM en
-  CI; queda para las tareas de seguridad/DevOps de CI y release.
+- **Dependency Graph / Dependency Review deshabilitado en GitHub** (HTTP 404
+  en `/dependency-graph/sbom` y 403 en `/dependency-graph/compare` en ambos
+  repositorios). El job detecta la indisponibilidad, emite un aviso y omite la
+  acción para no romper los PRs; se activará automáticamente cuando el
+  propietario habilite Dependency Graph/Dependency Review en los ajustes del
+  repositorio. Requiere configuración remota y autorización (`GTM-DEVOPS-004`).
+- **Protección remota de `main`, checks obligatorios y evaluación de alertas**
+  (Code Scanning/Dependabot security updates, actualmente `disabled`):
+  requieren configuración remota no realizada. Secret scanning y push
+  protection sí están habilitados por GitHub; los patrones no proveedor y
+  validity checks están deshabilitados. No se modificó ninguna configuración
+  remota.
+- **SBOM**: se generan como artefactos temporales del workflow (retención 30
+  días); no se firman ni publican como assets de release. La procedencia,
+  atestaciones y publicación de artefactos corresponden a `GTM-DEVOPS-006`,
+  que depende de la aprobación de `GTM-QA-008` y de autorización expresa.
+- **Release**: el candidato sigue sin aprobar por `GTM-QA-006` manual,
+  `GTM-SEC-001`, configuración remota y definición de despliegue; no se publicó
+  tag, release ni imagen en registro externo.
 - Los tags de imágenes usados en documentación histórica no se modifican.
