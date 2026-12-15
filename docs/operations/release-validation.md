@@ -10,7 +10,7 @@
 
 | Área | Comando / prueba | Resultado de referencia |
 |---|---|---|
-| Regresión backend | `.\mvnw.cmd clean verify -P integration-tests` | 378 pruebas unitarias, 28 de integración (incluye Flyway MySQL CI, seguridad, sesión/CSRF, OAuth, recordatorios, concurrencia, contrato OpenAPI), JaCoCo OK |
+| Regresión backend | `.\mvnw.cmd clean verify -P integration-tests` | 378 pruebas unitarias, 28 de integración (incluye Flyway MySQL CI, seguridad, sesión/CSRF, OAuth, recordatorios, concurrencia, contrato OpenAPI), JaCoCo OK; línea Spring Boot 4.2.0 / Jackson 3 / Hibernate 7.4 |
 | Lint/tipos/unitarias frontend | `pnpm lint && pnpm exec tsc --noEmit && pnpm test` | 0 errores ESLint; 20 archivos / 66 pruebas OK |
 | Build frontend | `pnpm build` | Build Next.js standalone OK |
 | E2E + accesibilidad automatizada | `pnpm test:e2e:stack` (también en CI `E2E`) | 11/11 pruebas OK: auth, tareas/etiquetas/recordatorios/calendario, perfil, seguridad y axe WCAG 2.2 AA |

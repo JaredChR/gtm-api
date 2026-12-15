@@ -1,6 +1,6 @@
 package io.github.jaredmcc4.gtm.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.github.jaredmcc4.gtm.builders.TareaTestBuilder;
 import io.github.jaredmcc4.gtm.builders.UsuarioTestBuilder;
 import io.github.jaredmcc4.gtm.config.TestSecurityConfig;
@@ -21,8 +21,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -409,10 +409,9 @@ class TareaControllerTests {
         @WithMockUser
         @DisplayName("Debería actualizar una tarea correctamente")
         void deberiaActualizarTarea() throws Exception {
-            ActualizarTareaRequest request = ActualizarTareaRequest.builder()
-                    .titulo("Título actualizado")
-                    .prioridad(Tarea.Prioridad.ALTA)
-                    .build();
+            ActualizarTareaRequest request = new ActualizarTareaRequest();
+            request.setTitulo("Título actualizado");
+            request.setPrioridad(Tarea.Prioridad.ALTA);
 
             when(tareaService.actualizarTarea(eq(1L), any(ActualizarTareaRequest.class), eq(1L))).thenReturn(tarea);
 
@@ -443,7 +442,8 @@ class TareaControllerTests {
         @WithMockUser
         @DisplayName("Debería retornar 404 al actualizar una tarea inexistente")
         void deberiaRetornar404AlActualizarInexistente() throws Exception {
-            ActualizarTareaRequest request = ActualizarTareaRequest.builder().titulo("Título actualizado").build();
+            ActualizarTareaRequest request = new ActualizarTareaRequest();
+            request.setTitulo("Título actualizado");
 
             when(tareaService.actualizarTarea(eq(999L), any(ActualizarTareaRequest.class), eq(1L)))
                     .thenThrow(new ResourceNotFoundException("Tarea no encontrada"));

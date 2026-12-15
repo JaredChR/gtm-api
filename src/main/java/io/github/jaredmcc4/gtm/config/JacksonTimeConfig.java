@@ -1,19 +1,20 @@
 package io.github.jaredmcc4.gtm.config;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.module.SimpleModule;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 
 /**
@@ -24,12 +25,13 @@ import java.time.LocalDateTime;
 public class JacksonTimeConfig {
 
     @Bean
-    public Jackson2ObjectMapperBuilderCustomizer utcLocalDateTimeCustomizer() {
+    public JsonMapperBuilderCustomizer utcLocalDateTimeCustomizer() {
         return builder -> {
-            builder.serializerByType(LocalDateTime.class, new JsonSerializer<LocalDateTime>() {
+            SimpleModule module = new SimpleModule("gtm-utc-temporal");
+            module.addSerializer(LocalDateTime.class, new ValueSerializer<LocalDateTime>() {
                 @Override
-                public void serialize(LocalDateTime value, JsonGenerator gen, SerializerProvider serializers)
-                        throws IOException {
+                public void serialize(LocalDateTime value, JsonGenerator gen, SerializationContext context)
+                        throws JacksonException {
                     if (value == null) {
                         gen.writeNull();
                     } else {
@@ -37,10 +39,10 @@ public class JacksonTimeConfig {
                     }
                 }
             });
-            builder.deserializerByType(LocalDateTime.class, new JsonDeserializer<LocalDateTime>() {
+            module.addDeserializer(LocalDateTime.class, new ValueDeserializer<LocalDateTime>() {
                 @Override
                 public LocalDateTime deserialize(JsonParser parser, DeserializationContext context)
-                        throws IOException {
+                        throws JacksonException {
                     if (parser.hasToken(JsonToken.VALUE_NULL)) {
                         return null;
                     }
@@ -55,6 +57,7 @@ public class JacksonTimeConfig {
                     }
                 }
             });
+            builder.addModule(module);
         };
     }
 }

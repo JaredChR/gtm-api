@@ -107,8 +107,8 @@ public interface TareaRepository extends JpaRepository<Tarea, Long>, TareaReposi
                                                           LocalDateTime inicio,
                                                           LocalDateTime fin);
 
-    @Query("SELECT DISTINCT t FROM Tarea t JOIN FETCH t.etiquetas e " +
-            "WHERE t.usuario.id = :usuarioId AND e.id = :etiquetaId")
+    @Query("SELECT t FROM Tarea t WHERE t.usuario.id = :usuarioId " +
+            "AND EXISTS (SELECT 1 FROM t.etiquetas e WHERE e.id = :etiquetaId)")
     /**
      * Recupera tareas asociadas a una etiqueta concreta.
      *
