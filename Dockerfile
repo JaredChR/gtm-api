@@ -20,12 +20,14 @@ WORKDIR /app
 
 # Aplicar parches de seguridad de la imagen base (por ejemplo libc6) y
 # mantener curl actualizado sin fijar una versión de paquete de una release
-# anterior de Ubuntu que rompería el build.
+# anterior de Ubuntu que rompería el build. Se retira pebble (servidor ACME de
+# pruebas de la imagen base) porque el runtime no lo utiliza.
 # hadolint ignore=DL3008
 RUN addgroup --system spring && adduser --system --ingroup spring --home /app spring \
     && apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \
+    && rm -rf /usr/bin/pebble /var/lib/pebble \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /workspace/target/*.jar /app/app.jar

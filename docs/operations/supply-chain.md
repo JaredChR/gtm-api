@@ -38,6 +38,9 @@ construye la imagen de la API en cada cambio.
   `CVE-2026-136270` en `libc6`/`libc-bin`/`locales`/`libc-gconv-modules-extra`,
   2.43-2ubuntu2.7 → 2.43-2ubuntu2.8). El digest de la imagen base sigue
   fijado; cada reconstrucción debe registrar su digest resultante.
+- Se retira `/usr/bin/pebble` y `/var/lib/pebble` (servidor ACME de pruebas
+  incluido en la imagen base, no usado por GTM), eliminando vulnerabilidades
+  HIGH de Go stdlib detectadas por Trivy en ese binario.
 - El runtime de la API conserva usuario no root `spring`, healthcheck y
   `JAVA_OPTS` con `MaxRAMPercentage`.
 - Verificación local con Trivy v0.77.0 sobre la imagen reconstruida
