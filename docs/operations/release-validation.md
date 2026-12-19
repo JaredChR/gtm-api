@@ -40,8 +40,9 @@ principales en cada push/PR.
    `trivy-image-sbom` y `dependency-review`, bypass del rol Admin).
    Dependency Graph y Dependency Review están activos (HTTP 200; acción real
    verificada en PR), y Dependabot security updates está habilitado sin alertas
-   abiertas en backend. Quedan el triage de alertas/PRs de seguridad de
-   `gtm-frontend` y la revisión periódica de Code Scanning.
+   abiertas en backend. En `gtm-frontend` se mergearon los PRs de seguridad
+   #51-#56 y quedan 6 alertas de desarrollo pendientes de triage, además de la
+   revisión periódica de Code Scanning.
    CodeQL, Trivy FS/imagen con bloqueo HIGH/CRITICAL corregibles y SBOM
    CycloneDX ya están integrados y verificados en PR; los SBOM son artefactos
    temporales de CI (30 días), no assets publicados. Secret scanning y push
