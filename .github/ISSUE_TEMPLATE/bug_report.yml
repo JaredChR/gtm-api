@@ -1,0 +1,58 @@
+name: Reporte de defecto
+description: Informa un comportamiento incorrecto reproducible en GTM API.
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No incluyas credenciales, tokens, correos reales ni datos de usuarios.
+        Para vulnerabilidades usa `SECURITY.md`, no un issue público.
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción
+      description: Qué ocurre y qué debería ocurrir.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión o commit
+      description: Rama, commit o versión de GTM API.
+    validations:
+      required: true
+  - type: textarea
+    id: entorno
+    attributes:
+      label: Entorno
+      description: SO, JDK, MySQL/Flyway y si usa Docker Compose.
+    validations:
+      required: false
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Logs o evidencia sanitizada
+      description: Sin secretos, tokens, correos ni títulos de tareas.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: Revisé que el reporte no contiene secretos ni datos personales.
+          required: true
+        - label: Busqué un issue existente con el mismo problema.
+          required: true

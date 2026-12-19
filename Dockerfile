@@ -5,7 +5,10 @@ WORKDIR /workspace
 
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw && ./mvnw -B -DskipTests dependency:go-offline
+# Reintenta la descarga de Maven: Maven Central falla de forma transitoria.
+RUN chmod +x mvnw \
+    && for attempt in 1 2 3 4; do ./mvnw -B --version && break; sleep $((attempt * 15)); done \
+    && ./mvnw -B -DskipTests dependency:go-offline
 
 COPY src src
 RUN ./mvnw -B -DskipTests package
@@ -18,12 +21,16 @@ ENV UPLOAD_DIR=/app/uploads
 
 WORKDIR /app
 
-# La versión de curl debe seguir las actualizaciones de la imagen base:
-# fijarla a un paquete de una release anterior de Ubuntu rompía el build.
+# Aplicar parches de seguridad de la imagen base (por ejemplo libc6) y
+# mantener curl actualizado sin fijar una versión de paquete de una release
+# anterior de Ubuntu que rompería el build. Se retira pebble (servidor ACME de
+# pruebas de la imagen base) porque el runtime no lo utiliza.
 # hadolint ignore=DL3008
 RUN addgroup --system spring && adduser --system --ingroup spring --home /app spring \
     && apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \
+    && rm -rf /usr/bin/pebble /var/lib/pebble \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /workspace/target/*.jar /app/app.jar

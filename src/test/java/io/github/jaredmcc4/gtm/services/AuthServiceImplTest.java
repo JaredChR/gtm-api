@@ -24,8 +24,6 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.github.dockerjava.api.exception.UnauthorizedException;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;

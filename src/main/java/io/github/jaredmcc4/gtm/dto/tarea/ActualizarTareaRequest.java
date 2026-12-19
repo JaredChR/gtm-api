@@ -5,8 +5,6 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -19,8 +17,6 @@ import java.util.Set;
  * para descripción y fecha de vencimiento, o conjunto vacío para etiquetas).
  */
 @Data
-@Builder
-@AllArgsConstructor
 @NoArgsConstructor
 public class ActualizarTareaRequest {
     @Size(min = 3, max = 120)
@@ -43,22 +39,16 @@ public class ActualizarTareaRequest {
     private Set<Long> etiquetasIds;
 
     @JsonIgnore
-    @Builder.Default
     private boolean tituloPresente = false;
     @JsonIgnore
-    @Builder.Default
     private boolean descripcionPresente = false;
     @JsonIgnore
-    @Builder.Default
     private boolean prioridadPresente = false;
     @JsonIgnore
-    @Builder.Default
     private boolean estadoPresente = false;
     @JsonIgnore
-    @Builder.Default
     private boolean fechaVencimientoPresente = false;
     @JsonIgnore
-    @Builder.Default
     private boolean etiquetasIdsPresente = false;
 
     @JsonSetter("titulo")

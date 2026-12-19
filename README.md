@@ -1,6 +1,6 @@
 # GTM API — Gestor de Tareas Moderno
 
-Backend REST de GTM (agenda académica) construido con **Java 21**, **Spring Boot 3.5.16**,
+Backend REST de GTM (agenda académica) construido con **Java 21**, **Spring Boot 4.2.0**,
 **MySQL 8.4**, **Flyway** y **Spring Security**. Expone la API web v2 basada en
 cookies `HttpOnly` + CSRF y mantiene la API v1 con `Bearer` durante la ventana de
 migración.
@@ -35,9 +35,9 @@ migración.
 
 ## Stack
 
-- Java 21, Spring Boot 3.5.16 (Web, Validation, Security, OAuth2 Resource Server,
-  Actuator, Mail).
-- Spring Data JPA + Hibernate 6.6, MySQL 8.4, Flyway 11.
+- Java 21, Spring Boot 4.2.0 (Web MVC, Validation, Security 7, OAuth2 Resource
+  Server, Actuator, Mail), Jackson 3 y Springdoc OpenAPI 3.2.
+- Spring Data JPA + Hibernate 7.4, MySQL 8.4, Flyway 12.
 - JJWT + Nimbus JOSE JWT.
 - JUnit 5, Mockito, Spring Boot Test, AssertJ y JaCoCo (umbrales 70 % líneas /
   60 % ramas).
@@ -124,6 +124,19 @@ Invoke-RestMethod http://localhost:2828/actuator/health
 - `docker-compose.demo.yml` usa el contexto `../gtm-frontend`; cada repositorio
   conserva su ejecución independiente y su propio Dockerfile.
 
+## Configuración productiva de referencia (`GTM-INFRA-008`)
+
+No hay proveedor contratado ni despliegue público realizado. La configuración
+de referencia para un futuro despliegue autorizado está en
+[`docs/operations/production-runbook.md`](docs/operations/production-runbook.md),
+con [`docker-compose.prod.yml`](docker-compose.prod.yml) (imágenes por digest,
+red interna sin MySQL público, límites de recursos y rotación de logs) y la
+plantilla sanitizada
+[`docs/operations/production.env.example`](docs/operations/production.env.example).
+Incluye perfil `prod`, cookies `Secure`, proxy TLS de mismo origen, backups,
+logs, verificación y rollback. El despliegue real corresponde a
+`GTM-INFRA-009` y requiere autorización.
+
 ## Ejecución local sin contenedor de API
 
 ```powershell
@@ -157,13 +170,17 @@ versionado usa H2 en memoria; no contiene credenciales reales.
 - Swagger UI: `http://localhost:2828/swagger`
 - OpenAPI JSON: `http://localhost:2828/v3/api-docs`
 - Contrato v2: [`docs/api/v2-contract.md`](docs/api/v2-contract.md)
-- Decisiones de arquitectura: [`docs/adr/`](docs/adr/) (política temporal UTC en ADR-0007)
+- Arquitectura, modelo de datos y secuencias: [`docs/architecture/overview.md`](docs/architecture/overview.md)
+- Decisiones de arquitectura: [`docs/adr/`](docs/adr/) ([índice de ADR](docs/adr/README.md))
 - Fechas: la API v2 serializa instantes ISO-8601 UTC con `Z` y acepta `Z` u offsets; la conexión MySQL fuerza sesión UTC.
 - Incidente histórico de secretos OAuth: [`docs/incidents/2026-12-14-oauth-release.md`](docs/incidents/2026-12-14-oauth-release.md)
 - Backup y restauración verificada: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
 - Política de seguridad: [`SECURITY.md`](SECURITY.md)
 - Matriz de regresión de seguridad (`GTM-QA-007`): [`docs/security/regression-matrix.md`](docs/security/regression-matrix.md)
 - Cadena de suministro, acciones e imágenes fijadas (`GTM-DEP-007`): [`docs/operations/supply-chain.md`](docs/operations/supply-chain.md)
+- Revisión de herramientas/plugins (`GTM-DEP-006`): [`docs/operations/tooling.md`](docs/operations/tooling.md)
+- Validación de release (`GTM-QA-008`): [`docs/operations/release-validation.md`](docs/operations/release-validation.md)
+- Configuración productiva de referencia (`GTM-INFRA-008`): [`docs/operations/production-runbook.md`](docs/operations/production-runbook.md)
 
 La API v1 (`/api/v1`) sigue disponible temporalmente para clientes Bearer; el
 frontend usa `/api/v2` con cookies y CSRF.
@@ -185,8 +202,16 @@ frontend usa `/api/v2` con cookies y CSRF.
 No se editan migraciones aplicadas; cualquier cambio de esquema se añade como
 migración incremental y se prueba sobre base vacía y actualizada.
 
+## Contribución y gobernanza
+
+- Guía de contribución: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Código de conducta: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- Política de seguridad: [`SECURITY.md`](SECURITY.md)
+- Guía para agentes de desarrollo: [`AGENTS.md`](AGENTS.md)
+- Arquitectura y diagramas (`GTM-OSS-004`): [`docs/architecture/overview.md`](docs/architecture/overview.md)
+
 ## Licencia y autor
 
-MIT — consulta [LICENSE](LICENSE).
+MIT - consulta [LICENSE](LICENSE).
 
 Mantenedor: Jared Ch ([@JaredChR](https://github.com/JaredChR)).
