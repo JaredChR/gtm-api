@@ -1,6 +1,6 @@
 package io.github.jaredmcc4.gtm.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.github.jaredmcc4.gtm.controller.RateLimitFilter;
 import io.github.jaredmcc4.gtm.controller.RequestCorrelationFilter;
 import io.github.jaredmcc4.gtm.services.RateLimiterService;

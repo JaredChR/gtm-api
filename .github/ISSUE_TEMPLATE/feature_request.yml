@@ -1,0 +1,41 @@
+name: Propuesta de mejora
+description: Propón una funcionalidad o mejora para GTM API.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema o necesidad
+      description: Qué necesidad resuelve la propuesta.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Solución propuesta
+      description: Comportamiento esperado, endpoints o cambios de contrato si aplica.
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+    validations:
+      required: false
+  - type: textarea
+    id: alcance
+    attributes:
+      label: Alcance y riesgos
+      description: Impacto en API v1/v2, seguridad, datos, migraciones o rendimiento.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: Revisé que la propuesta no incluye secretos ni datos personales.
+          required: true
+        - label: La propuesta respeta el alcance aprobado del proyecto.
+          required: true
