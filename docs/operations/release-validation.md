@@ -18,7 +18,7 @@
 | Backup y restauración | `pwsh -NoProfile -File scripts/verify-backup-restore.ps1` | OK, 13 tablas restauradas y checksums coincidentes |
 | Rendimiento | `pnpm test:perf:stack` desde frontend | Baseline API/SQL/Web Vitals en `docs/testing/performance-baseline.md`; N+1 corregido y SQL acotado |
 | Seguridad | `docs/security/regression-matrix.md` + `SecurityRegressionIntegrationTest` | Aislamiento entre cuentas, sesión/CSRF, archivos y configuración verificados |
-| Controles CI (`GTM-DEVOPS-003`, PR #48) | workflows `CodeQL` y `Security` | `Analyze (java-kotlin)` pass; `trivy-fs-sbom` pass (SBOM `sbom-api-fs`); `trivy-image-sbom` pass (SBOM `sbom-api-image`, 0 HIGH/CRITICAL corregibles); `dependency-review` pass condicionado a Dependency Graph (HTTP 404, bloqueo externo) |
+| Controles CI (`GTM-DEVOPS-003`, PR #48) | workflows `CodeQL` y `Security` | `Analyze (java-kotlin)` pass; `trivy-fs-sbom` pass (SBOM `sbom-api-fs`); `trivy-image-sbom` pass (SBOM `sbom-api-image`, 0 HIGH/CRITICAL corregibles); `dependency-review` ejecuta la acción real con Dependency Graph activo (HTTP 200) en PRs; Dependabot security updates activo (0 alertas abiertas en backend) |
 | Cadena de suministro | `docs/operations/supply-chain.md` | Acciones por SHA y bases/imágenes por digest; hadolint en CI |
 | Demo Compose | `docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait` | Health frontend/backend, login 200, Flyway V10 y sesión MySQL UTC (+00:00) comprobados en entorno aislado |
 
@@ -37,11 +37,11 @@ principales en cada push/PR.
    ruleset `protect-main` (id `29966851`, activado el 2026-12-18: PR
    obligatorio, solo squash, hilos resueltos, borrado y force-push bloqueados,
    checks `lint-test-build`, `Analyze (java-kotlin)`, `trivy-fs-sbom`,
-   `trivy-image-sbom` y `dependency-review`, bypass del rol Admin). Quedan
-   pendientes Dependency Graph/Dependency Review (HTTP 404/403; el job emite
-   aviso y omite la acción), la evaluación de alertas de Code Scanning y
-   Dependabot security updates (`disabled`), que requieren
-   autorización/configuración externa (`GTM-DEVOPS-004`).
+   `trivy-image-sbom` y `dependency-review`, bypass del rol Admin).
+   Dependency Graph y Dependency Review están activos (HTTP 200; acción real
+   verificada en PR), y Dependabot security updates está habilitado sin alertas
+   abiertas en backend. Quedan el triage de alertas/PRs de seguridad de
+   `gtm-frontend` y la revisión periódica de Code Scanning.
    CodeQL, Trivy FS/imagen con bloqueo HIGH/CRITICAL corregibles y SBOM
    CycloneDX ya están integrados y verificados en PR; los SBOM son artefactos
    temporales de CI (30 días), no assets publicados. Secret scanning y push

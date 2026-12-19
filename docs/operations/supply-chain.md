@@ -67,8 +67,11 @@ construye la imagen de la API en cada cambio.
 - Evidencia de PR #48 (rama `security/gtm-devops-003-security-controls`):
   `Analyze (java-kotlin)` pass, `trivy-fs-sbom` pass, `trivy-image-sbom` pass,
   `lint-test-build` pass, SonarCloud pass; artefactos `sbom-api-fs` (8 736 B) y
-  `sbom-api-image` (48 816 B). `dependency-review` termina en pass con aviso
-  porque Dependency Graph devuelve HTTP 404 en el repositorio (ver bloqueos).
+  `sbom-api-image` (48 816 B). Tras habilitar Dependency Graph y Dependabot
+  security updates (2026-12-18), `/dependency-graph/sbom` responde HTTP 200 en
+  ambos repositorios y `dependency-review` ejecuta la acción real en PRs
+  (verificado también en `gtm-frontend` PR #56: sin vulnerabilidades nuevas
+  ≥ high).
 
 ## Procedimiento de actualización
 
@@ -100,18 +103,19 @@ construye la imagen de la API en cada cambio.
 
 ## Bloqueos externos y limitaciones residuales
 
-- **Dependency Graph / Dependency Review deshabilitado en GitHub** (HTTP 404
-  en `/dependency-graph/sbom` y 403 en `/dependency-graph/compare` en ambos
-  repositorios). El job detecta la indisponibilidad, emite un aviso y omite la
-  acción para no romper los PRs; se activará automáticamente cuando el
-  propietario habilite Dependency Graph/Dependency Review en los ajustes del
-  repositorio. Requiere configuración remota y autorización (`GTM-DEVOPS-004`).
-- **Evaluación de alertas y configuración remota restante** (Code Scanning y
-  Dependabot security updates, actualmente `disabled`): requiere configuración
-  remota no realizada. El ruleset `protect-main` sí está activo desde
-  2026-12-18. Secret scanning y push protection están habilitados por GitHub;
-  los patrones no proveedor y validity checks están deshabilitados. No se
-  modificó ninguna otra configuración remota.
+- **Dependency Graph y Dependency Review**: activos desde 2026-12-18 (endpoint
+  `/dependency-graph/sbom` HTTP 200 en ambos repositorios); `dependency-review`
+  ejecuta la acción real en PRs. Dependabot security updates también está
+  activo; en `gtm-api` no hay alertas abiertas de Dependabot y en
+  `gtm-frontend` permanecen alertas en dependencias de desarrollo con PRs de
+  seguridad abiertos.
+- **Triage de alertas**: el ruleset `protect-main` está activo desde 2026-12-18
+  y Dependabot security updates está habilitado; queda el triage/merge de los
+  PRs de seguridad abiertos en `gtm-frontend` (por ejemplo #51-#56, base anterior
+  a las correcciones de Docker) y la revisión periódica de alertas de Code
+  Scanning. Secret scanning y push protection están habilitados por GitHub; los
+  patrones no proveedor y validity checks están deshabilitados. No se modificó
+  ninguna otra configuración remota.
 - **SBOM**: se generan como artefactos temporales del workflow (retención 30
   días); no se firman ni publican como assets de release. La procedencia,
   atestaciones y publicación de artefactos corresponden a `GTM-DEVOPS-006`,
