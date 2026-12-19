@@ -1,6 +1,6 @@
 # Cadena de suministro y reproducibilidad (`GTM-DEP-007` / `GTM-DEVOPS-003`)
 
-- Fecha: 2026-12-15
+- Fecha: 2026-12-18
 - Decisión: fijar acciones de GitHub por SHA completo y bases de contenedor por
   digest, manteniendo comentarios legibles y actualización mediante Dependabot;
   incorporar controles automáticos de seguridad en CI (`GTM-DEVOPS-003`).
@@ -78,6 +78,23 @@ construye la imagen de la API en cada cambio.
 5. Dependabot (ecosistemas `docker`, `github-actions`, `maven`) propone cambios
    semanales; las actualizaciones mayores requieren validación explícita.
 
+## Protección de `main` (`GTM-DEVOPS-004`)
+
+- Fecha de activación: 2026-12-18.
+- Ruleset `protect-main` (id `29966851`), `target: branch`,
+  `enforcement: active`, condición `~DEFAULT_BRANCH`.
+- PR obligatorio con 0 aprobaciones requeridas (mantenedor único), solo
+  `squash merge`, descarte de revisiones obsoletas e hilos de revisión
+  resueltos.
+- Bloquea borrado y `non_fast_forward` (force-push); no exige rama actualizada
+  antes de mergear (`strict_required_status_checks_policy: false`).
+- Checks obligatorios: `lint-test-build`, `Analyze (java-kotlin)`,
+  `trivy-fs-sbom`, `trivy-image-sbom` y `dependency-review`.
+- Bypass: `RepositoryRole` Admin (`actor_id: 5`) con `always` para no bloquear
+  al mantenedor único; usar solo en emergencias y documentar.
+- Verificación: `gh api repos/JaredChR/gtm-api/rules/branches/main` devuelve las
+  reglas activas y el ruleset figura `active`.
+
 ## Bloqueos externos y limitaciones residuales
 
 - **Dependency Graph / Dependency Review deshabilitado en GitHub** (HTTP 404
@@ -86,12 +103,12 @@ construye la imagen de la API en cada cambio.
   acción para no romper los PRs; se activará automáticamente cuando el
   propietario habilite Dependency Graph/Dependency Review en los ajustes del
   repositorio. Requiere configuración remota y autorización (`GTM-DEVOPS-004`).
-- **Protección remota de `main`, checks obligatorios y evaluación de alertas**
-  (Code Scanning/Dependabot security updates, actualmente `disabled`):
-  requieren configuración remota no realizada. Secret scanning y push
-  protection sí están habilitados por GitHub; los patrones no proveedor y
-  validity checks están deshabilitados. No se modificó ninguna configuración
-  remota.
+- **Evaluación de alertas y configuración remota restante** (Code Scanning y
+  Dependabot security updates, actualmente `disabled`): requiere configuración
+  remota no realizada. El ruleset `protect-main` sí está activo desde
+  2026-12-18. Secret scanning y push protection están habilitados por GitHub;
+  los patrones no proveedor y validity checks están deshabilitados. No se
+  modificó ninguna otra configuración remota.
 - **SBOM**: se generan como artefactos temporales del workflow (retención 30
   días); no se firman ni publican como assets de release. La procedencia,
   atestaciones y publicación de artefactos corresponden a `GTM-DEVOPS-006`,

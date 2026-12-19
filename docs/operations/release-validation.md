@@ -1,6 +1,6 @@
 # Validación de release (`GTM-QA-008`)
 
-- Fecha: 2026-12-15
+- Fecha: 2026-12-18
 - Estado: **candidato no aprobado todavía**; quedan verificaciones manuales y
   acciones externas documentadas abajo.
 - Alcance: ambos repositorios (`gtm-api` y `gtm-frontend`) con base MySQL 8.4
@@ -33,10 +33,15 @@ principales en cada push/PR.
    (la parte axe/teclado/reflow 320 px ya está automatizada).
 2. **`GTM-SEC-001`**: revocación/rotación de credenciales OAuth históricas y
    retirada del JAR público `v1.1.0` a cargo del propietario.
-3. **Configuración remota**: protección de `main`, checks obligatorios,
-   Dependency Graph/Dependency Review (HTTP 404/403; el job emite aviso y omite
-   la acción), evaluación de alertas de Code Scanning y Dependabot security
-   updates requieren autorización/configuración externa (`GTM-DEVOPS-004`).
+3. **Configuración remota**: la protección de `main` está activa mediante el
+   ruleset `protect-main` (id `29966851`, activado el 2026-12-18: PR
+   obligatorio, solo squash, hilos resueltos, borrado y force-push bloqueados,
+   checks `lint-test-build`, `Analyze (java-kotlin)`, `trivy-fs-sbom`,
+   `trivy-image-sbom` y `dependency-review`, bypass del rol Admin). Quedan
+   pendientes Dependency Graph/Dependency Review (HTTP 404/403; el job emite
+   aviso y omite la acción), la evaluación de alertas de Code Scanning y
+   Dependabot security updates (`disabled`), que requieren
+   autorización/configuración externa (`GTM-DEVOPS-004`).
    CodeQL, Trivy FS/imagen con bloqueo HIGH/CRITICAL corregibles y SBOM
    CycloneDX ya están integrados y verificados en PR; los SBOM son artefactos
    temporales de CI (30 días), no assets publicados. Secret scanning y push
