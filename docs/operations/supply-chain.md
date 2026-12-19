@@ -107,12 +107,12 @@ construye la imagen de la API en cada cambio.
   `/dependency-graph/sbom` HTTP 200 en ambos repositorios); `dependency-review`
   ejecuta la acción real en PRs. Dependabot security updates también está
   activo; en `gtm-api` no hay alertas abiertas de Dependabot y en
-  `gtm-frontend` permanecen alertas en dependencias de desarrollo con PRs de
-  seguridad abiertos.
+  `gtm-frontend` se mergearon los PRs de seguridad #51-#56, quedando 6 alertas
+  abiertas en dependencias de desarrollo (`brace-expansion`, `@babel/core`,
+  `picomatch` y `minimatch`).
 - **Triage de alertas**: el ruleset `protect-main` está activo desde 2026-12-18
-  y Dependabot security updates está habilitado; queda el triage/merge de los
-  PRs de seguridad abiertos en `gtm-frontend` (por ejemplo #51-#56, base anterior
-  a las correcciones de Docker) y la revisión periódica de alertas de Code
+  y Dependabot security updates está habilitado; queda el triage de las 6
+  alertas restantes en `gtm-frontend` y la revisión periódica de alertas de Code
   Scanning. Secret scanning y push protection están habilitados por GitHub; los
   patrones no proveedor y validity checks están deshabilitados. No se modificó
   ninguna otra configuración remota.
