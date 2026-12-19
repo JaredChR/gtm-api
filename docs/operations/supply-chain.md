@@ -106,16 +106,21 @@ construye la imagen de la API en cada cambio.
 - **Dependency Graph y Dependency Review**: activos desde 2026-12-18 (endpoint
   `/dependency-graph/sbom` HTTP 200 en ambos repositorios); `dependency-review`
   ejecuta la acción real en PRs. Dependabot security updates también está
-  activo; en `gtm-api` no hay alertas abiertas de Dependabot y en
-  `gtm-frontend` se mergearon los PRs de seguridad #51-#56, quedando 6 alertas
-  abiertas en dependencias de desarrollo (`brace-expansion`, `@babel/core`,
-  `picomatch` y `minimatch`).
-- **Triage de alertas**: el ruleset `protect-main` está activo desde 2026-12-18
-  y Dependabot security updates está habilitado; queda el triage de las 6
-  alertas restantes en `gtm-frontend` y la revisión periódica de alertas de Code
-  Scanning. Secret scanning y push protection están habilitados por GitHub; los
-  patrones no proveedor y validity checks están deshabilitados. No se modificó
-  ninguna otra configuración remota.
+  activo.
+- **Triage de alertas** (2026-12-19): 0 alertas abiertas de Dependabot, Code
+  Scanning y Secret Scanning en `gtm-api` y `gtm-frontend`. Las alertas del
+  frontend se resolvieron con los PRs #51-#56 y #61; la alerta CodeQL de CSRF
+  en la configuración de test del backend, con el PR #52. La revisión debe
+  repetirse periódicamente. Secret scanning y push protection están habilitados
+  por GitHub; los patrones no proveedor y validity checks están deshabilitados.
+- **Versiones mayores**: Dependabot ignora los saltos mayores de Java
+  (`eclipse-temurin`) y Flyway en backend, y de Node y `@types/node` en
+  frontend. Revisar estas reglas al planificar un salto de plataforma. Las
+  mayores de GitHub Actions (`gtm-api` #26 y #29; `gtm-frontend` #39-#42)
+  pasan los checks y esperan aprobación del propietario.
+- **Descargas de Maven**: los workflows y el `Dockerfile` reintentan la descarga
+  de la distribución ante fallos transitorios de Maven Central; no cubre los
+  HTTP 429 al resolver dependencias.
 - **SBOM**: se generan como artefactos temporales del workflow (retención 30
   días); no se firman ni publican como assets de release. La procedencia,
   atestaciones y publicación de artefactos corresponden a `GTM-DEVOPS-006`,
