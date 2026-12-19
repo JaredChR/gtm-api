@@ -46,6 +46,16 @@ jobs:
       - name: Make mvnw executable
         run: chmod +x mvnw
 
+      # Maven Central falla de forma transitoria al descargar la distribución.
+      - name: Download Maven distribution (with retries)
+        run: |
+          for attempt in 1 2 3 4; do
+            ./mvnw -B --version && exit 0
+            echo "::warning::Maven download failed (attempt $attempt); retrying"
+            sleep $((attempt * 15))
+          done
+          ./mvnw -B --version
+
       - name: Provision test database
         run: |
           MYSQL_CONTAINER=$(docker ps --format '{{.Names}} {{.Image}}' | awk '$2 ~ /^mysql:8\.4/ || $2 ~ /32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378/ {print $1; exit}')

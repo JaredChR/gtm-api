@@ -5,7 +5,10 @@ WORKDIR /workspace
 
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw && ./mvnw -B -DskipTests dependency:go-offline
+# Reintenta la descarga de Maven: Maven Central falla de forma transitoria.
+RUN chmod +x mvnw \
+    && for attempt in 1 2 3 4; do ./mvnw -B --version && break; sleep $((attempt * 15)); done \
+    && ./mvnw -B -DskipTests dependency:go-offline
 
 COPY src src
 RUN ./mvnw -B -DskipTests package
