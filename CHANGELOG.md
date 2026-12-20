@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- API v2 con sesión en cookies `HttpOnly`, CSRF y refresh rotativo; OAuth con `state` y PKCE.
+- Sesiones activas, recuperación de contraseña, eliminación de cuenta y recordatorios internos.
+- Filtros combinados, rango de calendario, control optimista con `409` y salud sanitizada para administradores.
+- Límites de peticiones, timeouts HTTP e identificador de correlación.
+- Demo local integrada, CodeQL, escaneo Trivy, SBOM y verificación de secretos en el JAR.
+
+### Changed
+- Spring Boot 4.2, Jackson 3, Flyway 12 y Maven 3.10.
+- Las fechas siguen una política UTC global.
+- `/api/v1` se mantiene con Bearer durante la ventana de migración; los clientes nuevos deben usar `/api/v2`.
+
+### Fixed
+- Construcción Docker, contrato de etiquetas en tareas, cookie CSRF entre lecturas y consultas N+1.
+
+### Security
+- Adjuntos privados con validación de contenido, autorización por objeto al crear y logs sanitizados.
+- Clave JWT unificada con HS256 obligatorio y Turnstile cerrado ante falta de configuración.
+- Retirado el JAR de `v1.1.0` (`GTM-SEC-001`).
+
 ## [1.1.1] - 2025-12-01
 ### Added
 - Protección anti-bots en autenticación usando Cloudflare Turnstile: validación del token recibido del frontend para el flujo de registro/login.
