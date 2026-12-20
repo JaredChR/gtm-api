@@ -109,7 +109,8 @@ jobs:
 
   draft-release:
     name: release-draft
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Un ensayo manual puede lanzarse sobre un tag: solo un push crea el borrador.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
