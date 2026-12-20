@@ -9,28 +9,64 @@ import zipfile
 
 CONFIG = re.compile(r"(^|/)application[^/]*\.(properties|ya?ml)$", re.I)
 FORBIDDEN = re.compile(r"(^|/)(\.env[^/]*|[^/]+\.(pem|p12|pfx|jks|key))$", re.I)
-SECRET_KEY = re.compile(r"(secret|password|secret-key|private-key|api-key)$", re.I)
+SECRET_KEY = re.compile(r"(secret|password|secret-key|private-key|api-key)(\[\d+\])?$", re.I)
+SECRET_HINT = re.compile(r"secret|password|private-key|api-key", re.I)
 PLACEHOLDER = re.compile(r"^\$\{[^}:]+(:\??)?\}$")
 
 
-def _entries(name, text):
-    """Devuelve pares (clave, valor) de un .properties o .yml sencillo."""
-    is_yaml = name.lower().endswith((".yml", ".yaml"))
+def _unescape(text):
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+    return re.sub(r"\\(.)", r"\1", text)
+
+
+def _property_entries(text):
+    """Sigue las reglas de java.util.Properties: separadores =, : o espacio y continuación con \\."""
+    logical = ""
+    for raw in text.splitlines():
+        line = raw.lstrip()
+        if not logical and line.startswith(("#", "!")):
+            continue
+        if (len(line) - len(line.rstrip("\\"))) % 2:
+            logical += line[:-1]
+            continue
+        line, logical = logical + line, ""
+        match = re.match(r"((?:\\.|[^=:\s\\])+)\s*[=:]?\s*(.*)$", line)
+        if match:
+            yield _unescape(match.group(1)), match.group(2)
+
+
+def _yaml_entries(text):
+    """Lee mapas en bloque. Lo que no sabe interpretar y parece un secreto se devuelve como hallazgo."""
     stack = []
-    for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith(("#", "!")):
+    secret_without_value = None
+    for number, line in enumerate(text.splitlines(), 1):
+        body = line.strip()
+        if not body or body.startswith("#") or body in ("---", "..."):
             continue
-        if not is_yaml:
-            match = re.match(r"^\s*([\w.\-\[\]]+)\s*[=:]\s*(.*)$", line)
-            if match:
-                yield match.group(1), match.group(2)
-            continue
-        match = re.match(r"^(\s*)([\w.\-]+)\s*:\s*(.*)$", line)
+        indent = len(line) - len(line.lstrip())
+        while body.startswith("- "):
+            indent += 2
+            body = body[2:].lstrip()
+        if secret_without_value and indent > secret_without_value[0]:
+            yield secret_without_value[1], "no interpretable"
+        secret_without_value = None
+        match = re.match(r"""("[^"]*"|'[^']*'|[^"'#][^:]*?)\s*:(?:\s+(.*))?$""", body)
         if not match:
+            if SECRET_HINT.search(body):
+                yield f"línea {number}", "no interpretable"
             continue
-        indent = len(match.group(1))
-        stack = [item for item in stack if item[0] < indent] + [(indent, match.group(2))]
-        yield ".".join(item[1] for item in stack), match.group(3)
+        name = match.group(1).strip("\"'")
+        value = (match.group(2) or "").strip()
+        quoted = re.match(r"""("[^"]*"|'[^']*')\s*(#.*)?$""", value)
+        value = quoted.group(1) if quoted else re.sub(r"(^|\s+)#.*$", "", value)
+        stack = [item for item in stack if item[0] < indent] + [(indent, name)]
+        key = ".".join(item[1] for item in stack)
+        if "\\" in name or (value.startswith(("{", "[")) and SECRET_HINT.search(value)):
+            yield f"línea {number}", "no interpretable"
+        else:
+            yield key, value
+            if not value and SECRET_KEY.search(key):
+                secret_without_value = (indent, key)
 
 
 def find_problems(jar_path):
@@ -42,12 +78,13 @@ def find_problems(jar_path):
             if FORBIDDEN.search(name):
                 problems.append(f"{name}: archivo sensible empaquetado")
             elif CONFIG.search(name):
-                for key, value in _entries(name, jar.read(name).decode("utf-8", "replace")):
+                entries = _yaml_entries if name.lower().endswith((".yml", ".yaml")) else _property_entries
+                for key, value in entries(jar.read(name).decode("utf-8", "replace")):
                     value = value.strip().strip("\"'")
-                    if SECRET_KEY.search(key) and value and not PLACEHOLDER.match(value):
+                    unreadable = value == "no interpretable"
+                    if unreadable or (SECRET_KEY.search(key) and value and not PLACEHOLDER.match(value)):
                         problems.append(f"{name}: {key} tiene un valor o un valor por defecto")
     return problems
-
 
 def main(paths):
     if not paths:
