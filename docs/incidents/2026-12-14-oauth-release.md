@@ -1,6 +1,6 @@
 # Incidente de exposición histórica de credenciales OAuth — 2026-12-14
 
-Estado: **contención local completada; verificación y revocación externa pendiente del propietario**.
+Estado: **artefacto retirado y control preventivo añadido; revocación y revisión en los proveedores pendientes del propietario**.
 
 ## Resumen sanitizado
 
@@ -26,23 +26,39 @@ observó abuso en proveedores. `v1.1.1` referencia variables de entorno.
   transmiten explícitamente desde Compose.
 - Este incidente se referencia como `GTM-SEC-001` en el plan maestro.
 
+## Retirada y control del artefacto (2026-12-19, autorizado por el propietario)
+
+- Retirado el asset `gtm-backend-1.1.0.jar` de la release `v1.1.0`; la descarga
+  directa responde HTTP 404. Se conservan la release, el tag y un aviso en sus
+  notas. Hasta la retirada GitHub contabilizaba 7 descargas, por lo que las
+  credenciales deben considerarse expuestas.
+- El propietario conserva una copia privada fuera de Git para su revisión
+  (SHA-256 `701a532ea976941cd81c5f920fa204fc0ad0c786d2a042331426dcbaac1a3f0e`).
+  No debe redistribuirse.
+- Los cuatro valores OAuth (identificadores y secretos) del JAR no aparecen en
+  el historial Git del repositorio.
+- `v1.0.0` y `v1.1.1` no contienen secretos OAuth. Los tres JAR históricos
+  empaquetaban valores por defecto de base de datos y `jwt.secret` en
+  `application-example.properties`; ya eran públicos en el historial Git, así
+  que no deben usarse en ningún entorno.
+- CI inspecciona el JAR empaquetado con `scripts/check_jar_secrets.py` y falla
+  ante valores o valores por defecto de claves secretas y ante ficheros `.env`
+  o de claves. Cubre la configuración `application*` del artefacto, no es un
+  escáner general de secretos.
+
 ## Acciones pendientes que requieren al propietario
 
 1. Revocar o rotar en Google Cloud y GitHub las credenciales históricas del
    release `v1.1.0` (aunque parezcan antiguas).
 2. Revisar registros de actividad OAuth de ambos proveedores por accesos no
    reconocidos.
-3. Revisar releases, cachés, forks, canales de publicación y copias externas
-   del JAR afectado. No redistribuir el binario.
-4. Autorizar la retirada o marcado del artefacto histórico cuando se haya
-   verificado el alcance.
-5. Confirmar que los secretos activos actuales son nuevos y rotar cualquier
-   valor que haya podido compartirse fuera de `.env`.
-6. Documentar la fecha de revocación y el resultado de la revisión sin incluir
+3. Revisar copias externas o canales de publicación propios del JAR afectado.
+4. Confirmar que los secretos activos actuales son nuevos y que ningún entorno
+   usa los valores por defecto históricos.
+5. Documentar la fecha de revocación y el resultado de la revisión sin incluir
    valores de secretos.
 
-Hasta completar los pasos 1–5 no debe declararse cerrado `GTM-SEC-001` ni
-publicarse un nuevo artefacto sin inspección previa (`V7`).
+`GTM-SEC-001` no debe declararse cerrado hasta completar los pasos 1–5.
 
 ## Verificación del repositorio
 
