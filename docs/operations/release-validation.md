@@ -31,9 +31,8 @@ principales en cada push/PR.
 1. **`GTM-QA-006` manual**: falta verificación con NVDA en Windows, zoom de texto
    al 200 %/navegador, dispositivo móvil real y revisión de lectores de pantalla
    (la parte axe/teclado/reflow 320 px ya está automatizada).
-2. **`GTM-SEC-001`**: el JAR `v1.1.0` se retiró el 2026-12-19 y CI verifica el
-   artefacto; faltan la revocación/rotación de las credenciales OAuth históricas
-   y la revisión de actividad, a cargo del propietario.
+2. **`GTM-SEC-001`**: cerrado el 2026-12-20 (JAR `v1.1.0` retirado, credenciales
+   rotadas según el propietario y verificación del artefacto en CI).
 3. **Configuración remota**: la protección de `main` está activa mediante el
    ruleset `protect-main` (id `29966851`, activado el 2026-12-18: PR
    obligatorio, solo squash, hilos resueltos, borrado y force-push bloqueados,

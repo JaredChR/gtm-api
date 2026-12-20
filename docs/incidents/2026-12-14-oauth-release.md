@@ -1,6 +1,6 @@
 # Incidente de exposición histórica de credenciales OAuth — 2026-12-14
 
-Estado: **artefacto retirado y control preventivo añadido; revocación y revisión en los proveedores pendientes del propietario**.
+Estado: **cerrado el 2026-12-20** (artefacto retirado, credenciales rotadas y control preventivo en CI).
 
 ## Resumen sanitizado
 
@@ -46,19 +46,20 @@ observó abuso en proveedores. `v1.1.1` referencia variables de entorno.
   o de claves. Cubre la configuración `application*` del artefacto, no es un
   escáner general de secretos.
 
-## Acciones pendientes que requieren al propietario
+## Cierre (2026-12-20)
 
-1. Revocar o rotar en Google Cloud y GitHub las credenciales históricas del
-   release `v1.1.0` (aunque parezcan antiguas).
-2. Revisar registros de actividad OAuth de ambos proveedores por accesos no
-   reconocidos.
-3. Revisar copias externas o canales de publicación propios del JAR afectado.
-4. Confirmar que los secretos activos actuales son nuevos y que ningún entorno
-   usa los valores por defecto históricos.
-5. Documentar la fecha de revocación y el resultado de la revisión sin incluir
-   valores de secretos.
-
-`GTM-SEC-001` no debe declararse cerrado hasta completar los pasos 1–5.
+- El propietario confirma la rotación de las credenciales OAuth de Google y
+  GitHub y da por cerrado el incidente. El Client ID de GitHub se conserva: es un
+  identificador público.
+- La rotación se realizó en las consolas de los proveedores y no se verificó de
+  forma independiente desde este repositorio.
+- La configuración local revisada (`.env` y
+  `config/application-local.properties`) no usa ningún secreto ni valor por
+  defecto expuesto. Otros entornos no se revisaron.
+- El propietario no comunicó hallazgos de actividad no reconocida en los
+  proveedores.
+- Los valores por defecto históricos siguen siendo públicos en Git y no deben
+  usarse en ningún entorno.
 
 ## Verificación del repositorio
 
