@@ -9,7 +9,7 @@
 | Herramienta | Versión | Decisión |
 |---|---|---|
 | Java / Spring Boot | 21 / 4.2.0 | Migración completada en `GTM-DEP-004`; Spring Framework 7.1, Spring Security 7.2 y Jackson 3.1 |
-| Maven Wrapper / Maven | 3.9.11 | Fijado en `.mvn/wrapper`; sin cambios |
+| Maven Wrapper / Maven | 3.10.3 | Fijado en `.mvn/wrapper` y en la imagen builder del `Dockerfile`; mantener ambas versiones alineadas |
 | Surefire / Failsafe | 3.7.0 | Actualizado desde 3.2.2 de forma conjunta para evitar divergencia entre pruebas unitarias e integración |
 | JaCoCo | 0.8.16 | Actualizado desde 0.8.11; umbrales 70 % líneas / 60 % ramas verificados |
 | Flyway | 12.11.0 | Alineado con el BOM de Boot 4.2; `spring-boot-starter-flyway` aporta la auto-configuración y el plugin Maven usa la misma versión |

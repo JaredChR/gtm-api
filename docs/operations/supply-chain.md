@@ -129,3 +129,17 @@ construye la imagen de la API en cada cambio.
   `GTM-SEC-001`, configuración remota y definición de despliegue; no se publicó
   tag, release ni imagen en registro externo.
 - Los tags de imágenes usados en documentación histórica no se modifican.
+
+## Cómo publicar una release (`GTM-DEVOPS-006`)
+
+Requiere que el propietario haya aprobado el candidato (`GTM-QA-008`).
+
+1. En un PR, subir la versión en `pom.xml` y convertir `[Unreleased]` de
+   `CHANGELOG.md` en `[X.Y.Z] - fecha`.
+2. Tras el merge, crear y subir el tag `vX.Y.Z` sobre ese commit de `main`
+   cuando sus checks estén en verde.
+3. `release.yml` comprueba tag, versión, changelog y checks, y crea una release
+   en **borrador**. El JAR se inspecciona con `scripts/check_jar_secrets.py`, se acompaña de SBOM, `SHA256SUMS` y atestación de procedencia.
+4. Revisar el borrador y publicarlo manualmente.
+
+`workflow_dispatch` ejecuta un ensayo que no crea tag ni release.

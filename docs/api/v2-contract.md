@@ -108,6 +108,8 @@ Límites y trazabilidad:
 
 ## Migración desde v1
 
+La guía para consumidores está en [v1-migration.md](./v1-migration.md).
+
 1. Desplegar API v2 junto con v1.
 2. Migrar el cliente web a cookies y CSRF.
 3. Anunciar deprecación de v1 con `Deprecation` y `Sunset` cuando se conozcan consumidores externos.
