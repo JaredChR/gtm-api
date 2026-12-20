@@ -42,5 +42,4 @@ autorización por propietario y persiste en MySQL con migraciones Flyway. Ver
 - Sin despliegue público ni proveedor elegido.
 - La verificación manual de accesibilidad (lector de pantalla, zoom, móvil
   real) está pendiente: no se declara conformidad WCAG.
-- La revocación de las credenciales OAuth expuestas está pendiente.
 - El límite de peticiones es en memoria, por instancia.

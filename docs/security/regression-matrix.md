@@ -41,8 +41,7 @@
 
 ## Riesgos residuales y acciones externas
 
-- `GTM-SEC-001`: revocación/rotación de credenciales OAuth históricas y
-  retirada del artefacto público por el propietario (ver
+- `GTM-SEC-001`: cerrado el 2026-12-20 (ver
   `docs/incidents/2026-12-14-oauth-release.md`).
 - Protección remota de `main` (checks obligatorios, revisión, push restringido)
   y escaneo automático de secretos/SCA en CI requieren configuración/autorización

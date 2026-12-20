@@ -126,7 +126,7 @@ construye la imagen de la API en cada cambio.
   atestaciones y publicación de artefactos corresponden a `GTM-DEVOPS-006`,
   que depende de la aprobación de `GTM-QA-008` y de autorización expresa.
 - **Release**: el candidato sigue sin aprobar por `GTM-QA-006` manual,
-  `GTM-SEC-001`, configuración remota y definición de despliegue; no se publicó
+  configuración remota y definición de despliegue; no se publicó
   tag, release ni imagen en registro externo.
 - Los tags de imágenes usados en documentación histórica no se modifican.
 

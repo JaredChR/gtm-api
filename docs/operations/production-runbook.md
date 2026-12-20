@@ -188,5 +188,5 @@ Para producción:
 - Secretos reales, SMTP, Turnstile y OAuth configurados por el propietario.
 - Política de retención de datos/respaldos y destino externo de backup.
 - Monitorización/alertas y prueba de carga que dimensionen los límites.
-- Validación manual de accesibilidad (`GTM-QA-006`) y cierre de `GTM-SEC-001`
-  antes de aprobar un release público.
+- Validación manual de accesibilidad (`GTM-QA-006`) antes de aprobar un release
+  público.
