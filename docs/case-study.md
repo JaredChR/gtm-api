@@ -25,7 +25,7 @@ autorización por propietario y persiste en MySQL con migraciones Flyway. Ver
 | La cookie CSRF expiraba tras lecturas autenticadas | Estrategia de sesión nula para no rotar el token | PR #39 |
 | Fechas dependientes de la zona del servidor | UTC en persistencia y transporte | [ADR-0007](./adr/0007-politica-temporal-global-utc.md) |
 | Ediciones concurrentes que se pisaban | Versión optimista y respuesta `409` | [ADR-0005](./adr/0005-control-optimista-tareas.md) |
-| Consultas N+1 al listar tareas (28 y 108 sentencias con páginas de 20 y 100) | Carga de etiquetas en lotes: 3 y 4 sentencias de datos | PR #40 |
+| Consultas N+1: las sentencias crecían con la página (28 con 20 tareas y 108 con 100, contando el control transaccional) | Carga de etiquetas en lotes: quedan 3 y 4 sentencias de datos (medida sin control transaccional) | PR #40 |
 | Secretos empaquetados en un JAR publicado | Retirada del artefacto y verificación del JAR en CI | [incidente](./incidents/2026-12-14-oauth-release.md) |
 
 ## Calidad y operación
