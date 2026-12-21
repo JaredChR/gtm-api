@@ -147,11 +147,30 @@ export function buildDemoEnv(baseEnv, port) {
   return {
     FRONTEND_PORT: String(port),
     NEXT_PUBLIC_APP_URL: appUrl,
+    ...localApiBaseUrl(baseEnv),
     APP_WEB_URL: appUrl,
     CORS_ALLOWED_ORIGINS: corsOrigins,
     GOOGLE_REDIRECT_URI: `${appUrl}/auth/callback/google`,
     GITHUB_REDIRECT_URI: `${appUrl}/auth/callback/github`,
   };
+}
+
+// Si la API de la demo es local, el frontend debe usar el puerto publicado por
+// Compose (APP_PORT); una URL externa configurada se respeta sin cambios.
+function localApiBaseUrl(baseEnv) {
+  const configured = baseEnv.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (configured && !isLocalUrl(configured)) return {};
+  const apiPort = baseEnv.APP_PORT?.trim() || "2828";
+  return { NEXT_PUBLIC_API_BASE_URL: `http://localhost:${apiPort}/api/v2` };
+}
+
+function isLocalUrl(value) {
+  try {
+    const { hostname } = new URL(value);
+    return hostname === "localhost" || hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
 }
 
 function loadBaseEnv() {

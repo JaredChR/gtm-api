@@ -107,6 +107,7 @@ test("buildDemoEnv deriva URLs coherentes y conserva orígenes externos", () => 
   assert.deepEqual(env, {
     FRONTEND_PORT: "3001",
     NEXT_PUBLIC_APP_URL: "http://localhost:3001",
+    NEXT_PUBLIC_API_BASE_URL: "http://localhost:2828/api/v2",
     APP_WEB_URL: "http://localhost:3001",
     CORS_ALLOWED_ORIGINS: "https://app.example.com,http://localhost:3001",
     GOOGLE_REDIRECT_URI: "http://localhost:3001/auth/callback/google",
@@ -159,6 +160,22 @@ test("findOwnedFrontendPort ignora directorios ajenos y errores de Docker", () =
 function repoRootForTest() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 }
+
+test("buildDemoEnv apunta el frontend al puerto publicado de la API", () => {
+  const env = buildDemoEnv(
+    { APP_PORT: "2851", NEXT_PUBLIC_API_BASE_URL: "http://localhost:2828/api/v2" },
+    3000,
+  );
+  assert.equal(env.NEXT_PUBLIC_API_BASE_URL, "http://localhost:2851/api/v2");
+});
+
+test("buildDemoEnv conserva una URL de API externa", () => {
+  const env = buildDemoEnv(
+    { APP_PORT: "2851", NEXT_PUBLIC_API_BASE_URL: "https://api.example.com/api/v2" },
+    3000,
+  );
+  assert.equal("NEXT_PUBLIC_API_BASE_URL" in env, false);
+});
 
 test("buildDemoEnv agrega la URL local si no hay CORS configurado", () => {
   const env = buildDemoEnv({}, 3000);
