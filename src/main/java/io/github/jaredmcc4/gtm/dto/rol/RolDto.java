@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(requiredProperties = {"id", "nombreRol"})
 public class RolDto {
     @Schema(example = "1")
     private Long id;

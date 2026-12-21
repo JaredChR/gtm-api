@@ -2,7 +2,6 @@ package io.github.jaredmcc4.gtm.controller;
 
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
-import io.github.jaredmcc4.gtm.dto.response.ErrorResponse;
 import io.github.jaredmcc4.gtm.dto.usuario.ActualizarUsuarioRequest;
 import io.github.jaredmcc4.gtm.dto.usuario.CambiarPasswordRequest;
 import io.github.jaredmcc4.gtm.dto.usuario.UsuarioDto;
@@ -72,10 +71,9 @@ public class UsuarioController {
      */
     @Operation(summary = "Obtener perfil del usuario autenticado", description = "Informacion completa del usuario.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Perfil obtenido",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Perfil obtenido"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "No autenticado",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+                    content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
     @GetMapping("/perfil")
     public ResponseEntity<ApiResponse<UsuarioDto>> obtenerPerfil(
@@ -100,12 +98,11 @@ public class UsuarioController {
      */
     @Operation(summary = "Actualizar perfil de usuario", description = "Modificar nombre y zona horaria.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Perfil actualizado",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Perfil actualizado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "No autenticado",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+                    content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
     @PutMapping("/perfil")
     public ResponseEntity<ApiResponse<UsuarioDto>> actualizarPerfil(
@@ -137,12 +134,11 @@ public class UsuarioController {
      */
     @Operation(summary = "Cambiar contrasena", description = "Modifica la contrasena del usuario autenticado.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Contrasena cambiada",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Contrasena cambiada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "No autenticado",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+                    content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
     @PatchMapping("/cambiar-password")
     public ResponseEntity<ApiResponse<Void>> cambiarPassword(

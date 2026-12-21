@@ -86,6 +86,26 @@ transportados son UTC.
   presenta las fechas en la zona local del usuario; las tareas se agrupan por
   día local en el calendario.
 
+## Documento OpenAPI
+
+`/v3/api-docs` (OpenAPI 3.1, Springdoc) es la fuente de verdad del contrato y
+`gtm-frontend` genera sus tipos de transporte a partir de él. Por eso:
+
+- Cada respuesta 2xx declara su payload real (`ApiResponseTareaDto`,
+  `ApiResponseListEtiquetaDto`, `ApiResponsePageResponseTareaDto`...): las
+  anotaciones `@ApiResponse` no fijan `content` en éxitos y Springdoc lo deduce
+  del tipo de retorno.
+- Los errores se documentan con el sobre `ApiResponse` (`success`, `codigo`,
+  `message`, `errors`), que es lo que emite la API.
+- En los DTO solo de respuesta, todas las propiedades son `required`, porque
+  Jackson serializa también los nulos. Las que pueden ser `null` (por ejemplo
+  `descripcion`, `fechaVencimiento`, `zonaHoraria`, `leidoEn`) declaran el tipo
+  `["string", "null"]`. `EtiquetaDto` y `SubtareaDto` también son cuerpos de
+  petición, así que su `id` es opcional.
+
+`OpenApiContractIntegrationTest` falla si una respuesta v2 vuelve a quedar sin
+tipo o si cambia la nulabilidad de los campos principales.
+
 ## Formato de respuesta
 
 Éxito:
