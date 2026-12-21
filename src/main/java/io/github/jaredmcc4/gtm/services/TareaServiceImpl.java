@@ -98,11 +98,7 @@ public class TareaServiceImpl implements TareaService {
     public Tarea actualizarTarea(Long tareaId, ActualizarTareaRequest request, Long usuarioId) {
         log.info("Actualizando tarea con ID: {} Usuario ID: {}", tareaId, usuarioId);
         Tarea tareaExistente = obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
-        // @Version solo detecta transacciones simultáneas; la versión enviada por el
-        // cliente detecta ediciones basadas en una lectura ya desactualizada.
-        if (request.getVersion() != null && !request.getVersion().equals(tareaExistente.getVersion())) {
-            throw new ObjectOptimisticLockingFailureException(Tarea.class, tareaId);
-        }
+        verificarVersionVigente(tareaExistente, request.getVersion());
 
         if (request.isTituloPresente()) {
             if (request.getTitulo() == null || request.getTitulo().trim().isEmpty()) {
@@ -139,6 +135,16 @@ public class TareaServiceImpl implements TareaService {
         // El flush incrementa @Version antes de responder: el cliente recibe la
         // versión vigente y puede reenviarla en su siguiente edición.
         return tareaRepository.saveAndFlush(tareaExistente);
+    }
+
+    /**
+     * {@code @Version} solo detecta transacciones simultáneas; la versión enviada
+     * por el cliente detecta ediciones basadas en una lectura ya desactualizada.
+     */
+    private static void verificarVersionVigente(Tarea tarea, Long versionLeida) {
+        if (versionLeida != null && !versionLeida.equals(tarea.getVersion())) {
+            throw new ObjectOptimisticLockingFailureException(Tarea.class, tarea.getId());
+        }
     }
 
     @Override
