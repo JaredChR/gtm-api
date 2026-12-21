@@ -10,6 +10,9 @@ All notable changes to this project will be documented in this file. The format 
 - Filtros combinados, rango de calendario, control optimista con `409` y salud sanitizada para administradores.
 - Límites de peticiones, timeouts HTTP e identificador de correlación.
 - Demo local integrada, CodeQL, escaneo Trivy, SBOM y verificación de secretos en el JAR.
+- Campo `codigo` estable en las respuestas de error (ADR-0009); el texto de `message` deja de ser contractual.
+- `version` opcional en `PUT/PATCH /tareas/{id}`: una versión obsoleta responde `409 CONCURRENT_MODIFICATION` sin aplicar cambios.
+- README principal en inglés con versión en español, `ROADMAP.md` y `THIRD_PARTY_NOTICES.md`.
 
 ### Changed
 - Spring Boot 4.2, Jackson 3, Flyway 12 y Maven 3.10.
@@ -18,6 +21,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 - Construcción Docker, contrato de etiquetas en tareas, cookie CSRF entre lecturas y consultas N+1.
+- Las denegaciones de Spring Security lanzadas dentro de la aplicación responden `403`/`401` en lugar de `500`; un `NullPointerException` responde `500` y no `400`.
+- La respuesta de una edición de tarea devuelve la versión ya incrementada.
+- Con Docker Compose y un `.env` copiado de `.env.example`, el correo usa el servicio `mailpit` y la demo arranca sin cambios; el lanzador ajusta la URL de la API a `APP_PORT`.
 
 ### Security
 - Adjuntos privados con validación de contenido, autorización por objeto al crear y logs sanitizados.
