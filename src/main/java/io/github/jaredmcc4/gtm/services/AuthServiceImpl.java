@@ -6,6 +6,8 @@ import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.auth.JwtResponse;
 import io.github.jaredmcc4.gtm.dto.auth.LoginRequest;
 import io.github.jaredmcc4.gtm.dto.auth.RegistroRequest;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
+import io.github.jaredmcc4.gtm.exception.ReglaNegocioException;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
@@ -58,7 +60,7 @@ public class AuthServiceImpl implements AuthService {
         log.info("Registrando nuevo usuario");
 
         if (usuarioRepository.existsByEmail(registroRequest.getEmail())) {
-            throw new IllegalArgumentException("Ya existe un usuario con el email proporcionado.");
+            throw new ReglaNegocioException(CodigoError.EMAIL_ALREADY_EXISTS, "Ya existe un usuario con el email proporcionado.");
         }
 
         Rol rol = rolRepository.findByNombreRol("USER").orElseThrow(() -> new ResourceNotFoundException("El rol de usuario no existe."));

@@ -2,6 +2,7 @@ package io.github.jaredmcc4.gtm.controller;
 
 import tools.jackson.databind.ObjectMapper;
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.services.RateLimiterService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -74,7 +75,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(ventanaSegundos));
             objectMapper.writeValue(response.getWriter(),
-                    ApiResponse.error("Demasiadas solicitudes. Intenta nuevamente más tarde.", null));
+                    ApiResponse.error(CodigoError.RATE_LIMITED,
+                            "Demasiadas solicitudes. Intenta nuevamente más tarde.", null));
             return;
         }
         filterChain.doFilter(request, response);

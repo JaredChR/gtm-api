@@ -51,6 +51,7 @@ Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 - `/api/v2/tareas` y `/api/v2/tareas/{id}`: GET paginado (`page`, `size` de 1 a 100, `sortBy` permitido, `direction` ASC/DESC, `estado`, `prioridad`, `etiquetaId`, `search`, `desde`, `hasta` combinables), POST, PUT/PATCH parcial y DELETE.
 - PUT/PATCH distingue campos ausentes de `null` explícito: `descripcion: null` y `fechaVencimiento: null` limpian el valor; `etiquetasIds: []` limpia etiquetas; omitir un campo lo conserva.
 - Las tareas incluyen `version` y usan bloqueo optimista: si dos ediciones concurrentes parten de la misma versión, la segunda recibe `409` sin sobrescribir silenciosamente.
+- PUT/PATCH acepta `version` opcional (ADR-0009). Si se envía y no coincide con la versión vigente, la API responde `409` con `codigo: CONCURRENT_MODIFICATION` y no aplica cambios. La respuesta de una edición correcta devuelve la versión incrementada, que el cliente debe reenviar en la siguiente edición. Omitir `version` conserva el comportamiento anterior (última escritura gana fuera de transacciones simultáneas).
 - `GET /api/v2/tareas/calendario?desde=ISO&hasta=ISO`: tareas con vencimiento en el rango (máximo 366 días), excluye canceladas y ordena por fecha ascendente; ambos extremos son obligatorios.
 - `GET /api/v2/tareas/proximas-vencer?dias=1..90`: excluye completadas y canceladas.
 - `GET /api/v2/usuarios/perfil`, `PUT /api/v2/usuarios/perfil` (`nombreUsuario`, `zonaHoraria` IANA validada), `PATCH /api/v2/usuarios/cambiar-password`.
@@ -96,13 +97,43 @@ transportados son UTC.
 Error:
 
 ```json
-{ "success": false, "message": "Descripción traducible", "errors": {} }
+{ "success": false, "codigo": "CONCURRENT_MODIFICATION", "message": "Descripción informativa", "errors": {} }
 ```
 
-Códigos usados: 200, 201, 400 validación/regla de negocio, 401 no autenticado,
-403 CSRF/rol insuficiente, 404 recurso inexistente o ajeno, 409 duplicado,
-413 archivo demasiado grande, 429 demasiadas solicitudes (cabecera `Retry-After`)
-y 500 error interno sin detalles sensibles.
+`codigo` es el identificador estable del error (ADR-0009) y es lo que deben
+usar los clientes para decidir y traducir; `message` es informativo y puede
+cambiar. Los códigos existentes no se renombran ni se reutilizan; añadir
+códigos nuevos no es un cambio incompatible, por lo que los clientes deben
+tratar un código desconocido según el estado HTTP. `codigo` está presente en
+los errores emitidos por la aplicación (manejador global y limitador); los
+rechazos de la cadena de Spring Security (sesión ausente o inválida, CSRF y rol
+insuficiente) responden `401`/`403` y pueden no incluir cuerpo.
+
+| Estado | `codigo` | Caso |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Bean Validation; `errors` contiene campo → mensaje |
+| 400 | `INVALID_REQUEST` | Regla de negocio o argumento inválido genérico |
+| 400 | `EMAIL_ALREADY_EXISTS` | Registro con correo existente |
+| 400 | `CAPTCHA_FAILED` | Turnstile ausente o rechazado |
+| 400 | `PASSWORD_CURRENT_INCORRECT`, `PASSWORD_SAME_AS_CURRENT`, `PASSWORD_TOO_SHORT` | Cambio de contraseña |
+| 401 | `SESSION_INVALID` | Sesión, token o refresh inválidos o expirados |
+| 401 | `AUTH_INVALID_CREDENTIALS` | Credenciales de inicio de sesión incorrectas |
+| 401 | `ACCOUNT_DELETE_WRONG_PASSWORD` | Contraseña incorrecta al eliminar la cuenta |
+| 401 | `OAUTH_STATE_INVALID` | `state` OAuth inválido, usado o expirado |
+| 401 | `RESOURCE_ACCESS_DENIED` | Etiqueta o adjunto de otra cuenta (comportamiento heredado de v1) |
+| 403 | `ACCESS_DENIED` | Autorización denegada dentro de la aplicación |
+| 404 | `RESOURCE_NOT_FOUND` | Recurso inexistente o ajeno |
+| 404 | `LABEL_NOT_FOUND` | Etiquetas inexistentes o ajenas al asociarlas a una tarea |
+| 409 | `RESOURCE_CONFLICT` | Recurso duplicado genérico |
+| 409 | `LABEL_DUPLICATE` | Nombre de etiqueta repetido |
+| 409 | `OAUTH_EMAIL_ACCOUNT_EXISTS`, `OAUTH_IDENTITY_CONFLICT` | Conflictos de identidad OAuth |
+| 409 | `CONCURRENT_MODIFICATION` | Versión obsoleta o edición concurrente |
+| 413 | `FILE_TOO_LARGE` | Archivo o solicitud multipart demasiado grande |
+| 429 | `RATE_LIMITED` | Límite de solicitudes (cabecera `Retry-After`) |
+| 500 | `INTERNAL_ERROR` | Error interno sin detalles sensibles |
+
+Otros estados usados: 200 y 201 en éxito; 403 sin cuerpo por CSRF o rol
+insuficiente en la cadena de seguridad.
 
 Límites y trazabilidad:
 

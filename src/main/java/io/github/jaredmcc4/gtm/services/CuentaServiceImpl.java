@@ -3,6 +3,8 @@ package io.github.jaredmcc4.gtm.services;
 import io.github.jaredmcc4.gtm.domain.Adjunto;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
+import io.github.jaredmcc4.gtm.exception.CredencialesInvalidasException;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
 import io.github.jaredmcc4.gtm.repository.EstadoOAuthRepository;
@@ -17,7 +19,6 @@ import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +57,7 @@ public class CuentaServiceImpl implements CuentaService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado."));
         if (passwordActual == null || !passwordEncoder.matches(passwordActual, usuario.getContrasenaHash())) {
-            throw new BadCredentialsException("Contraseña incorrecta.");
+            throw new CredencialesInvalidasException(CodigoError.ACCOUNT_DELETE_WRONG_PASSWORD, "Contraseña incorrecta.");
         }
 
         List<Tarea> tareas = tareaRepository.findAllByUsuarioId(usuarioId);

@@ -1,6 +1,8 @@
 package io.github.jaredmcc4.gtm.services;
 
 import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
+import io.github.jaredmcc4.gtm.exception.ReglaNegocioException;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
@@ -81,13 +83,13 @@ public class UsuarioServiceImpl implements UsuarioService {
         log.info("Cambiando contraseña del usuario con ID: {}", usuarioId);
         Usuario usuario = obtenerUsuarioPorId(usuarioId);
         if (!passwordEncoder.matches(passwordActual, usuario.getContrasenaHash())) {
-            throw new IllegalArgumentException("La contraseña actual es incorrecta.");
+            throw new ReglaNegocioException(CodigoError.PASSWORD_CURRENT_INCORRECT, "La contraseña actual es incorrecta.");
         }
         if (passwordEncoder.matches(passwordNueva, usuario.getContrasenaHash())) {
-            throw new IllegalArgumentException("La contraseña nueva debe ser diferente de la actual.");
+            throw new ReglaNegocioException(CodigoError.PASSWORD_SAME_AS_CURRENT, "La contraseña nueva debe ser diferente de la actual.");
         }
         if (passwordNueva == null || passwordNueva.length() < 8) {
-            throw new IllegalArgumentException("La contraseña nueva debe tener al menos 8 caracteres.");
+            throw new ReglaNegocioException(CodigoError.PASSWORD_TOO_SHORT, "La contraseña nueva debe tener al menos 8 caracteres.");
         }
 
         usuario.setContrasenaHash(passwordEncoder.encode(passwordNueva));

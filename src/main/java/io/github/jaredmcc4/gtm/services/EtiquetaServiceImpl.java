@@ -2,6 +2,7 @@ package io.github.jaredmcc4.gtm.services;
 
 import io.github.jaredmcc4.gtm.domain.Etiqueta;
 import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.exception.DuplicateResourceException;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
@@ -47,7 +48,7 @@ public class EtiquetaServiceImpl implements EtiquetaService {
         log.info("Creando nueva etiqueta para el usuario con ID: {}", usuario.getId());
 
         if (existeEtiquetaPorNombreYUsuarioId(etiqueta.getNombre(), usuario.getId())) {
-            throw new DuplicateResourceException("Ya existe una etiqueta con el nombre: " + etiqueta.getNombre());
+            throw new DuplicateResourceException(CodigoError.LABEL_DUPLICATE, "Ya existe una etiqueta con el nombre: " + etiqueta.getNombre());
         }
 
         // Un cliente nunca puede imponer el ID de una etiqueta ajena existente.
@@ -67,7 +68,7 @@ public class EtiquetaServiceImpl implements EtiquetaService {
                 .orElseThrow(() -> new IllegalArgumentException("Etiqueta no encontrada con ID: " + etiquetaId));
 
         if (!etiqueta.getUsuario().getId().equals(usuarioId)) {
-            throw new UnauthorizedException("No cuenta con permisos para acceder a esta etiqueta.");
+            throw new UnauthorizedException(CodigoError.RESOURCE_ACCESS_DENIED, "No cuenta con permisos para acceder a esta etiqueta.");
         }
 
         return etiqueta;
@@ -87,7 +88,7 @@ public class EtiquetaServiceImpl implements EtiquetaService {
 
         if (!etiquetaActual.getNombre().equals(etiquetaActualizada.getNombre()) &&
                 existeEtiquetaPorNombreYUsuarioId(etiquetaActualizada.getNombre(), usuarioId)) {
-            throw new DuplicateResourceException("Ya existe una etiqueta con el nombre: " + etiquetaActualizada.getNombre());
+            throw new DuplicateResourceException(CodigoError.LABEL_DUPLICATE, "Ya existe una etiqueta con el nombre: " + etiquetaActualizada.getNombre());
         }
 
         etiquetaActual.setNombre(etiquetaActualizada.getNombre());

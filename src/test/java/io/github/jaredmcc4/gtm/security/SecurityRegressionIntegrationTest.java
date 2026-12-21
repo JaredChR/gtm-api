@@ -279,6 +279,52 @@ class SecurityRegressionIntegrationTest {
         assertThat(adjuntoRepository.count()).isZero();
     }
 
+    @Test
+    @DisplayName("GTM-INT-006: una edición con versión obsoleta responde 409 con código estable y no sobrescribe")
+    void edicionConVersionObsoletaRespondeConflicto() throws Exception {
+        CsrfData csrf = csrf();
+        Cookie session = login(OWNER, csrf);
+        MvcResult creada = mockMvc.perform(post("/api/v2/tareas")
+                        .cookie(session, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Tarea versionada\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode tarea = objectMapper.readTree(creada.getResponse().getContentAsString()).path("data");
+        long taskId = tarea.path("id").asLong();
+        long versionLeida = tarea.path("version").asLong();
+
+        MvcResult primera = mockMvc.perform(patch("/api/v2/tareas/{id}", taskId)
+                        .cookie(session, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Edición de la pestaña A\",\"version\":" + versionLeida + "}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        long versionNueva = objectMapper.readTree(primera.getResponse().getContentAsString())
+                .path("data").path("version").asLong();
+        assertThat(versionNueva).isGreaterThan(versionLeida);
+
+        mockMvc.perform(patch("/api/v2/tareas/{id}", taskId)
+                        .cookie(session, csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Edición obsoleta de la pestaña B\",\"version\":" + versionLeida + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.codigo").value("CONCURRENT_MODIFICATION"));
+
+        mockMvc.perform(get("/api/v2/tareas/{id}", taskId).cookie(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.titulo").value("Edición de la pestaña A"))
+                .andExpect(jsonPath("$.codigo").doesNotExist());
+
+        mockMvc.perform(get("/api/v2/tareas/{id}", 999_999L).cookie(session))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("RESOURCE_NOT_FOUND"));
+    }
+
     private record CsrfData(Cookie cookie, String token) {
     }
 }

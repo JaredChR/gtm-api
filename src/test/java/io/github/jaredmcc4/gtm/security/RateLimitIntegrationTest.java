@@ -62,6 +62,8 @@ class RateLimitIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "60"))
                 .andReturn();
-        assertThat(bloqueado.getResponse().getContentAsString()).contains("Demasiadas solicitudes");
+        assertThat(bloqueado.getResponse().getContentAsString())
+                .contains("Demasiadas solicitudes")
+                .contains("\"codigo\":\"RATE_LIMITED\"");
     }
 }

@@ -5,6 +5,7 @@ import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
 import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -96,6 +98,7 @@ public class TareaServiceImpl implements TareaService {
     public Tarea actualizarTarea(Long tareaId, ActualizarTareaRequest request, Long usuarioId) {
         log.info("Actualizando tarea con ID: {} Usuario ID: {}", tareaId, usuarioId);
         Tarea tareaExistente = obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
+        verificarVersionVigente(tareaExistente, request.getVersion());
 
         if (request.isTituloPresente()) {
             if (request.getTitulo() == null || request.getTitulo().trim().isEmpty()) {
@@ -129,7 +132,19 @@ public class TareaServiceImpl implements TareaService {
         }
 
         validarTarea(tareaExistente);
-        return tareaRepository.save(tareaExistente);
+        // El flush incrementa @Version antes de responder: el cliente recibe la
+        // versión vigente y puede reenviarla en su siguiente edición.
+        return tareaRepository.saveAndFlush(tareaExistente);
+    }
+
+    /**
+     * {@code @Version} solo detecta transacciones simultáneas; la versión enviada
+     * por el cliente detecta ediciones basadas en una lectura ya desactualizada.
+     */
+    private static void verificarVersionVigente(Tarea tarea, Long versionLeida) {
+        if (versionLeida != null && !versionLeida.equals(tarea.getVersion())) {
+            throw new ObjectOptimisticLockingFailureException(Tarea.class, tarea.getId());
+        }
     }
 
     @Override
@@ -204,7 +219,7 @@ public class TareaServiceImpl implements TareaService {
                                 && etiqueta.getUsuario().getId() != null
                                 && etiqueta.getUsuario().getId().equals(usuarioId));
         if (!todasDelUsuario) {
-            throw new ResourceNotFoundException("Una o más etiquetas no existen o no pertenecen al usuario");
+            throw new ResourceNotFoundException(CodigoError.LABEL_NOT_FOUND, "Una o más etiquetas no existen o no pertenecen al usuario");
         }
         return new HashSet<>(encontradas);
     }

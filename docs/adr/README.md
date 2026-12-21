@@ -14,6 +14,7 @@ registran en un ADR nuevo que la reemplace.
 | [ADR-0006](0006-oauth-v2-state-pkce-identidades.md) | OAuth v2 con state, PKCE e identidades externas | 2026-12-14 |
 | [ADR-0007](0007-politica-temporal-global-utc.md) | Política temporal global en UTC | 2026-12-14 |
 | [ADR-0008](0008-migracion-spring-boot-4.md) | Migración a Spring Boot 4.2 y Jackson 3 | 2026-12-15 |
+| [ADR-0009](0009-codigos-de-error-estables.md) | Códigos de error estables y versión explícita en tareas | 2026-12-21 |
 
 La visión de componentes, datos y secuencias está en
 [`docs/architecture/overview.md`](../architecture/overview.md).

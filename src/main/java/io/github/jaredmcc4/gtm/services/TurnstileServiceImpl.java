@@ -1,5 +1,7 @@
 package io.github.jaredmcc4.gtm.services;
 
+import io.github.jaredmcc4.gtm.exception.CodigoError;
+import io.github.jaredmcc4.gtm.exception.ReglaNegocioException;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +55,7 @@ public class TurnstileServiceImpl implements TurnstileService {
         }
 
         if (!StringUtils.hasText(token)) {
-            throw new IllegalArgumentException("El token de verificación es requerido.");
+            throw new ReglaNegocioException(CodigoError.CAPTCHA_FAILED, "El token de verificación es requerido.");
         }
 
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
@@ -74,7 +76,7 @@ public class TurnstileServiceImpl implements TurnstileService {
 
             if (response == null) {
                 log.error("Respuesta nula de Turnstile");
-                throw new IllegalArgumentException("No se pudo verificar el captcha.");
+                throw new ReglaNegocioException(CodigoError.CAPTCHA_FAILED, "No se pudo verificar el captcha.");
             }
 
             Boolean success = (Boolean) response.get("success");
@@ -84,13 +86,13 @@ public class TurnstileServiceImpl implements TurnstileService {
             }
 
             log.warn("Verificación de Turnstile fallida: {}", response.get("error-codes"));
-            throw new IllegalArgumentException("Verificación de captcha fallida.");
+            throw new ReglaNegocioException(CodigoError.CAPTCHA_FAILED, "Verificación de captcha fallida.");
 
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
             log.error("Error al verificar token de Turnstile: {}", e.getClass().getSimpleName());
-            throw new IllegalArgumentException("Error al verificar el captcha.");
+            throw new ReglaNegocioException(CodigoError.CAPTCHA_FAILED, "Error al verificar el captcha.");
         }
     }
 }
