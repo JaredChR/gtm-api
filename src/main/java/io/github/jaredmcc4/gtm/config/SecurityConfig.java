@@ -105,7 +105,11 @@ public class SecurityConfig {
     public SecurityFilterChain sfc(
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
-            CookieSessionAuthenticationFilter cookieSessionAuthenticationFilter) throws Exception {
+            CookieSessionAuthenticationFilter cookieSessionAuthenticationFilter,
+            ObjectMapper objectMapper) throws Exception {
+        // Rechazos de la cadena con el sobre ApiResponse y código estable (ADR-0009).
+        var authenticationEntryPoint = SecurityErrorResponses.authenticationEntryPoint(objectMapper);
+        var accessDeniedHandler = SecurityErrorResponses.accessDeniedHandler(objectMapper);
         // El token CSRF debe ser legible por el SPA para enviarlo en X-XSRF-TOKEN.
         CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse(); // NOSONAR
         csrfRepository.setCookieCustomizer(builder -> builder.sameSite(sameSite).secure(secureCookies));
@@ -162,7 +166,13 @@ public class SecurityConfig {
 
                         .anyRequest().authenticated()
                 )
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
+                )
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 )
                 .addFilterBefore(cookieSessionAuthenticationFilter, BearerTokenAuthenticationFilter.class);

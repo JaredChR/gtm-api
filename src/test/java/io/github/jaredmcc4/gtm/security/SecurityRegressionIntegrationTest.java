@@ -41,6 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -244,6 +245,46 @@ class SecurityRegressionIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v2/admin/health").cookie(session))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("GTM-INT-007: los rechazos de la cadena de seguridad incluyen un código estable")
+    void rechazosDeSeguridadConCodigo() throws Exception {
+        CsrfData csrf = csrf();
+        Cookie session = login(OWNER, csrf);
+
+        mockMvc.perform(get("/api/v2/tareas"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.codigo").value("SESSION_INVALID"));
+        mockMvc.perform(get("/api/v2/tareas").cookie(new Cookie("gtm_session", "token-invalido")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("SESSION_INVALID"));
+        mockMvc.perform(post("/api/v2/tareas")
+                        .cookie(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Sin CSRF\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("CSRF_INVALID"));
+        mockMvc.perform(post("/api/v2/tareas")
+                        .cookie(session, csrf.cookie())
+                        .header("X-XSRF-TOKEN", "incorrecto")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"CSRF incorrecto\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("CSRF_INVALID"));
+        mockMvc.perform(get("/api/v2/admin/health").cookie(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACCESS_DENIED"));
+
+        // v1 conserva la semántica Bearer (RFC 6750) además del cuerpo con código.
+        mockMvc.perform(get("/api/v1/tareas").header("Authorization", "Bearer token-invalido"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")))
+                .andExpect(jsonPath("$.codigo").value("SESSION_INVALID"));
+        mockMvc.perform(get("/api/v1/tareas"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")));
     }
 
     @Test
