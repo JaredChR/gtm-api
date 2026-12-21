@@ -110,6 +110,9 @@ Spring Boot y con Jackson 3.
 ## Documentación y decisiones
 
 - Actualiza README, contrato o documentación operativa afectada.
+- `README.md` (inglés, principal) y `README.es.md` (español) se mantienen
+  sincronizados: cualquier cambio en uno debe reflejarse en el otro dentro del
+  mismo PR.
 - Las decisiones duraderas (arquitectura, seguridad, datos, contrato) se
   documentan como ADR numerado en `docs/adr/`; consulta el
   [índice de ADR](docs/adr/README.md).
