@@ -20,6 +20,10 @@ updates:
     ignore:
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
+      # La etiqueta del builder (`3.x.y-eclipse-temurin-21`) lleva el JDK como
+      # sufijo y Dependabot llegó a proponer otro JDK (#68), lo que rompe la
+      # política de Java 21. Se actualiza a mano junto con el Maven Wrapper.
+      - dependency-name: "maven"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

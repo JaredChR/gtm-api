@@ -115,7 +115,10 @@ construye la imagen de la API en cada cambio.
   por GitHub; los patrones no proveedor y validity checks están deshabilitados.
 - **Versiones mayores**: Dependabot ignora los saltos mayores de Java
   (`eclipse-temurin`) y Flyway en backend, y de Node y `@types/node` en
-  frontend. Revisar estas reglas al planificar un salto de plataforma. Las
+  frontend. La imagen `maven` del builder queda fuera de Dependabot porque su
+  etiqueta incluye el JDK como sufijo y se llegó a proponer Temurin 27 (#68);
+  se actualiza a mano junto con el Maven Wrapper, manteniendo
+  `*-eclipse-temurin-21` y su digest. Revisar estas reglas al planificar un salto de plataforma. Las
   mayores de GitHub Actions (`gtm-api` #26 y #29; `gtm-frontend` #39-#42)
   pasan los checks y esperan aprobación del propietario.
 - **Descargas de Maven**: los workflows y el `Dockerfile` reintentan la descarga
