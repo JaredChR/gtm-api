@@ -101,7 +101,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleMaxSizeException(MaxUploadSizeExceededException ex) {
         log.warn("Carga rechazada por superar el tamaño máximo");
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body(ApiResponse.error("El archivo excede el tamaño máximo permitido (10MB)", null));
+                .body(ApiResponse.error("La carga es demasiado grande. El máximo por archivo es de 8 MB.", null));
     }
 
     @ExceptionHandler(AuthenticationException.class)

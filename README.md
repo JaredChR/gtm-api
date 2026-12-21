@@ -21,7 +21,7 @@ migración.
   (`version`, conflicto `409`).
 - **Subtareas y etiquetas** por usuario con aislamiento de propiedad.
 - **Adjuntos privados** por tarea: almacenamiento fuera de estáticos, límite
-  10 MB, validación de MIME/extensión/firma binaria, descarga autorizada y
+  8 MB (8 000 000 bytes), validación de MIME/extensión/firma binaria, descarga autorizada y
   compensación ante errores.
 - **Recordatorios internos** por tarea: programación en UTC, procesador periódico
   con aviso único (`PENDIENTE → NOTIFICADO`), cancelación en tareas cerradas y

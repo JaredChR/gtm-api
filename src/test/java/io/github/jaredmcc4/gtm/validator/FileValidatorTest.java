@@ -54,19 +54,18 @@ class FileValidatorTest {
     }
 
     @Test
-    @DisplayName("Debe rechazar archivos con tamaño mayor al permitido")
-    void deberiaRechazarArchivoMuyGrande() {
-        byte[] contenido = new byte[11 * 1024 * 1024];
-        MockMultipartFile file = new MockMultipartFile(
-                "file",
-                "big.pdf",
-                "application/pdf",
-                contenido
-        );
+    @DisplayName("Acepta 8 MB exactos y rechaza un byte adicional")
+    void deberiaAplicarLimiteDecimal() {
+        byte[] contenido = new byte[8_000_000];
+        System.arraycopy("%PDF-".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, contenido, 0, 5);
+        var limite = new MockMultipartFile("file", "doc.pdf", "application/pdf", contenido);
+        var exceso = new MockMultipartFile("file", "doc.pdf", "application/pdf",
+                java.util.Arrays.copyOf(contenido, contenido.length + 1));
 
-        assertThatThrownBy(() -> FileValidator.validate(file))
+        assertThatCode(() -> FileValidator.validate(limite)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> FileValidator.validate(exceso))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("10MB");
+                .hasMessageContaining("8 MB");
     }
 
     @Test
