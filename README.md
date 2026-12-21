@@ -13,16 +13,17 @@ The web interface lives in the companion repository
 
 ## Project status
 
-- **Release candidate, not yet approved.** Automated evidence and remaining
-  blockers are tracked in
+- **First public release: [v2.0.0](https://github.com/JaredChR/gtm-api/releases/tag/v2.0.0)**
+  (2026-12-21), paired with gtm-frontend v1.0.0. Evidence in
   [`docs/operations/release-validation.md`](docs/operations/release-validation.md)
   (`GTM-QA-008`).
-- **Manual accessibility verification pending** (`GTM-QA-006`: NVDA, 200 %
-  zoom, real mobile device); the automated part (axe, keyboard, reflow) runs in
-  the frontend.
-- **No public deployment.** No hosting provider has been contracted and no
-  release or tag has been published; only a reference production configuration
-  exists (see [Reference production configuration](#reference-production-configuration-gtm-infra-008)).
+- **Accessibility:** automated checks (axe, keyboard, reflow, 200 % zoom) run in
+  the frontend CI, and a manual pass with NVDA, 200 % zoom and a real mobile
+  device found no issues (`GTM-QA-006`). This is not a WCAG conformance
+  certification.
+- **API v1 is deprecated** and scheduled for retirement on 2027-04-20 (ADR-0010).
+- **No public deployment.** No hosting provider has been contracted; only a
+  reference production configuration exists (see [Reference production configuration](#reference-production-configuration-gtm-infra-008)).
 
 ## Screenshots
 

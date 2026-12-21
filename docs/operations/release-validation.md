@@ -1,8 +1,10 @@
 # Validación de release (`GTM-QA-008`)
 
-- Fecha: 2026-12-21 (cifras medidas sobre `main` tras gtm-api#72 y gtm-frontend#81)
-- Estado: **candidato no aprobado todavía**; quedan verificaciones manuales y
-  acciones externas documentadas abajo.
+- Fecha: 2026-12-21 (cifras medidas sobre `main` tras gtm-api#72 y gtm-frontend#81;
+  actualizadas tras gtm-api#78/#85 y gtm-frontend#92)
+- Estado: **publicada** como gtm-api v2.0.0 y gtm-frontend v1.0.0 el
+  2026-12-21. Verificación manual de accesibilidad hecha ese mismo día sin
+  incidencias. Sin despliegue público.
 - Alcance: ambos repositorios (`gtm-api` y `gtm-frontend`) con base MySQL 8.4
   real y frontend standalone.
 
@@ -10,10 +12,10 @@
 
 | Área | Comando / prueba | Resultado de referencia |
 |---|---|---|
-| Regresión backend | `.\mvnw.cmd clean verify -P integration-tests` | 388 pruebas unitarias, 29 de integración (incluye Flyway MySQL CI, seguridad, sesión/CSRF, OAuth, recordatorios, concurrencia con `version` explícita, códigos de error estables, contrato OpenAPI), JaCoCo OK; línea Spring Boot 4.2.0 / Jackson 3 / Hibernate 7.4 |
+| Regresión backend | `.\mvnw.cmd clean verify -P integration-tests` | 388 pruebas unitarias, 30 de integración (incluye Flyway MySQL CI, seguridad, sesión/CSRF, OAuth, recordatorios, concurrencia con `version` explícita, códigos de error estables, contrato OpenAPI), JaCoCo OK; línea Spring Boot 4.2.0 / Jackson 3 / Hibernate 7.4 |
 | Lint/tipos/unitarias frontend | `pnpm lint && pnpm exec tsc --noEmit && pnpm test` | 0 errores y 0 warnings ESLint; 51 archivos / 255 pruebas OK |
 | Build frontend | `pnpm build` | Build Next.js standalone OK |
-| E2E + accesibilidad automatizada | `pnpm test:e2e:stack` (también en CI `E2E`) | 16/16 pruebas OK: auth, tareas/etiquetas/recordatorios/calendario, perfil, seguridad y axe WCAG 2.2 AA |
+| E2E + accesibilidad automatizada | `pnpm test:e2e:stack` (también en CI `E2E`) | 18/18 pruebas OK: auth, tareas/etiquetas/recordatorios/calendario, perfil, seguridad, axe WCAG 2.2 AA, zoom 200 % y teclado en diálogos |
 | Contrato v2 | `OpenApiContractIntegrationTest` | `/v3/api-docs` expone recursos v2 principales sin hashes/secretos |
 | Backup y restauración | `pwsh -NoProfile -File scripts/verify-backup-restore.ps1` | OK, 13 tablas restauradas y checksums coincidentes |
 | Rendimiento | `pnpm test:perf:stack` desde frontend | Baseline API/SQL/Web Vitals en `docs/testing/performance-baseline.md`; N+1 corregido y SQL acotado |
@@ -26,11 +28,11 @@ La ejecución local de cada comando y sus resultados quedan registrados en los
 PRs/commits de cada tarea; el CI de ambos repositorios ejecuta las suites
 principales en cada push/PR.
 
-## Bloqueos antes de aprobar release
+## Estado de los bloqueos de la primera release
 
-1. **`GTM-QA-006` manual**: falta verificación con NVDA en Windows, zoom de texto
-   al 200 %/navegador, dispositivo móvil real y revisión de lectores de pantalla
-   (la parte axe/teclado/reflow 320 px ya está automatizada).
+1. **`GTM-QA-006` manual**: hecha el 2026-12-21 por el propietario con NVDA,
+   zoom al 200 % y móvil real, sin incidencias (gtm-frontend#88). Detalle y
+   límites en `gtm-frontend/docs/testing/accessibility-audit.md`.
 2. **`GTM-SEC-001`**: cerrado el 2026-12-20 (JAR `v1.1.0` retirado, credenciales
    rotadas según el propietario y verificación del artefacto en CI).
 3. **Configuración remota**: la protección de `main` está activa mediante el
@@ -43,15 +45,15 @@ principales en cada push/PR.
    2026-12-19 no hay alertas abiertas de Dependabot, Code Scanning ni Secret
    Scanning en ninguno de los dos repositorios.
    CodeQL, Trivy FS/imagen con bloqueo HIGH/CRITICAL corregibles y SBOM
-   CycloneDX ya están integrados y verificados en PR; los SBOM son artefactos
-   temporales de CI (30 días), no assets publicados. Secret scanning y push
-   protection están habilitados por GitHub. La procedencia, atestaciones y
-   publicación de artefactos dependen de `GTM-DEVOPS-006`/`GTM-QA-008`.
-4. **Despliegue**: la configuración productiva de referencia está preparada en
-   `docs/operations/production-runbook.md` (`GTM-INFRA-008`), pero proveedor de
-   producción, HTTPS real (`COOKIE_SECURE=true`), claves reales de
-   Turnstile/OAuth opcional y calendario de retirada de API v1 no están
-   definidos; no se desplegó, no se publicó release ni tag (`GTM-INFRA-009`).
+   CycloneDX ya están integrados y verificados en PR. Secret scanning y push
+   protection están habilitados por GitHub. La release v2.0.0 publica el JAR,
+   su SBOM y `SHA256SUMS` con atestación de procedencia verificada
+   (`gh attestation verify`).
+4. **Despliegue** (sigue abierto, no bloquea la release): la configuración
+   productiva de referencia está en `docs/operations/production-runbook.md`
+   (`GTM-INFRA-008`); faltan proveedor, HTTPS real (`COOKIE_SECURE=true`) y
+   claves reales de Turnstile/OAuth (gtm-api#80, `GTM-INFRA-009`). La retirada
+   de v1 está fijada para el 2027-04-20 (ADR-0010).
 
 ## Repetición recomendada antes de etiquetar
 
@@ -61,5 +63,5 @@ principales en cada push/PR.
 3. Levantar la demo Compose aislada con variables de prueba y verificar
    `/api/health`, `/actuator/health`, login y versión Flyway 10.
 4. Ejecutar `pnpm test:e2e:stack` y `scripts/verify-backup-restore.ps1`.
-5. Completar la lista manual de accesibilidad y registrar fecha, responsable y
-   resultados antes de aprobar el candidato.
+5. Si cambió la interfaz, repetir el recorrido manual de accesibilidad y
+   registrar fecha, responsable y resultados.

@@ -12,15 +12,17 @@ La interfaz web vive en el repositorio complementario
 
 ## Estado del proyecto
 
-- **Candidato a release no aprobado todavía.** La evidencia automatizada y los
-  bloqueos pendientes están en
+- **Primera versión pública: [v2.0.0](https://github.com/JaredChR/gtm-api/releases/tag/v2.0.0)**
+  (2026-12-21), junto con gtm-frontend v1.0.0. Evidencia en
   [`docs/operations/release-validation.md`](docs/operations/release-validation.md)
   (`GTM-QA-008`).
-- **Verificación manual de accesibilidad pendiente** (`GTM-QA-006`: NVDA, zoom
-  al 200 %, dispositivo móvil real); la parte automatizada (axe, teclado,
-  reflow) se ejecuta en el frontend.
-- **Sin despliegue público.** No hay proveedor contratado ni release/tag
-  publicados; existe solo una configuración productiva de referencia (ver
+- **Accesibilidad:** las comprobaciones automáticas (axe, teclado, reflow, zoom
+  al 200 %) se ejecutan en el CI del frontend, y un recorrido manual con NVDA,
+  zoom al 200 % y móvil real no encontró incidencias (`GTM-QA-006`). No es una
+  certificación de conformidad WCAG.
+- **La API v1 está deprecada** y su retirada está prevista para el 2027-04-20 (ADR-0010).
+- **Sin despliegue público.** No hay proveedor contratado; existe solo una
+  configuración productiva de referencia (ver
   [Configuración productiva de referencia](#configuración-productiva-de-referencia-gtm-infra-008)).
 
 ## Capturas de pantalla
