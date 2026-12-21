@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-21
+
+Primera versión pública con la API v2. Versión mayor por el cambio de plataforma (Spring Boot 4, Jackson 3) y del modelo de sesión web; `/api/v1` sigue disponible durante la ventana de migración. Compatible con `gtm-frontend` 1.0.0.
+
 ### Added
 - API v2 con sesión en cookies `HttpOnly`, CSRF y refresh rotativo; OAuth con `state` y PKCE.
 - Sesiones activas, recuperación de contraseña, eliminación de cuenta y recordatorios internos.
@@ -67,3 +71,6 @@ All notable changes to this project will be documented in this file. The format 
 ### Security & Privacy
 - Reglas de autorización claras por rol (USER/ADMIN) y CORS configurable por entorno.
 - Exclusión explícita de `.env` y secretos del contexto de build y de las imágenes publicadas.
+
+[Unreleased]: https://github.com/JaredChR/gtm-api/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/JaredChR/gtm-api/compare/v1.1.1...v2.0.0
