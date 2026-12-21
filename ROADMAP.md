@@ -28,8 +28,8 @@ Last reviewed: 2026-12-21.
 
 ## Next
 
-- [ ] Manual accessibility verification: NVDA, 200 % zoom, keyboard-only use
-      and a real mobile device (`GTM-QA-006`, gtm-frontend#88). Automated axe checks already pass.
+- [x] Manual accessibility verification: NVDA, 200 % zoom, keyboard-only use
+      and a real mobile device (`GTM-QA-006`, gtm-frontend#88). Done on 2026-12-21 with no issues found.
 - [x] Release notes and versioning for the first public release of both
       repositories (`GTM-QA-008`): gtm-api v2.0.0 and gtm-frontend v1.0.0.
 - [x] Error bodies with `codigo` for rejections raised by the security filter
