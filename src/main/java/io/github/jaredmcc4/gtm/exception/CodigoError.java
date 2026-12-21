@@ -20,6 +20,7 @@ public final class CodigoError {
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
 
     public static final String SESSION_INVALID = "SESSION_INVALID";
+    public static final String CSRF_INVALID = "CSRF_INVALID";
     public static final String AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS";
     public static final String EMAIL_ALREADY_EXISTS = "EMAIL_ALREADY_EXISTS";
     public static final String CAPTCHA_FAILED = "CAPTCHA_FAILED";

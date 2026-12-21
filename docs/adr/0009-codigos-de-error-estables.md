@@ -47,7 +47,8 @@
   la envía desde el formulario de edición y no en acciones rápidas (por
   ejemplo, marcar como completada), donde la última escritura es aceptable.
 - Los rechazos de la cadena de filtros de Spring Security (sesión ausente,
-  CSRF, rol) siguen respondiendo sin cuerpo; añadirles `codigo` queda como
-  mejora posterior para no alterar `WWW-Authenticate` en v1.
+  CSRF, rol) usan el mismo sobre con `SESSION_INVALID`, `CSRF_INVALID` o
+  `ACCESS_DENIED` (`SecurityErrorResponses`). Delegan primero en los
+  manejadores Bearer estándar, por lo que v1 conserva `WWW-Authenticate`.
 - La propiedad entre tareas y etiquetas se sigue imponiendo en el servicio
   (`resolverEtiquetasDelUsuario`), cubierta por pruebas de regresión.

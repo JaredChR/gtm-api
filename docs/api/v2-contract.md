@@ -105,9 +105,10 @@ usar los clientes para decidir y traducir; `message` es informativo y puede
 cambiar. Los códigos existentes no se renombran ni se reutilizan; añadir
 códigos nuevos no es un cambio incompatible, por lo que los clientes deben
 tratar un código desconocido según el estado HTTP. `codigo` está presente en
-los errores emitidos por la aplicación (manejador global y limitador); los
-rechazos de la cadena de Spring Security (sesión ausente o inválida, CSRF y rol
-insuficiente) responden `401`/`403` y pueden no incluir cuerpo.
+todos los errores: manejador global, limitador y rechazos de la cadena de
+Spring Security (sesión ausente o inválida, CSRF y rol insuficiente). En
+`/api/v1` esos rechazos conservan además la cabecera `WWW-Authenticate: Bearer`
+(RFC 6750).
 
 | Estado | `codigo` | Caso |
 |---|---|---|
@@ -116,12 +117,13 @@ insuficiente) responden `401`/`403` y pueden no incluir cuerpo.
 | 400 | `EMAIL_ALREADY_EXISTS` | Registro con correo existente |
 | 400 | `CAPTCHA_FAILED` | Turnstile ausente o rechazado |
 | 400 | `PASSWORD_CURRENT_INCORRECT`, `PASSWORD_SAME_AS_CURRENT`, `PASSWORD_TOO_SHORT` | Cambio de contraseña |
-| 401 | `SESSION_INVALID` | Sesión, token o refresh inválidos o expirados |
+| 401 | `SESSION_INVALID` | Sesión ausente, token o refresh inválidos o expirados |
 | 401 | `AUTH_INVALID_CREDENTIALS` | Credenciales de inicio de sesión incorrectas |
 | 401 | `ACCOUNT_DELETE_WRONG_PASSWORD` | Contraseña incorrecta al eliminar la cuenta |
 | 401 | `OAUTH_STATE_INVALID` | `state` OAuth inválido, usado o expirado |
 | 401 | `RESOURCE_ACCESS_DENIED` | Etiqueta o adjunto de otra cuenta (comportamiento heredado de v1) |
-| 403 | `ACCESS_DENIED` | Autorización denegada dentro de la aplicación |
+| 403 | `CSRF_INVALID` | Escritura v2 sin token CSRF o con token incorrecto |
+| 403 | `ACCESS_DENIED` | Rol insuficiente o autorización denegada |
 | 404 | `RESOURCE_NOT_FOUND` | Recurso inexistente o ajeno |
 | 404 | `LABEL_NOT_FOUND` | Etiquetas inexistentes o ajenas al asociarlas a una tarea |
 | 409 | `RESOURCE_CONFLICT` | Recurso duplicado genérico |
@@ -132,8 +134,7 @@ insuficiente) responden `401`/`403` y pueden no incluir cuerpo.
 | 429 | `RATE_LIMITED` | Límite de solicitudes (cabecera `Retry-After`) |
 | 500 | `INTERNAL_ERROR` | Error interno sin detalles sensibles |
 
-Otros estados usados: 200 y 201 en éxito; 403 sin cuerpo por CSRF o rol
-insuficiente en la cadena de seguridad.
+Otros estados usados: 200 y 201 en éxito.
 
 Límites y trazabilidad:
 

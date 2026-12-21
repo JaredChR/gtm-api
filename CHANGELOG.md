@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file. The format 
 - Límites de peticiones, timeouts HTTP e identificador de correlación.
 - Demo local integrada, CodeQL, escaneo Trivy, SBOM y verificación de secretos en el JAR.
 - Campo `codigo` estable en las respuestas de error (ADR-0009); el texto de `message` deja de ser contractual.
+- Los rechazos de la cadena de seguridad (sesión, CSRF, rol) responden con el mismo sobre y `SESSION_INVALID`, `CSRF_INVALID` o `ACCESS_DENIED`; v1 conserva `WWW-Authenticate: Bearer`.
 - `version` opcional en `PUT/PATCH /tareas/{id}`: una versión obsoleta responde `409 CONCURRENT_MODIFICATION` sin aplicar cambios.
 - README principal en inglés con versión en español, `ROADMAP.md` y `THIRD_PARTY_NOTICES.md`.
 
