@@ -1,6 +1,7 @@
 package io.github.jaredmcc4.gtm.config;
 
 import tools.jackson.databind.ObjectMapper;
+import io.github.jaredmcc4.gtm.controller.ApiV1DeprecationFilter;
 import io.github.jaredmcc4.gtm.controller.RateLimitFilter;
 import io.github.jaredmcc4.gtm.controller.RequestCorrelationFilter;
 import io.github.jaredmcc4.gtm.services.RateLimiterService;
@@ -86,6 +87,11 @@ public class SecurityConfig {
     @Bean
     public RequestCorrelationFilter requestCorrelationFilter() {
         return new RequestCorrelationFilter();
+    }
+
+    @Bean
+    public ApiV1DeprecationFilter apiV1DeprecationFilter() {
+        return new ApiV1DeprecationFilter();
     }
 
     @Bean

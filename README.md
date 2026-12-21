@@ -268,9 +268,11 @@ backups, logs, verification and rollback. The actual deployment belongs to
 - Dates: the v2 API serializes ISO-8601 UTC instants with `Z` and accepts `Z`
   or offsets; the MySQL connection forces a UTC session (ADR-0007).
 
-The v1 API (`/api/v1`) remains temporarily available for Bearer clients during
-the migration window; the frontend uses `/api/v2` with cookies and CSRF. The v1
-retirement schedule has not been defined yet.
+The v1 API (`/api/v1`) is **deprecated since 2026-12-21 and scheduled for
+retirement on 2027-04-20** (ADR-0010). It stays available for Bearer clients
+until then; every v1 response carries `Deprecation`, `Sunset` and a `Link` to
+the [migration guide](docs/api/v1-migration.md). The frontend already uses
+`/api/v2` with cookies and CSRF.
 
 Operations documentation:
 

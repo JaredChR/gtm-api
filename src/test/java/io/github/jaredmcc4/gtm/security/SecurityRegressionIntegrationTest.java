@@ -284,7 +284,12 @@ class SecurityRegressionIntegrationTest {
                 .andExpect(jsonPath("$.codigo").value("SESSION_INVALID"));
         mockMvc.perform(get("/api/v1/tareas"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")));
+                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")))
+                .andExpect(header().string("Sunset", "Tue, 20 Apr 2027 00:00:00 GMT"))
+                .andExpect(header().exists("Deprecation"));
+        mockMvc.perform(get("/api/v2/tareas"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Sunset"));
     }
 
     @Test
