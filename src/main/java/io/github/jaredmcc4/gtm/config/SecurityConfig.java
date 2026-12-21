@@ -82,7 +82,6 @@ public class SecurityConfig {
      * @param http configuracion HTTP mutable proporcionada por Spring Security
      * @param jwtAuthenticationConverter convertidor de roles desde el claim {@code roles}
      * @return filtro de seguridad completamente configurado
-     * @throws Exception si ocurre un error al construir la cadena
      */
     @Bean
     public RequestCorrelationFilter requestCorrelationFilter() {
@@ -106,7 +105,7 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
             CookieSessionAuthenticationFilter cookieSessionAuthenticationFilter,
-            ObjectMapper objectMapper) throws Exception {
+            ObjectMapper objectMapper) {
         // Rechazos de la cadena con el sobre ApiResponse y código estable (ADR-0009).
         var authenticationEntryPoint = SecurityErrorResponses.authenticationEntryPoint(objectMapper);
         var accessDeniedHandler = SecurityErrorResponses.accessDeniedHandler(objectMapper);
