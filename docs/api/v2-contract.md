@@ -148,8 +148,10 @@ La guía para consumidores está en [v1-migration.md](./v1-migration.md).
 
 1. Desplegar API v2 junto con v1.
 2. Migrar el cliente web a cookies y CSRF.
-3. Anunciar deprecación de v1 con `Deprecation` y `Sunset` cuando se conozcan consumidores externos.
-4. Retirar v1 únicamente mediante una release incompatible autorizada.
+3. v1 está deprecada desde 2026-12-21 y responde `Deprecation`, `Sunset` y
+   `Link rel="deprecation"` en `/api/v1/**`. Retirada prevista: 2027-04-20
+   ([ADR-0010](../adr/0010-calendario-retirada-api-v1.md)).
+4. Retirar v1 únicamente mediante una release incompatible autorizada (3.0.0).
 
 Referencias: `src/main/java/.../controller/AuthV2Controller.java`,
 `src/main/java/.../config/SecurityConfig.java`, `docs/incidents/2026-12-14-oauth-release.md`.

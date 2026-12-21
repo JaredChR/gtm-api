@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Deprecated
+- `/api/v1/**` queda deprecada desde 2026-12-21; retirada prevista el 2027-04-20 (ADR-0010). Sus respuestas incluyen `Deprecation`, `Sunset` y `Link rel="deprecation"`.
+
 ## [2.0.0] - 2026-12-21
 
 Primera versión pública con la API v2. Versión mayor por el cambio de plataforma (Spring Boot 4, Jackson 3) y del modelo de sesión web; `/api/v1` sigue disponible durante la ventana de migración. Compatible con `gtm-frontend` 1.0.0.

@@ -1,8 +1,12 @@
 # Migración de API v1 a v2 (`GTM-INT-005`)
 
-Estado: **guía preparada; fecha de retirada de v1 sin definir**. v1 sigue
-disponible. Retirarla requiere aprobación del propietario y una release
-incompatible.
+Estado: **v1 deprecada desde 2026-12-21; retirada prevista el 2027-04-20**
+([ADR-0010](../adr/0010-calendario-retirada-api-v1.md)). Hasta esa fecha v1
+sigue disponible; la retirada se hará en una release mayor (3.0.0).
+
+Cada respuesta de `/api/v1/**` incluye `Deprecation`, `Sunset` y un `Link` con
+`rel="deprecation"` hacia esta guía. Los clientes pueden vigilar `Sunset` para
+detectar la fecha límite.
 
 ## Consumidores conocidos
 
@@ -43,8 +47,10 @@ en el [contrato v2](./v2-contract.md).
 
 ## Retirada de v1
 
-1. Fijar la fecha de retirada y el plazo de aviso (propietario).
-2. Anunciarlo en el README y en las notas de release.
-3. Emitir las cabeceras `Deprecation` y `Sunset` en `/api/v1/**`, con prueba.
-4. Cumplido el plazo, retirar v1 en una release mayor y eliminar la exención de
-   CSRF de `/api/v1/**` en `SecurityConfig`.
+1. ~~Fijar la fecha de retirada~~: 2027-04-20 (ADR-0010).
+2. ~~Anunciarlo en el README y en las notas de release~~: hecho.
+3. ~~Emitir `Deprecation` y `Sunset` en `/api/v1/**`, con prueba~~: hecho
+   (`ApiV1DeprecationFilter`).
+4. Cumplido el plazo, retirar v1 en la release 3.0.0: eliminar los
+   controladores v1, la exención de CSRF de `/api/v1/**` en `SecurityConfig` y
+   `ApiV1DeprecationFilter`. Requiere aprobación del propietario.

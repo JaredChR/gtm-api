@@ -36,7 +36,8 @@ Last reviewed: 2026-12-21.
       chain (missing session, CSRF, role), keeping v1 `WWW-Authenticate`
       behaviour.
 - [x] Remove unused template assets from the frontend `public/` folder.
-- [ ] Announce the API v1 retirement calendar and migration guide (gtm-api#79).
+- [x] Announce the API v1 retirement calendar and migration guide (gtm-api#79).
+- [ ] Retire API v1 on 2027-04-20 in release 3.0.0 (ADR-0010).
 
 ## Later
 
