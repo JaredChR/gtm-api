@@ -35,7 +35,7 @@ Last reviewed: 2026-12-21.
 - [x] Error bodies with `codigo` for rejections raised by the security filter
       chain (missing session, CSRF, role), keeping v1 `WWW-Authenticate`
       behaviour.
-- [ ] Remove unused template assets from the frontend `public/` folder.
+- [x] Remove unused template assets from the frontend `public/` folder.
 - [ ] Announce the API v1 retirement calendar and migration guide.
 
 ## Later

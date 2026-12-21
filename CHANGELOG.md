@@ -19,6 +19,8 @@ All notable changes to this project will be documented in this file. The format 
 - Spring Boot 4.2, Jackson 3, Flyway 12 y Maven 3.10.
 - Las fechas siguen una política UTC global.
 - `/api/v1` se mantiene con Bearer durante la ventana de migración; los clientes nuevos deben usar `/api/v2`.
+- Titular del copyright de la licencia MIT: JaredChR.
+- La imagen `maven` del builder se actualiza a mano para mantener Java 21.
 
 ### Fixed
 - Construcción Docker, contrato de etiquetas en tareas, cookie CSRF entre lecturas y consultas N+1.
