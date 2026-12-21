@@ -108,19 +108,29 @@ Con ambos repositorios clonados como hermanos (`H:/GTM/gtm-api` y
 frontend sin acoplar los repositorios:
 
 ```powershell
-# Desde gtm-api, con .env local configurado (incluye NEXT_PUBLIC_APP_URL y CORS_ALLOWED_ORIGINS)
-docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait
-docker compose ps
-Invoke-RestMethod http://localhost:3000/api/health
+# Desde gtm-api, con .env local configurado
+node scripts/demo-up.mjs
+# Usa la URL de frontend impresa por el lanzador (p. ej. 3001 si 3000 está ocupado)
+Invoke-RestMethod http://localhost:3001/api/health
 Invoke-RestMethod http://localhost:2828/actuator/health
 ```
 
-- Aplicación web: `http://localhost:3000`.
+- El lanzador comprueba el puerto preferido `FRONTEND_PORT` (3000 por defecto)
+  y, si está ocupado, usa el siguiente libre (3001, 3002, etc.) sin detener
+  otros servicios. También ajusta de forma coherente `NEXT_PUBLIC_APP_URL`,
+  `CORS_ALLOWED_ORIGINS`, `APP_WEB_URL` y los redirect URIs de OAuth, e imprime
+  la URL final de la aplicación.
+- Aplicación web: `http://localhost:3000` (o el puerto alternativo indicado).
 - API: `http://localhost:2828`; Mailpit: `http://localhost:8025`.
 - Las variables `NEXT_PUBLIC_*` del compose son argumentos de build públicos; no
   colocar secretos en ellas.
-- Para un puerto de frontend distinto, ajustar `FRONTEND_PORT`,
-  `NEXT_PUBLIC_APP_URL` y `CORS_ALLOWED_ORIGINS` de forma coherente.
+- Si se usa el puerto alternativo y OAuth está habilitado, hay que autorizar en
+  el proveedor los redirect URIs con ese puerto.
+- También puede ejecutarse Compose directamente
+  (`docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait`);
+  en ese caso, para un puerto de frontend distinto, ajustar `FRONTEND_PORT`,
+  `NEXT_PUBLIC_APP_URL`, `APP_WEB_URL`, `CORS_ALLOWED_ORIGINS` y los redirect
+  URIs de OAuth de forma coherente.
 - `docker-compose.demo.yml` usa el contexto `../gtm-frontend`; cada repositorio
   conserva su ejecución independiente y su propio Dockerfile.
 
