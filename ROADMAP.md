@@ -26,24 +26,24 @@ Last reviewed: 2026-12-21.
 - CI on every pull request: tests, E2E with automated WCAG 2.2 AA checks,
   CodeQL, Trivy, dependency review and SBOMs.
 
-## Next: first public release candidate
+## Next
 
 - [ ] Manual accessibility verification: NVDA, 200 % zoom, keyboard-only use
-      and a real mobile device (`GTM-QA-006`). Automated axe checks already pass.
-- [ ] Release notes and versioning for the first public release of both
-      repositories (`GTM-QA-008`).
+      and a real mobile device (`GTM-QA-006`, gtm-frontend#88). Automated axe checks already pass.
+- [x] Release notes and versioning for the first public release of both
+      repositories (`GTM-QA-008`): gtm-api v2.0.0 and gtm-frontend v1.0.0.
 - [x] Error bodies with `codigo` for rejections raised by the security filter
       chain (missing session, CSRF, role), keeping v1 `WWW-Authenticate`
       behaviour.
 - [x] Remove unused template assets from the frontend `public/` folder.
-- [ ] Announce the API v1 retirement calendar and migration guide.
+- [ ] Announce the API v1 retirement calendar and migration guide (gtm-api#79).
 
 ## Later
 
 - Production deployment reference with HTTPS, secure cookies and real
-  Turnstile keys. The hosting provider is still to be decided.
-- Session lifetime, revocation and data-retention policies documented as ADRs.
-- Contract types for the frontend generated from the reviewed OpenAPI document.
+  Turnstile keys. The hosting provider is still to be decided (gtm-api#80).
+- Session lifetime, revocation and data-retention policies documented as ADRs (gtm-api#81).
+- Contract types for the frontend generated from the reviewed OpenAPI document (gtm-frontend#89).
 
 ## Out of scope for now
 
