@@ -1,6 +1,6 @@
 # Validación de release (`GTM-QA-008`)
 
-- Fecha: 2026-12-18
+- Fecha: 2026-12-21 (cifras medidas sobre `main` tras gtm-api#72 y gtm-frontend#81)
 - Estado: **candidato no aprobado todavía**; quedan verificaciones manuales y
   acciones externas documentadas abajo.
 - Alcance: ambos repositorios (`gtm-api` y `gtm-frontend`) con base MySQL 8.4
@@ -10,10 +10,10 @@
 
 | Área | Comando / prueba | Resultado de referencia |
 |---|---|---|
-| Regresión backend | `.\mvnw.cmd clean verify -P integration-tests` | 378 pruebas unitarias, 28 de integración (incluye Flyway MySQL CI, seguridad, sesión/CSRF, OAuth, recordatorios, concurrencia, contrato OpenAPI), JaCoCo OK; línea Spring Boot 4.2.0 / Jackson 3 / Hibernate 7.4 |
-| Lint/tipos/unitarias frontend | `pnpm lint && pnpm exec tsc --noEmit && pnpm test` | 0 errores ESLint; 20 archivos / 66 pruebas OK |
+| Regresión backend | `.\mvnw.cmd clean verify -P integration-tests` | 388 pruebas unitarias, 29 de integración (incluye Flyway MySQL CI, seguridad, sesión/CSRF, OAuth, recordatorios, concurrencia con `version` explícita, códigos de error estables, contrato OpenAPI), JaCoCo OK; línea Spring Boot 4.2.0 / Jackson 3 / Hibernate 7.4 |
+| Lint/tipos/unitarias frontend | `pnpm lint && pnpm exec tsc --noEmit && pnpm test` | 0 errores y 0 warnings ESLint; 51 archivos / 255 pruebas OK |
 | Build frontend | `pnpm build` | Build Next.js standalone OK |
-| E2E + accesibilidad automatizada | `pnpm test:e2e:stack` (también en CI `E2E`) | 11/11 pruebas OK: auth, tareas/etiquetas/recordatorios/calendario, perfil, seguridad y axe WCAG 2.2 AA |
+| E2E + accesibilidad automatizada | `pnpm test:e2e:stack` (también en CI `E2E`) | 16/16 pruebas OK: auth, tareas/etiquetas/recordatorios/calendario, perfil, seguridad y axe WCAG 2.2 AA |
 | Contrato v2 | `OpenApiContractIntegrationTest` | `/v3/api-docs` expone recursos v2 principales sin hashes/secretos |
 | Backup y restauración | `pwsh -NoProfile -File scripts/verify-backup-restore.ps1` | OK, 13 tablas restauradas y checksums coincidentes |
 | Rendimiento | `pnpm test:perf:stack` desde frontend | Baseline API/SQL/Web Vitals en `docs/testing/performance-baseline.md`; N+1 corregido y SQL acotado |
