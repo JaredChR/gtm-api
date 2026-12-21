@@ -146,7 +146,7 @@ set local values:
 | `UPLOAD_DIR` | Private attachments directory |
 | `SERVER_PORT`, `APP_TIME_ZONE` | API port (2828) and application time zone (`UTC`) |
 | `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `REFRESH_TOKEN_DAYS` | Cookie/session policy |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_WEB_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES` | Password recovery via Mailpit/SMTP |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_WEB_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES` | Password recovery via Mailpit/SMTP. `MAIL_HOST`/`MAIL_PORT` apply when the API runs on the host; under Docker Compose the API uses the `mailpit` service unless `COMPOSE_MAIL_HOST`/`COMPOSE_MAIL_PORT` are set |
 | `RATE_LIMIT_*`, `HTTP_*_TIMEOUT_SECONDS` | Authentication limits and outbound timeouts |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY` | CAPTCHA; locally you can use the official test key |
 | `GOOGLE_*`, `GITHUB_*`, `OAUTH_STATE_EXPIRATION_MINUTES` | Optional OAuth in development |
