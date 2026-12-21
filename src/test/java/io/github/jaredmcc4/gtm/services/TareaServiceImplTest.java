@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -269,7 +270,7 @@ class TareaServiceImplTest {
 
             when(tareaRepository.findByIdAndUsuarioId(1L, 1L))
                     .thenReturn(Optional.of(tareaBase));
-            when(tareaRepository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(tareaRepository.saveAndFlush(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
             Tarea resultado = tareaService.actualizarTarea(1L, solicitud, 1L);
 
@@ -278,11 +279,54 @@ class TareaServiceImplTest {
             assertThat(resultado.getPrioridad()).isEqualTo(Tarea.Prioridad.ALTA);
             assertThat(resultado.getEstado()).isEqualTo(Tarea.EstadoTarea.COMPLETADA);
 
-            verify(tareaRepository).save(argThat(tarea ->
+            verify(tareaRepository).saveAndFlush(argThat(tarea ->
                     tarea.getTitulo().equals("Título actualizado") &&
                             tarea.getPrioridad() == Tarea.Prioridad.ALTA &&
                             tarea.getEstado() == Tarea.EstadoTarea.COMPLETADA
             ));
+        }
+
+        @Test
+        @DisplayName("Debería rechazar una edición basada en una versión desactualizada")
+        void deberiaRechazarVersionDesactualizada() {
+            tareaBase.setVersion(4L);
+            ActualizarTareaRequest solicitud = new ActualizarTareaRequest();
+            solicitud.setTitulo("Edición obsoleta");
+            solicitud.setVersion(3L);
+            when(tareaRepository.findByIdAndUsuarioId(1L, 1L)).thenReturn(Optional.of(tareaBase));
+
+            assertThatThrownBy(() -> tareaService.actualizarTarea(1L, solicitud, 1L))
+                    .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+
+            assertThat(tareaBase.getTitulo()).isEqualTo("Tarea de prueba");
+            verify(tareaRepository, never()).saveAndFlush(any());
+        }
+
+        @Test
+        @DisplayName("Debería aceptar la edición cuando la versión coincide")
+        void deberiaAceptarVersionVigente() {
+            tareaBase.setVersion(4L);
+            ActualizarTareaRequest solicitud = new ActualizarTareaRequest();
+            solicitud.setTitulo("Edición vigente");
+            solicitud.setVersion(4L);
+            when(tareaRepository.findByIdAndUsuarioId(1L, 1L)).thenReturn(Optional.of(tareaBase));
+            when(tareaRepository.saveAndFlush(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            assertThat(tareaService.actualizarTarea(1L, solicitud, 1L).getTitulo())
+                    .isEqualTo("Edición vigente");
+        }
+
+        @Test
+        @DisplayName("Debería conservar la compatibilidad cuando no se envía versión")
+        void deberiaAceptarSinVersion() {
+            tareaBase.setVersion(4L);
+            ActualizarTareaRequest solicitud = new ActualizarTareaRequest();
+            solicitud.setEstado(Tarea.EstadoTarea.COMPLETADA);
+            when(tareaRepository.findByIdAndUsuarioId(1L, 1L)).thenReturn(Optional.of(tareaBase));
+            when(tareaRepository.saveAndFlush(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            assertThat(tareaService.actualizarTarea(1L, solicitud, 1L).getEstado())
+                    .isEqualTo(Tarea.EstadoTarea.COMPLETADA);
         }
     }
 

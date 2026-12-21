@@ -7,6 +7,7 @@ import io.github.jaredmcc4.gtm.domain.Rol;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
 import io.github.jaredmcc4.gtm.dto.auth.OAuthUserInfo;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.exception.DuplicateResourceException;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
@@ -108,17 +109,17 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
             String bindingCookie,
             Long usuarioAutenticadoId) {
         if (!StringUtils.hasText(code) || !StringUtils.hasText(state) || !StringUtils.hasText(bindingCookie)) {
-            throw new UnauthorizedException("Estado OAuth inválido o expirado.");
+            throw new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado.");
         }
         LocalDateTime ahora = TiempoUtc.ahora();
         EstadoOAuth estado = estadoRepository.findByStateHash(sha256Hex(state))
-                .orElseThrow(() -> new UnauthorizedException("Estado OAuth inválido o expirado."));
+                .orElseThrow(() -> new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado."));
 
         if (estado.getUsedAt() != null
                 || !estado.getExpiresAt().isAfter(ahora)
                 || estado.getProvider() != provider
                 || !hashesIguales(estado.getBrowserBindingHash(), sha256Hex(bindingCookie))) {
-            throw new UnauthorizedException("Estado OAuth inválido o expirado.");
+            throw new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado.");
         }
 
         Long linkUsuarioId = estado.getLinkUsuarioId();
@@ -130,7 +131,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
         String codeVerifier = estado.getCodeVerifier();
         String redirectUri = estado.getRedirectUri();
         if (estadoRepository.marcarUsado(estado.getId(), ahora) != 1) {
-            throw new UnauthorizedException("Estado OAuth inválido o expirado.");
+            throw new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado.");
         }
 
         OAuthProviderProperties.Provider cfg = validarConfiguracion(provider);
@@ -156,7 +157,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
 
         String email = info.email().trim().toLowerCase(Locale.ROOT);
         if (usuarioRepository.findByEmail(email).isPresent()) {
-            throw new DuplicateResourceException(
+            throw new DuplicateResourceException(CodigoError.OAUTH_EMAIL_ACCOUNT_EXISTS,
                     "Ya existe una cuenta con ese correo. Inicia sesión con contraseña y vincula el proveedor desde tu perfil.");
         }
         if (email.length() > 190) {
@@ -201,10 +202,10 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
             if (existente.getUsuario() != null && linkUsuarioId.equals(existente.getUsuario().getId())) {
                 return objetivo;
             }
-            throw new DuplicateResourceException("La identidad OAuth ya está vinculada a otra cuenta.");
+            throw new DuplicateResourceException(CodigoError.OAUTH_IDENTITY_CONFLICT, "La identidad OAuth ya está vinculada a otra cuenta.");
         }
         if (identidadRepository.findByUsuarioIdAndProvider(linkUsuarioId, provider).isPresent()) {
-            throw new DuplicateResourceException("La cuenta ya tiene un vínculo con este proveedor OAuth.");
+            throw new DuplicateResourceException(CodigoError.OAUTH_IDENTITY_CONFLICT, "La cuenta ya tiene un vínculo con este proveedor OAuth.");
         }
 
         identidadRepository.save(IdentidadOAuth.builder()

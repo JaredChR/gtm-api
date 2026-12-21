@@ -158,7 +158,7 @@ class TareaServiceImplAdditionalTest {
     @DisplayName("actualizarTarea debe mantener los valores si no hay cambios")
     void deberiaMantenerValoresSiNoHayCambios() {
         when(tareaRepository.findByIdAndUsuarioId(50L, 1L)).thenReturn(Optional.of(tarea));
-        when(tareaRepository.save(any(Tarea.class))).thenReturn(tarea);
+        when(tareaRepository.saveAndFlush(any(Tarea.class))).thenReturn(tarea);
 
         Tarea resultado = tareaService.actualizarTarea(50L, new ActualizarTareaRequest(), 1L);
 
@@ -176,7 +176,7 @@ class TareaServiceImplAdditionalTest {
         actualizacion.setFechaVencimiento(nuevaFecha);
 
         when(tareaRepository.findByIdAndUsuarioId(50L, 1L)).thenReturn(Optional.of(tarea));
-        when(tareaRepository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(tareaRepository.saveAndFlush(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Tarea resultado = tareaService.actualizarTarea(50L, actualizacion, 1L);
 
@@ -195,7 +195,7 @@ class TareaServiceImplAdditionalTest {
         actualizacion.setFechaVencimiento(null);
 
         when(tareaRepository.findByIdAndUsuarioId(50L, 1L)).thenReturn(Optional.of(tarea));
-        when(tareaRepository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(tareaRepository.saveAndFlush(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Tarea resultado = tareaService.actualizarTarea(50L, actualizacion, 1L);
 
@@ -237,7 +237,7 @@ class TareaServiceImplAdditionalTest {
         Etiqueta etiqueta = Etiqueta.builder().id(7L).usuario(usuario).nombre("Estudio").colorHex("#24547A").build();
         tarea.setEtiquetas(Set.of(etiqueta));
         when(tareaRepository.findByIdAndUsuarioId(50L, 1L)).thenReturn(Optional.of(tarea));
-        when(tareaRepository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(tareaRepository.saveAndFlush(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Tarea resultado = tareaService.actualizarTarea(50L, new ActualizarTareaRequest(), 1L);
 
@@ -253,7 +253,7 @@ class TareaServiceImplAdditionalTest {
         ActualizarTareaRequest actualizacion = new ActualizarTareaRequest();
         actualizacion.setEtiquetasIds(Set.of());
         when(tareaRepository.findByIdAndUsuarioId(50L, 1L)).thenReturn(Optional.of(tarea));
-        when(tareaRepository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(tareaRepository.saveAndFlush(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Tarea resultado = tareaService.actualizarTarea(50L, actualizacion, 1L);
 

@@ -25,6 +25,10 @@ public class ApiResponse<T> {
     private T data;
     @Schema(description = "Mensaje informativo o de error.", example = "Operacion realizada con exito")
     private String message;
+    @Schema(description = "Código estable del error cuando success=false (ADR-0009). "
+            + "Es el campo contractual; message es informativo y puede cambiar.",
+            example = "CONCURRENT_MODIFICATION", nullable = true)
+    private String codigo;
     @Schema(description = "Detalles adicionales de error cuando success=false.")
     private Object errors;
 
@@ -45,6 +49,18 @@ public class ApiResponse<T> {
     public static <T> ApiResponse<T> error(String message, Object errors) {
         return ApiResponse.<T>builder()
                 .success(false)
+                .message(message)
+                .errors(errors)
+                .build();
+    }
+
+    /**
+     * Construye una respuesta de error con código estable, mensaje y detalle.
+     */
+    public static <T> ApiResponse<T> error(String codigo, String message, Object errors) {
+        return ApiResponse.<T>builder()
+                .success(false)
+                .codigo(codigo)
                 .message(message)
                 .errors(errors)
                 .build();

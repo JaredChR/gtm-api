@@ -3,6 +3,7 @@ package io.github.jaredmcc4.gtm.services;
 import io.github.jaredmcc4.gtm.domain.Adjunto;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.exception.AlmacenamientoException;
+import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
@@ -146,7 +147,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Adjunto no encontrado."));
 
         if (!adjunto.getTarea().getUsuario().getId().equals(usuarioId)) {
-            throw new UnauthorizedException("No tiene permiso para acceder al recurso.");
+            throw new UnauthorizedException(CodigoError.RESOURCE_ACCESS_DENIED, "No tiene permiso para acceder al recurso.");
         }
 
         return adjunto;

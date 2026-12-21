@@ -38,6 +38,11 @@ public class ActualizarTareaRequest {
     @Schema(description = "IDs de etiquetas asociadas; [] elimina todas")
     private Set<Long> etiquetasIds;
 
+    @Schema(description = "Versión de la tarea leída por el cliente (control optimista, ADR-0005). "
+            + "Si se envía y no coincide con la actual, la API responde 409 CONCURRENT_MODIFICATION. "
+            + "Si se omite, la edición se aplica sobre la versión vigente.", example = "3", nullable = true)
+    private Long version;
+
     @JsonIgnore
     private boolean tituloPresente = false;
     @JsonIgnore
