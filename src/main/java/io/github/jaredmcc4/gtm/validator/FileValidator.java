@@ -30,7 +30,7 @@ public final class FileValidator {
     private static final String WEBP = "image/webp";
     private static final String OFFICE_PREFIX = "application/vnd.";
     private static final int MAX_HEADER_BYTES = 512;
-    private static final long MAX_SIZE = 10L * 1024 * 1024;
+    private static final long MAX_SIZE = 8_000_000L;
 
     private static final Set<String> ALLOWED_MIME_TYPES = Set.of(
             PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, TXT, CSV, JPEG, PNG, WEBP
@@ -59,7 +59,7 @@ public final class FileValidator {
             throw new IllegalArgumentException("El archivo está vacío.");
         }
         if (file.getSize() > MAX_SIZE) {
-            throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido de 10MB.");
+            throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido de 8 MB.");
         }
 
         String mime = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);

@@ -59,7 +59,11 @@ Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 - El procesador de recordatorios se ejecuta periódicamente (`app.reminders.poll-interval-ms`), marca cada aviso una sola vez (`PENDIENTE → NOTIFICADO`) y cancela los de tareas completadas o canceladas. Los avisos son internos; no se envían correos.
 - `/api/v2/etiquetas`, `/api/v2/subtareas`, `/api/v2/adjuntos`, `/api/v2/usuarios`.
 - Las operaciones requieren rol `USER`; los recursos se filtran por propietario en el servicio.
-- Adjuntos: solo tipos académicos permitidos (PDF, ofimática, texto/CSV, JPEG/PNG/WebP), máximo 10 MB, validación de firma binaria y descarga únicamente mediante `/api/v2/adjuntos/{id}/descargar`.
+- Adjuntos: solo tipos académicos permitidos (PDF, ofimática, texto/CSV, JPEG/PNG/WebP), validación de firma binaria y descarga únicamente mediante `/api/v2/adjuntos/{id}/descargar`.
+  Las nuevas cargas admiten hasta 8 MB (8 000 000 bytes) por archivo y 8 MiB
+  (8 388 608 bytes) por solicitud multipart completa. Superar cualquiera de estos
+  límites devuelve HTTP 413. Los clientes que admitían 10 MB deben actualizar
+  su validación antes del cambio de servidor. Las descargas existentes se conservan.
 
 ## Fechas y zonas horarias
 
