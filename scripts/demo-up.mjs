@@ -64,16 +64,22 @@ export function isPortAvailable(port, host = "127.0.0.1") {
 
 export async function findAvailablePort(
   preferredPort = 3000,
-  { maxAttempts = 50, host = "127.0.0.1", isAvailable } = {},
+  { maxAttempts = 50, host = "127.0.0.1", isAvailable, env = {} } = {},
 ) {
   if (!Number.isInteger(preferredPort) || preferredPort < 1 || preferredPort > 65535) {
     throw new Error(`Puerto preferido inválido: ${preferredPort}.`);
   }
+  // Compose publica estos puertos incluso si todavía no hay contenedores.
+  const reserved = new Set([
+    Number(env.APP_PORT?.trim() || 2828),
+    Number(env.MYSQL_PORT?.trim() || 3307),
+    Number(env.MAILPIT_UI_PORT?.trim() || 8025),
+  ]);
   const check =
     isAvailable ?? ((port) => isPortAvailable(port, host));
   const lastPort = Math.min(65535, preferredPort + maxAttempts - 1);
   for (let port = preferredPort; port <= lastPort; port += 1) {
-    if (await check(port)) return port;
+    if (!reserved.has(port) && (await check(port))) return port;
   }
   throw new Error(
     `No se encontró un puerto libre entre ${preferredPort} y ${lastPort}. ` +
@@ -163,6 +169,7 @@ async function main() {
     ? null
     : findOwnedFrontendPort();
   const port = await findAvailablePort(preferredPort, {
+    env: baseEnv,
     isAvailable: async (candidate) =>
       candidate === ownedPort || (await isPortAvailable(candidate)),
   });

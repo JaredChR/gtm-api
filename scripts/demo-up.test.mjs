@@ -50,6 +50,17 @@ test("findAvailablePort usa el siguiente puerto libre", async () => {
   assert.equal(port, 3002);
 });
 
+test("findAvailablePort excluye los puertos reservados aunque la demo esté parada", async () => {
+  const port = await findAvailablePort(3000, {
+    env: { APP_PORT: "3001", MYSQL_PORT: "3002", MAILPIT_UI_PORT: "3003" },
+    isAvailable: async (candidate) => candidate !== 3000,
+  });
+  assert.equal(port, 3004);
+  for (const reserved of [2828, 3307, 8025]) {
+    assert.equal(await findAvailablePort(reserved, { isAvailable: async () => true }), reserved + 1);
+  }
+});
+
 test("findAvailablePort mantiene el puerto preferido si está libre", async () => {
   const port = await findAvailablePort(3000, {
     isAvailable: async () => true,
