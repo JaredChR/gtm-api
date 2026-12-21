@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+- El documento OpenAPI describe el payload real de cada respuesta v2 (antes 26 operaciones exponían un `ApiResponse` sin tipo) y documenta los errores con el sobre `ApiResponse` que emite la API, no con `ErrorResponse`. Los DTO de respuesta declaran sus campos obligatorios y anulables. Se elimina la clase `ErrorResponse`, que no se usaba.
+
 ### Deprecated
 - `/api/v1/**` queda deprecada desde 2026-12-21; retirada prevista el 2027-04-20 (ADR-0010). Sus respuestas incluyen `Deprecation`, `Sunset` y `Link rel="deprecation"`.
 

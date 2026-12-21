@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(requiredProperties = {"id", "tareaId", "programadoPara", "estado", "notificadoEn", "leidoEn", "createdAt"})
 public class RecordatorioDto {
     @Schema(example = "1")
     private Long id;
@@ -25,7 +26,9 @@ public class RecordatorioDto {
     private LocalDateTime programadoPara;
     @Schema(example = "PENDIENTE")
     private Recordatorio.EstadoRecordatorio estado;
+    @Schema(types = {"string", "null"}, format = "date-time")
     private LocalDateTime notificadoEn;
+    @Schema(types = {"string", "null"}, format = "date-time")
     private LocalDateTime leidoEn;
     private LocalDateTime createdAt;
 }

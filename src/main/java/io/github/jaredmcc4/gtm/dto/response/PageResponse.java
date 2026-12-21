@@ -15,7 +15,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Schema(description = "Respuesta paginada estándar.")
+@Schema(description = "Respuesta paginada estándar.",
+        requiredProperties = {"content", "pageNumber", "pageSize", "totalElements", "totalPages", "last"})
 public class PageResponse<T> {
     @Schema(description = "Elementos de la página solicitada.")
     private List<T> content;

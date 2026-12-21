@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(requiredProperties = {"pendientes", "completadas", "canceladas", "total"})
 public class EstadisticasDto {
     @Schema(description = "Cantidad de tareas pendientes", example = "12")
     private long pendientes;

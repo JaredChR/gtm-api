@@ -15,7 +15,8 @@ import java.time.LocalDateTime;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@Schema(description = "Sesión activa del usuario autenticado")
+@Schema(description = "Sesión activa del usuario autenticado",
+        requiredProperties = {"id", "creadaEn", "expiraEn", "actual"})
 public class SesionActivaDto {
     @Schema(description = "Identificador público de la sesión", example = "12")
     private Long id;

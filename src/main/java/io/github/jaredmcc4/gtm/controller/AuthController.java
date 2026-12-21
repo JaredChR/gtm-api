@@ -46,8 +46,7 @@ public class AuthController {
      */
     @Operation(summary = "Registrar nuevo usuario", description = "Crea una cuenta nueva.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Usuario registrado",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Usuario registrado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Email ya existe o datos invalidos",
                     content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
@@ -90,8 +89,7 @@ public class AuthController {
      */
     @Operation(summary = "Iniciar sesion", description = "Autentica al usuario y devuelve JWT + Refresh Token.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Autenticacion exitosa",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Autenticacion exitosa"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Credenciales invalidas o usuario inactivo",
                     content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
@@ -110,8 +108,7 @@ public class AuthController {
      */
     @Operation(summary = "Login con Google, Microsoft o GitHub", description = "Intercambia el authorization code o access token y devuelve JWT + refresh propios.")
     @ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Autenticacion social exitosa",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Autenticacion social exitosa"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos o configuracion faltante",
                     content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
@@ -130,8 +127,7 @@ public class AuthController {
      */
     @Operation(summary = "Refrescar token JWT", description = "Genera un nuevo JWT usando el Refresh Token valido.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Token refrescado",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Token refrescado"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Refresh token invalido, revocado o expirado",
                     content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
@@ -150,8 +146,7 @@ public class AuthController {
      */
     @Operation(summary = "Cerrar sesion", description = "Revoca el refresh token del usuario.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sesion cerrada",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sesion cerrada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Refresh token no encontrado",
                     content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
@@ -170,8 +165,7 @@ public class AuthController {
      */
     @Operation(summary = "Validar token JWT", description = "Verifica si el token JWT proporcionado es valido.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Token valido",
-                    content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Token valido"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Token invalido o expirado",
                     content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })

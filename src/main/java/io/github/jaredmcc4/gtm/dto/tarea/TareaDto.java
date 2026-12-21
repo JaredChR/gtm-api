@@ -18,6 +18,8 @@ import java.util.Set;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(requiredProperties = {"id", "titulo", "descripcion", "prioridad", "estado", "fechaVencimiento",
+        "etiquetas", "version", "createdAt", "updatedAt"})
 public class TareaDto {
     @Schema(example = "1")
     private Long id;
@@ -25,7 +27,7 @@ public class TareaDto {
     @Schema(description = "Titulo de la tarea", example = "Realizar backup semanal")
     private String titulo;
 
-    @Schema(description = "Descripcion detallada", example = "Hacer backup incremental de la base de datos")
+    @Schema(types = {"string", "null"}, description = "Descripcion detallada", example = "Hacer backup incremental de la base de datos")
     private String descripcion;
 
     @Schema(description = "Prioridad de la tarea")
@@ -34,7 +36,7 @@ public class TareaDto {
     @Schema(description = "Estado actual de la tarea")
     private Tarea.EstadoTarea estado;
 
-    @Schema(description = "Fecha de vencimiento en formato ISO", example = "2025-12-31T23:59:59")
+    @Schema(types = {"string", "null"}, description = "Fecha de vencimiento en formato ISO", example = "2025-12-31T23:59:59")
     private String fechaVencimiento;
 
     @Schema(description = "Etiquetas asociadas")

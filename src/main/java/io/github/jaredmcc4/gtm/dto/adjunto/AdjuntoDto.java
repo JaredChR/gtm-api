@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(requiredProperties = {"id", "nombre", "mimeType", "sizeBytes", "updatedAt"})
 public class AdjuntoDto {
     @Schema(example = "1")
     private Long id;
