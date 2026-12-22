@@ -87,7 +87,7 @@ public class AuthV2Controller {
             @Valid @RequestBody LoginRequest request,
             HttpServletResponse response) {
         SesionTokens tokens = sesionService.iniciarSesion(request);
-        cookieService.escribirCookies(response, tokens.accessToken(), tokens.refreshToken());
+        cookieService.escribirCookies(response, tokens);
         return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(tokens.usuario())));
     }
 
@@ -139,7 +139,7 @@ public class AuthV2Controller {
             var usuario = oauthAuthorizationService.completar(
                     providerEnum, request.getCode(), request.getState(), bindingCookie, usuarioAutenticadoId);
             SesionTokens tokens = sesionService.iniciarSesionParaUsuario(usuario);
-            cookieService.escribirCookies(response, tokens.accessToken(), tokens.refreshToken());
+            cookieService.escribirCookies(response, tokens);
             return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(usuario)));
         } finally {
             cookieService.limpiarCookieOAuth(response);
@@ -160,7 +160,7 @@ public class AuthV2Controller {
             @CookieValue(name = SesionCookieService.REFRESH_COOKIE, required = false) String refreshToken,
             HttpServletResponse response) {
         SesionTokens tokens = sesionService.renovarSesion(refreshToken);
-        cookieService.escribirCookies(response, tokens.accessToken(), tokens.refreshToken());
+        cookieService.escribirCookies(response, tokens);
         return ResponseEntity.ok(ApiResponse.success("Sesión renovada", usuarioMapper.toDto(tokens.usuario())));
     }
 

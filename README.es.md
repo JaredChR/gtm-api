@@ -91,7 +91,7 @@ src/main/java/io/github/jaredmcc4/gtm/
 └── util/, validator/
 src/main/resources/
 ├── application.properties
-└── db/migration/ # V1..V10 (no editar migraciones aplicadas)
+└── db/migration/ # V1..V11 (no editar migraciones aplicadas)
 docs/
 ├── api/          # Contrato v2 y guía de migración desde v1
 ├── adr/          # Decisiones de arquitectura
@@ -246,7 +246,7 @@ logs, verificación y rollback. El despliegue real corresponde a
   integración (sesión v2, OAuth, recuperación/eliminación, sesiones,
   recordatorios, concurrencia, códigos de error estables, contrato OpenAPI,
   salud admin, rate limiting).
-- `FlywayMigrationTest` valida V1-V10 contra MySQL real cuando se define
+- `FlywayMigrationTest` valida V1-V11 contra MySQL real cuando se define
   `TEST_DB_URL` con motor MySQL y credenciales de prueba; el CI provisiona MySQL
   8.4.
 - `ListQueriesIntegrationTest` verifica que el listado paginado con etiquetas
@@ -298,6 +298,7 @@ Documentación operativa:
 - `V8__oauth_state_hash_varchar.sql`: alinea hashes OAuth con el mapeo JPA.
 - `V9__password_reset_token_hash_varchar.sql`: alinea `token_hash` de recuperación con el mapeo JPA.
 - `V10__temporal_policy_utc.sql`: documenta en el esquema la política temporal UTC global (ADR-0007).
+- `V11__session_lifetime.sql`: conserva el inicio de sesión al renovar. Acceso de hasta 15 minutos, 14 días de inactividad, 30 días en total y diez sesiones web por cuenta ([ADR-0011](docs/adr/0011-sesiones-web.md)).
 
 No se editan migraciones aplicadas; cualquier cambio de esquema se añade como
 migración incremental y se prueba sobre base vacía y actualizada.

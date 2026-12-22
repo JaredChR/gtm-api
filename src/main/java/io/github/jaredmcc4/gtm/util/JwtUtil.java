@@ -54,8 +54,11 @@ public class JwtUtil {
      * @return token firmado HS256 con expiracion configurada
      */
     public String generarToken(String email, Long usuarioId, List<String> roles) {
+        return generarToken(email, usuarioId, roles, new Date(System.currentTimeMillis() + expiration));
+    }
+
+    public String generarToken(String email, Long usuarioId, List<String> roles, Date expirationDate) {
         Date issuedAt = new Date();
-        Date expirationDate = new Date(issuedAt.getTime() + expiration);
 
         return Jwts.builder()
                 .setSubject(email)

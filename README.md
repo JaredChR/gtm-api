@@ -90,7 +90,7 @@ src/main/java/io/github/jaredmcc4/gtm/
 └── util/, validator/
 src/main/resources/
 ├── application.properties
-└── db/migration/ # V1..V10 (never edit applied migrations)
+└── db/migration/ # V1..V11 (never edit applied migrations)
 docs/
 ├── api/          # v2 contract and v1 migration guide
 ├── adr/          # Architecture decision records
@@ -244,7 +244,7 @@ backups, logs, verification and rollback. The actual deployment belongs to
 - Covers unit, controller, repository, security and integration tests (v2
   session, OAuth, recovery/deletion, sessions, reminders, concurrency, stable
   error codes, OpenAPI contract, admin health, rate limiting).
-- `FlywayMigrationTest` validates V1-V10 against a real MySQL instance when
+- `FlywayMigrationTest` validates V1-V11 against a real MySQL instance when
   `TEST_DB_URL` points to a MySQL engine with test credentials; CI provisions
   MySQL 8.4.
 - `ListQueriesIntegrationTest` checks that the paginated listing with labels
@@ -299,6 +299,7 @@ Most documents under `docs/` are written in Spanish.
 - `V8__oauth_state_hash_varchar.sql`: aligns OAuth hashes with the JPA mapping.
 - `V9__password_reset_token_hash_varchar.sql`: aligns the recovery `token_hash` with the JPA mapping.
 - `V10__temporal_policy_utc.sql`: documents the global UTC time policy in the schema (ADR-0007).
+- `V11__session_lifetime.sql`: tracks web session start across refreshes. Access lasts up to 15 minutes, with 14 idle days, 30 days overall and ten web sessions per account ([ADR-0011](docs/adr/0011-sesiones-web.md)).
 
 Applied migrations are never edited; any schema change is added as an
 incremental migration and tested against both an empty and an upgraded

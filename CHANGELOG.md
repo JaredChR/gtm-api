@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+- Sesiones web: acceso de hasta 15 minutos, 14 días sin renovación, máximo 30 días y diez sesiones por cuenta. V11 conserva el inicio al rotar y se serializan las renovaciones concurrentes (ADR-0011).
+
 ### Fixed
 - El documento OpenAPI describe el payload real de cada respuesta v2 (antes 26 operaciones exponían un `ApiResponse` sin tipo) y documenta los errores con el sobre `ApiResponse` que emite la API, no con `ErrorResponse`. Los DTO de respuesta declaran sus campos obligatorios y anulables. Se elimina la clase `ErrorResponse`, que no se usaba.
 

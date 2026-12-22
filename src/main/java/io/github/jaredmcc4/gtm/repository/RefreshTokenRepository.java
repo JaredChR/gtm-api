@@ -15,6 +15,20 @@ import java.util.Optional;
  */
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
+    @Query("select t.usuario.id from RefreshToken t where t.token = :hash")
+    Optional<Long> propietario(String hash);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<RefreshToken> findForUpdateByToken(String token);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select t from RefreshToken t where t.usuario.id = :id and t.revoked = false
+            and t.sessionStartedAt is not null and t.expiresAt > :ahora
+            order by t.sessionStartedAt desc, t.id desc
+            """)
+    List<RefreshToken> bloquearSesionesWeb(Long id, LocalDateTime ahora);
+
     /**
      * Busca un token especifico por su valor (puede estar revocado).
      *

@@ -25,6 +25,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.time.Duration;
+import java.util.Date;
 import java.util.Base64;
 import java.util.List;
 
@@ -47,6 +49,9 @@ public class SesionServiceImpl implements SesionService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
 
+    private static final long ACCESO_MS = Duration.ofMinutes(15).toMillis();
+    private static final int MAX_SESIONES = 10;
+
     @Value("${jwt.expiration}")
     private long jwtExpiration;
 
@@ -63,25 +68,48 @@ public class SesionServiceImpl implements SesionService {
             throw new BadCredentialsException("Credenciales inválidas.");
         }
 
-        return emitirSesion(usuario);
+        return nuevaSesion(usuario);
     }
 
     @Override
     @Transactional
     public SesionTokens iniciarSesionParaUsuario(Usuario usuario) {
-        return emitirSesion(usuario);
+        return nuevaSesion(usuario);
+    }
+
+    private SesionTokens nuevaSesion(Usuario usuario) {
+        Usuario titular = bloquearUsuario(usuario.getId());
+        LocalDateTime ahora = TiempoUtc.ahora();
+        refreshTokenRepository.bloquearSesionesWeb(titular.getId(), ahora).stream()
+                .skip(MAX_SESIONES - 1L).forEach(t -> t.setRevoked(true));
+        return emitirSesion(titular, ahora, ahora);
+    }
+
+    private Usuario bloquearUsuario(Long id) {
+        return usuarioRepository.bloquearParaSesion(id).filter(Usuario::isActivo)
+                .orElseThrow(SesionServiceImpl::sesionInvalida);
+    }
+
+    private static UnauthorizedException sesionInvalida() {
+        return new UnauthorizedException("Sesión no válida o expirada.");
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public SesionTokens renovarSesion(String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new UnauthorizedException("Sesión no válida o expirada.");
         }
 
         String hash = hashToken(refreshToken);
-        RefreshToken token = refreshTokenRepository.findByToken(hash)
-                .orElseThrow(() -> new UnauthorizedException("Sesión no válida o expirada."));
+        Long id = refreshTokenRepository.propietario(hash).orElseThrow(SesionServiceImpl::sesionInvalida);
+        Usuario usuario = bloquearUsuario(id);
+        RefreshToken token = refreshTokenRepository.findForUpdateByToken(hash)
+                .orElseThrow(SesionServiceImpl::sesionInvalida);
+        LocalDateTime ahora = TiempoUtc.ahora();
+        if (!token.getExpiresAt().isAfter(ahora)) {
+            throw sesionInvalida();
+        }
 
         if (Boolean.TRUE.equals(token.getRevoked())) {
             // Posible robo/reutilización: se invalidan todas las sesiones del usuario.
@@ -89,18 +117,8 @@ public class SesionServiceImpl implements SesionService {
             throw new UnauthorizedException("Sesión no válida o expirada.");
         }
 
-        if (!token.getExpiresAt().isAfter(TiempoUtc.ahora()) || !token.getUsuario().isActivo()) {
-            token.setRevoked(true);
-            refreshTokenRepository.save(token);
-            throw new UnauthorizedException("Sesión no válida o expirada.");
-        }
-
-        Usuario usuario = usuarioRepository.findByEmailWithRoles(token.getUsuario().getEmail())
-                .orElseThrow(() -> new UnauthorizedException("Sesión no válida o expirada."));
-
         token.setRevoked(true);
-        refreshTokenRepository.save(token);
-        return emitirSesion(usuario);
+        return emitirSesion(usuario, inicio(token), ahora);
     }
 
     @Override
@@ -134,7 +152,7 @@ public class SesionServiceImpl implements SesionService {
                 .stream()
                 .map(token -> SesionActivaDto.builder()
                         .id(token.getId())
-                        .creadaEn(token.getCreatedAt())
+                        .creadaEn(inicio(token))
                         .expiraEn(token.getExpiresAt())
                         .actual(hashActual != null && hashActual.equals(token.getToken()))
                         .build())
@@ -151,18 +169,32 @@ public class SesionServiceImpl implements SesionService {
         refreshTokenRepository.save(token);
     }
 
-    private SesionTokens emitirSesion(Usuario usuario) {
+    private static LocalDateTime inicio(RefreshToken token) {
+        return token.getSessionStartedAt() == null ? token.getCreatedAt() : token.getSessionStartedAt();
+    }
+
+    private SesionTokens emitirSesion(Usuario usuario, LocalDateTime inicio, LocalDateTime ahora) {
+        LocalDateTime limite = inicio.plusDays(Math.min(30, refreshExpirationDays));
+        LocalDateTime inactividad = ahora.plusDays(14);
+        LocalDateTime vence = limite.isBefore(inactividad) ? limite : inactividad;
+        Duration ttl = Duration.between(ahora, vence);
+        if (ttl.toSeconds() < 1) {
+            throw sesionInvalida();
+        }
+        long acceso = Math.min(jwtExpiration, Math.min(ACCESO_MS, ttl.toMillis()));
         List<String> roles = usuario.getRoles().stream().map(Rol::getNombreRol).toList();
-        String accessToken = jwtUtil.generarToken(usuario.getEmail(), usuario.getId(), roles);
+        String accessToken = jwtUtil.generarToken(usuario.getEmail(), usuario.getId(), roles,
+                Date.from(TiempoUtc.aInstant(ahora).plusMillis(acceso)));
         String refreshToken = generarRefreshToken();
         RefreshToken entidad = RefreshToken.builder()
                 .usuario(usuario)
                 .token(hashToken(refreshToken))
-                .expiresAt(TiempoUtc.ahora().plusDays(refreshExpirationDays))
+                .sessionStartedAt(inicio)
+                .expiresAt(vence)
                 .revoked(false)
                 .build();
         refreshTokenRepository.save(entidad);
-        return new SesionTokens(accessToken, refreshToken, jwtExpiration, usuario);
+        return new SesionTokens(accessToken, refreshToken, acceso, ttl, usuario);
     }
 
     private static String generarRefreshToken() {

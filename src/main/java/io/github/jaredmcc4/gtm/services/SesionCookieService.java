@@ -1,6 +1,7 @@
 package io.github.jaredmcc4.gtm.services;
 
 import jakarta.servlet.http.HttpServletResponse;
+import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -27,15 +28,9 @@ public class SesionCookieService {
     @Value("${app.cookies.same-site:Lax}")
     private String sameSite;
 
-    @Value("${jwt.expiration}")
-    private long jwtExpiration;
-
-    @Value("${app.session.refresh-expiration-days:30}")
-    private long refreshExpirationDays;
-
-    public void escribirCookies(HttpServletResponse response, String accessToken, String refreshToken) {
-        response.addHeader(HttpHeaders.SET_COOKIE, accessCookie(accessToken).toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie(refreshToken).toString());
+    public void escribirCookies(HttpServletResponse response, SesionTokens tokens) {
+        response.addHeader(HttpHeaders.SET_COOKIE, accessCookie(tokens.accessToken(), tokens.expiresIn()).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie(tokens.refreshToken(), tokens.refreshTtl()).toString());
     }
 
     public void limpiarCookies(HttpServletResponse response) {
@@ -67,7 +62,7 @@ public class SesionCookieService {
                 .toString());
     }
 
-    private ResponseCookie accessCookie(String token) {
+    private ResponseCookie accessCookie(String token, long jwtExpiration) {
         return ResponseCookie.from(ACCESS_COOKIE, token)
                 .httpOnly(true)
                 .secure(secure)
@@ -77,13 +72,13 @@ public class SesionCookieService {
                 .build();
     }
 
-    private ResponseCookie refreshCookie(String token) {
+    private ResponseCookie refreshCookie(String token, Duration ttl) {
         return ResponseCookie.from(REFRESH_COOKIE, token)
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite(sameSite)
                 .path(REFRESH_COOKIE_PATH)
-                .maxAge(Duration.ofDays(refreshExpirationDays))
+                .maxAge(ttl)
                 .build();
     }
 }
