@@ -84,3 +84,11 @@ jobs:
 
       - name: Build container image
         run: docker build --pull --no-cache -t gtm-api:ci .
+
+      - name: Verify production profile in container image
+        run: |
+          container="$(docker create gtm-api:ci)"
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          docker cp "$container:/app/app.jar" "$RUNNER_TEMP/gtm-image.jar"
+          python3 -B scripts/check_production_profile.py "$RUNNER_TEMP/gtm-image.jar"
+          python3 -B scripts/check_jar_secrets.py "$RUNNER_TEMP/gtm-image.jar"
