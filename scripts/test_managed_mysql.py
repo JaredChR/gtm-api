@@ -43,7 +43,7 @@ class ManagedMysqlTest(unittest.TestCase):
         self.assertEqual(env["COOKIE_SECURE"], "true")
         self.assertEqual(env["TURNSTILE_ENABLED"], "true")
         self.assertNotIn("DB_ROOT_PASSWORD", env)
-        for name, mib in [("api", 512), ("frontend", 160)]:
+        for name, mib in [("api", 512), ("frontend", 192)]:
             service = services[name]
             self.assertEqual(service["ports"][0]["host_ip"], "127.0.0.1")
             self.assertEqual(int(service["deploy"]["resources"]["limits"]["memory"]), mib * 1024**2)
