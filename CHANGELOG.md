@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+- Limpieza diaria de refresh, enlaces de recuperación y estados OAuth a las 03:30 UTC. Política de retención y plan de activación en ADR-0012.
+
 ### Changed
 - Sesiones web: acceso de hasta 15 minutos, 14 días sin renovación, máximo 30 días y diez sesiones por cuenta. V11 conserva el inicio al rotar y se serializan las renovaciones concurrentes (ADR-0011).
 

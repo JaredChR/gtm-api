@@ -53,9 +53,13 @@ docker run --rm -v <proyecto>_uploads:/data:ro -v ${PWD}:/backup alpine tar czf 
 Get-FileHash -Algorithm SHA256 gtm-db-backup.sql, gtm-uploads.tgz
 ```
 
-Guardar los artefactos fuera del repositorio con control de acceso y política
-de retención aprobada. La política global de retención sigue pendiente de
-definición del propietario (`GTM-DB-004`/`SEC-011`).
+Guardar los artefactos cifrados fuera del repositorio con acceso restringido.
+El operador debe configurar una caducidad máxima de **30 días** desde la
+creación para cada copia de MySQL y adjuntos, incluidas réplicas y versiones,
+y verificar que no queden copias vencidas. La aplicación carece de acceso a
+estos respaldos. Antes de reabrir una restauración, reaplicar las bajas y
+borrados posteriores al respaldo e invalidar las credenciales restauradas.
+Ver [ADR-0012](../adr/0012-retencion.md) para la limpieza de MySQL.
 
 ## Restauración aislada y verificación
 

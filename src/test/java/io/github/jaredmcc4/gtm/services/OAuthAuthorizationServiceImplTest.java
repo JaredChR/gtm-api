@@ -102,7 +102,6 @@ class OAuthAuthorizationServiceImplTest {
     @Test
     @DisplayName("inicia guardando hashes de state/binding y URL con PKCE S256")
     void deberiaIniciarConPkceYStateHasheado() throws Exception {
-        when(estadoRepository.deleteExpiredBefore(any())).thenReturn(0);
         when(estadoRepository.save(any(EstadoOAuth.class))).thenAnswer(inv -> inv.getArgument(0));
 
         OAuthStartResult result = service.iniciar(OAuthProvider.GOOGLE, null);
