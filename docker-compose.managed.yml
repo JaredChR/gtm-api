@@ -1,0 +1,35 @@
+# Variante independiente de producción con MySQL externo (GTM-INFRA-009).
+# No combinar con -f docker-compose.prod.yml: extends importa solo los servicios web.
+services:
+  api:
+    extends:
+      file: compose.web-base.yml
+      service: api
+    environment:
+      DB_URL: jdbc:mysql://${GTM_MYSQL_HOST:?GTM_MYSQL_HOST must be set}:3306/${DB_NAME:?DB_NAME must be set}?sslMode=VERIFY_IDENTITY&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_POOL_MAX_SIZE: "4"
+      DB_POOL_MIN_IDLE: "1"
+      SERVER_TOMCAT_THREADS_MAX: "20"
+      SERVER_TOMCAT_THREADS_MIN_SPARE: "2"
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:ActiveProcessorCount=1 -XX:TieredStopAtLevel=1 -Xss512k"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+  frontend:
+    extends:
+      file: compose.web-base.yml
+      service: frontend
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=96"
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+
+volumes:
+  uploads:
+
+networks:
+  gtm:
+    driver: bridge
