@@ -34,8 +34,9 @@ Cookies:
 
 Reglas de sesión:
 
+- [ADR-0011](../adr/0011-sesiones-web.md): acceso de hasta 15 minutos; renovación hasta 14 días desde la última emisión, con límite absoluto de 30 días desde el login. Al abrir la undécima sesión web se revoca la más antigua. `creadaEn` conserva el inicio y `expiraEn` indica el vencimiento efectivo.
 - El refresh se persiste solo como hash SHA-256; cada uso rota el token y revoca el anterior.
-- Reutilizar un refresh revocado invalida todas las sesiones activas del usuario.
+- Reutilizar un refresh revocado aún no caducado invalida todos los refresh del usuario. Un JWT ya emitido puede seguir siendo válido hasta su vencimiento.
 - Los tokens de recuperación son aleatorios, se guardan como hash SHA-256, caducan a los 30 minutos por defecto y son de un solo uso; nunca se registran en logs.
 - El frontend usa `credentials: "include"` y reintenta una sola vez tras 401 mediante `/auth/refresh`.
 - El acceso v1 continúa usando `Authorization: Bearer`.

@@ -50,4 +50,7 @@ public class RefreshToken implements FechasUtcCreacion {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "session_started_at", updatable = false)
+    private LocalDateTime sessionStartedAt;
 }

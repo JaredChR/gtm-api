@@ -7,6 +7,9 @@ import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
+import io.github.jaredmcc4.gtm.services.SesionService;
+import io.github.jaredmcc4.gtm.util.TiempoUtc;
+import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +48,34 @@ class AuthV2SessionIntegrationTest {
     @Autowired private RolRepository rolRepository;
     @Autowired private RefreshTokenRepository refreshTokenRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private SesionService sesiones;
+    @Autowired private EntityManager em;
+
+    @Test
+    void limitaDiezSesionesYRetiraLaMasAntigua() {
+        Usuario usuario = usuarioRepository.findByEmailWithRoles(EMAIL).orElseThrow();
+        var primera = sesiones.iniciarSesionParaUsuario(usuario);
+        for (int i = 0; i < 10; i++) {
+            sesiones.iniciarSesionParaUsuario(usuario);
+        }
+        assertThat(sesiones.listarSesionesActivas(usuario.getId(), primera.refreshToken()))
+                .hasSize(10).noneMatch(s -> s.isActual());
+    }
+
+    @Test
+    void rotarConservaElLimiteAbsoluto() {
+        Usuario usuario = usuarioRepository.findByEmailWithRoles(EMAIL).orElseThrow();
+        var primera = sesiones.iniciarSesionParaUsuario(usuario);
+        var ahora = TiempoUtc.ahora();
+        em.createNativeQuery("UPDATE refresh_tokens SET session_started_at = ?1 WHERE usuario_id = ?2")
+                .setParameter(1, ahora.minusDays(30).plusMinutes(5)).setParameter(2, usuario.getId())
+                .executeUpdate();
+        em.clear();
+        var nueva = sesiones.renovarSesion(primera.refreshToken());
+        assertThat(nueva.expiresIn()).isBetween(1L, 300000L);
+        assertThat(sesiones.listarSesionesActivas(usuario.getId(), nueva.refreshToken()))
+                .singleElement().satisfies(s -> assertThat(s.getExpiraEn()).isBefore(ahora.plusMinutes(6)));
+    }
 
     @BeforeEach
     void setUp() {
@@ -94,6 +125,8 @@ class AuthV2SessionIntegrationTest {
         Cookie refresh = login.getResponse().getCookie("gtm_refresh");
         assertThat(access).isNotNull();
         assertThat(refresh).isNotNull();
+        assertThat(access.getMaxAge()).isEqualTo(900);
+        assertThat(refresh.getMaxAge()).isEqualTo(14 * 86400);
         assertThat(refresh.getPath()).isEqualTo("/api/v2/auth");
         List<String> headers = login.getResponse().getHeaders("Set-Cookie");
         assertThat(headers)

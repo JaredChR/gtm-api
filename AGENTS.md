@@ -26,7 +26,7 @@ src/main/java/io/github/jaredmcc4/gtm/
 ├── repository/   # Repositorios JPA y consultas Criteria
 ├── services/     # Reglas de negocio y sesiones
 └── util/, validator/
-src/main/resources/db/migration/ # V1..V10; no editar migraciones aplicadas
+src/main/resources/db/migration/ # V1..V11; no editar migraciones aplicadas
 docs/                            # ADR, API v2, operaciones y seguridad
 ```
 
@@ -85,7 +85,7 @@ mayores o despliegues también requieren aprobación.
 
 JUnit Jupiter, Mockito, Spring Boot Test, Spring Security Test, AssertJ y
 JaCoCo. La integración real con MySQL se activa con `TEST_DB_URL` y
-credenciales de prueba; `FlywayMigrationTest` valida V1..V10 y
+credenciales de prueba; `FlywayMigrationTest` valida V1..V11 y
 `ListQueriesIntegrationTest` vigila consultas N+1. Umbrales JaCoCo: 70 % de
 líneas y 60 % de ramas.
 
