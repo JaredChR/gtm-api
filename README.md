@@ -147,6 +147,7 @@ set local values:
 | `UPLOAD_DIR` | Private attachments directory |
 | `SERVER_PORT`, `APP_TIME_ZONE` | API port (2828) and application time zone (`UTC`) |
 | `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `REFRESH_TOKEN_DAYS` | Cookie/session policy |
+| `APP_RETENTION_CRON` | Credential cleanup at 03:30 UTC daily; `-` disables it. Review [ADR-0012](docs/adr/0012-retencion.md) before upgrading. Operators must expire backups within 30 days. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_WEB_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES` | Password recovery via Mailpit/SMTP. `MAIL_HOST`/`MAIL_PORT` apply when the API runs on the host; under Docker Compose the API uses the `mailpit` service unless `COMPOSE_MAIL_HOST`/`COMPOSE_MAIL_PORT` are set |
 | `RATE_LIMIT_*`, `HTTP_*_TIMEOUT_SECONDS` | Authentication limits and outbound timeouts |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY` | CAPTCHA; locally you can use the official test key |

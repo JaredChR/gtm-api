@@ -18,7 +18,7 @@ public interface TokenRecuperacionRepository extends JpaRepository<TokenRecupera
     int invalidateActiveByUsuarioId(@Param("usuarioId") Long usuarioId, @Param("now") LocalDateTime now);
 
     @Modifying
-    @Query("DELETE FROM TokenRecuperacion t WHERE t.expiresAt < :limit")
+    @Query("DELETE FROM TokenRecuperacion t WHERE t.expiresAt < :limit OR t.usedAt < :limit")
     int deleteExpiredBefore(@Param("limit") LocalDateTime limit);
 
     void deleteByUsuarioId(Long usuarioId);

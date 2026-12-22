@@ -76,7 +76,6 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
         }
 
         LocalDateTime ahora = TiempoUtc.ahora();
-        estadoRepository.deleteExpiredBefore(ahora.minusDays(1));
 
         String state = aleatorioBase64Url(STATE_BYTES);
         String binding = aleatorioBase64Url(BINDING_BYTES);
