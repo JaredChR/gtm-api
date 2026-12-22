@@ -14,6 +14,8 @@
 |---|---|
 | `src/main/resources/application-prod.properties` | Perfil `prod` sin secretos: cookies `Secure`, perfil Flyway seguro, encabezados de proxy, SMTP con STARTTLS obligatorio y salud sin detalles |
 | `docker-compose.prod.yml` | Compose de referencia con imágenes por digest, red interna, límites de CPU/memoria y rotación de logs |
+| `compose.web-base.yml` | Base común de API y frontend. Distribuir junto al archivo Compose elegido. |
+| `docker-compose.managed.yml` | [Variante con MySQL externo](managed-mysql.md), con verificación TLS de identidad y límites para una VM pequeña |
 | `docs/operations/production.env.example` | Plantilla sanitizada de variables; copiar fuera de Git |
 | `docs/operations/backup-restore.md` | Procedimiento y prueba aislada de respaldo/restauración |
 | `docs/operations/production-deployment.md` (en `gtm-frontend`) | Build inmutable del frontend, proxy de mismo origen y rollback del cliente |
