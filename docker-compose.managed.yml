@@ -25,7 +25,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 160M
+          memory: 192M
 
 volumes:
   uploads:
