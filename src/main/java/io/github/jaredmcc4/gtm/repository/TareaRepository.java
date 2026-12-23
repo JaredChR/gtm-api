@@ -151,6 +151,9 @@ public interface TareaRepository extends JpaRepository<Tarea, Long>, TareaReposi
      */
     public long countByUsuarioId(Long usuarioId);
 
+    /** Tareas creadas por el usuario desde un instante UTC (tope diario). */
+    long countByUsuarioIdAndCreatedAtGreaterThanEqual(Long usuarioId, LocalDateTime desde);
+
     /**
      * Lista tareas con vencimiento dentro de un rango, excluyendo las canceladas y ordenando por fecha.
      */

@@ -30,6 +30,9 @@ class EtiquetaServiceImplTest {
     @Mock
     private EtiquetaRepository etiquetaRepository;
 
+    @Mock
+    private LimitesUsoService limitesUsoService;
+
     @InjectMocks
     private EtiquetaServiceImpl etiquetaService;
 

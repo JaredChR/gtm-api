@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -19,7 +22,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
- * Aplica límites de abuso por IP remota y endpoint de autenticación sensible.
+ * Aplica límites de abuso por IP remota y endpoint de autenticación sensible, y
+ * por cuenta en las escrituras autenticadas (varias personas pueden compartir IP).
+ * Se ejecuta dentro de la cadena de Spring Security, con la identidad ya resuelta.
  * No confía en cabeceras reenviadas para evitar evadir el límite falsificándolas.
  */
 @RequiredArgsConstructor
@@ -43,18 +48,39 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v2/auth/oauth/github/link/start"
     );
 
+    private static final Set<String> METODOS_ESCRITURA = Set.of("POST", "PUT", "PATCH", "DELETE");
+
     private final RateLimiterService rateLimiterService;
     private final ObjectMapper objectMapper;
 
     @Value("${app.rate-limit.enabled:true}")
     private boolean enabled;
 
+    @Value("${app.rate-limit.write-requests:120}")
+    private int maxEscrituras;
+
     @Value("${app.rate-limit.auth-window-seconds:60}")
     private long ventanaSegundos;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !enabled || !RUTAS_LIMITADAS.contains(ruta(request));
+        return !enabled || !(RUTAS_LIMITADAS.contains(ruta(request)) || esEscritura(request));
+    }
+
+    private boolean esEscritura(HttpServletRequest request) {
+        return METODOS_ESCRITURA.contains(request.getMethod()) && ruta(request).startsWith("/api/");
+    }
+
+    private boolean permitida(HttpServletRequest request) {
+        String ruta = ruta(request);
+        if (RUTAS_LIMITADAS.contains(ruta)) {
+            return rateLimiterService.permitir(request.getRemoteAddr() + "|" + ruta);
+        }
+        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
+        if (autenticacion == null || autenticacion instanceof AnonymousAuthenticationToken) {
+            return true;
+        }
+        return rateLimiterService.permitir("escritura|" + autenticacion.getName(), maxEscrituras);
     }
 
     private String ruta(HttpServletRequest request) {
@@ -68,8 +94,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        String clave = request.getRemoteAddr() + "|" + ruta(request);
-        if (!rateLimiterService.permitir(clave)) {
+        if (!permitida(request)) {
             response.setStatus(429);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());

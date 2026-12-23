@@ -28,6 +28,7 @@ class ObjectAuthorizationRegressionTest {
     @Mock private EtiquetaRepository etiquetaRepository;
     @Mock private SubtareaRepository subtareaRepository;
     @Mock private TareaRepository tareaRepository;
+    @Mock private LimitesUsoService limitesUsoService;
 
     @Test
     @DisplayName("crearEtiqueta no permite reutilizar el ID de una etiqueta ajena")
@@ -41,7 +42,7 @@ class ObjectAuthorizationRegressionTest {
         when(etiquetaRepository.existsByUsuarioIdAndNombre(1L, "Estudio")).thenReturn(false);
         when(etiquetaRepository.save(any(Etiqueta.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Etiqueta creada = new EtiquetaServiceImpl(etiquetaRepository).crearEtiqueta(conIdAjeno, usuario);
+        Etiqueta creada = new EtiquetaServiceImpl(etiquetaRepository, limitesUsoService).crearEtiqueta(conIdAjeno, usuario);
 
         assertThat(creada.getId()).isNull();
         assertThat(creada.getUsuario()).isSameAs(usuario);

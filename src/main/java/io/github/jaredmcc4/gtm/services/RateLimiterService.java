@@ -26,6 +26,11 @@ public class RateLimiterService {
     private long ventanaSegundos;
 
     public boolean permitir(String clave) {
+        return permitir(clave, maxPeticiones);
+    }
+
+    /** Igual que {@link #permitir(String)} con un máximo propio para la clave. */
+    public boolean permitir(String clave, int maximo) {
         long ahora = System.currentTimeMillis();
         long inicioVentana = ahora - ventanaSegundos * 1000L;
         if (ventanas.size() >= MAX_CLAVES && !ventanas.containsKey(clave)) {
@@ -36,7 +41,7 @@ public class RateLimiterService {
             while (!marcas.isEmpty() && marcas.peekFirst() <= inicioVentana) {
                 marcas.pollFirst();
             }
-            if (marcas.size() >= maxPeticiones) {
+            if (marcas.size() >= maximo) {
                 return false;
             }
             marcas.addLast(ahora);

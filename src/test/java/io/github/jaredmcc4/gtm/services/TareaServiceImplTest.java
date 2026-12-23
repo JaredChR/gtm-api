@@ -44,6 +44,9 @@ class TareaServiceImplTest {
     @Mock
     private RecordatorioRepository recordatorioRepository;
 
+    @Mock
+    private LimitesUsoService limitesUsoService;
+
     @InjectMocks
     private TareaServiceImpl tareaService;
 

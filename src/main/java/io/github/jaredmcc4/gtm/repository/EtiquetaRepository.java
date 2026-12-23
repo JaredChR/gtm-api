@@ -19,6 +19,8 @@ public interface EtiquetaRepository extends JpaRepository<Etiqueta, Long> {
      */
     public List<Etiqueta> findByUsuarioId(Long usuarioId);
 
+    long countByUsuarioId(Long usuarioId);
+
     /**
      * Busca una etiqueta concreta por nombre y usuario.
      *

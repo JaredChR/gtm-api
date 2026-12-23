@@ -31,6 +31,10 @@ public final class CodigoError {
 
     public static final String LABEL_DUPLICATE = "LABEL_DUPLICATE";
 
+    public static final String TASK_DAILY_LIMIT_REACHED = "TASK_DAILY_LIMIT_REACHED";
+    public static final String LABEL_LIMIT_REACHED = "LABEL_LIMIT_REACHED";
+    public static final String ATTACHMENT_LIMIT_REACHED = "ATTACHMENT_LIMIT_REACHED";
+
     public static final String OAUTH_STATE_INVALID = "OAUTH_STATE_INVALID";
     public static final String OAUTH_EMAIL_ACCOUNT_EXISTS = "OAUTH_EMAIL_ACCOUNT_EXISTS";
     public static final String OAUTH_IDENTITY_CONFLICT = "OAUTH_IDENTITY_CONFLICT";

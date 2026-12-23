@@ -149,7 +149,8 @@ set local values:
 | `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `REFRESH_TOKEN_DAYS` | Cookie/session policy |
 | `APP_RETENTION_CRON` | Credential cleanup at 03:30 UTC daily; `-` disables it. Review [ADR-0012](docs/adr/0012-retencion.md) before upgrading. Operators must expire backups within 30 days. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_WEB_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES` | Password recovery via Mailpit/SMTP. `MAIL_HOST`/`MAIL_PORT` apply when the API runs on the host; under Docker Compose the API uses the `mailpit` service unless `COMPOSE_MAIL_HOST`/`COMPOSE_MAIL_PORT` are set |
-| `RATE_LIMIT_*`, `HTTP_*_TIMEOUT_SECONDS` | Authentication limits and outbound timeouts |
+| `RATE_LIMIT_*`, `HTTP_*_TIMEOUT_SECONDS` | Authentication and write limits and outbound timeouts |
+| `LIMIT_TASKS_PER_DAY`, `LIMIT_LABELS_PER_USER`, `LIMIT_ATTACHMENTS_PER_TASK` | Creation caps: 30, 30 and 10 by default |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY` | CAPTCHA; locally you can use the official test key |
 | `GOOGLE_*`, `GITHUB_*`, `OAUTH_STATE_EXPIRATION_MINUTES` | Optional OAuth in development |
 | `FRONTEND_PORT`, `NEXT_PUBLIC_*` | Integrated demo only (`docker-compose.demo.yml`); public build values |

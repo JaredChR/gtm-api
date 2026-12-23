@@ -138,6 +138,9 @@ Spring Security (sesión ausente o inválida, CSRF y rol insuficiente). En
 | 400 | `EMAIL_ALREADY_EXISTS` | Registro con correo existente |
 | 400 | `CAPTCHA_FAILED` | Turnstile ausente o rechazado |
 | 400 | `PASSWORD_CURRENT_INCORRECT`, `PASSWORD_SAME_AS_CURRENT`, `PASSWORD_TOO_SHORT` | Cambio de contraseña |
+| 400 | `TASK_DAILY_LIMIT_REACHED` | Tope de tareas nuevas por día (30; día en la zona del perfil) |
+| 400 | `LABEL_LIMIT_REACHED` | Tope de etiquetas por cuenta (30) |
+| 400 | `ATTACHMENT_LIMIT_REACHED` | Tope de archivos por tarea (10) |
 | 401 | `SESSION_INVALID` | Sesión ausente, token o refresh inválidos o expirados |
 | 401 | `AUTH_INVALID_CREDENTIALS` | Credenciales de inicio de sesión incorrectas |
 | 401 | `ACCOUNT_DELETE_WRONG_PASSWORD` | Contraseña incorrecta al eliminar la cuenta |
@@ -160,6 +163,8 @@ Otros estados usados: 200 y 201 en éxito.
 Límites y trazabilidad:
 
 - Los endpoints sensibles de autenticación (`login`, `registro`, `refresh`, `recuperación`, `restablecimiento` y OAuth v1) limitan por IP remota y ruta (`app.rate-limit.auth-requests` por `app.rate-limit.auth-window-seconds`). El limitador en memoria es por instancia para la demo local.
+- Las escrituras autenticadas (`POST`, `PUT`, `PATCH`, `DELETE`) se limitan por cuenta en la misma ventana (`app.rate-limit.write-requests`, 120 por defecto).
+- Los topes de cantidad (`app.limits.*`) solo impiden crear: lo existente por encima del tope se conserva. Cada cuenta serializa sus creaciones para que dos peticiones simultáneas no lo superen. Rigen también en `/api/v1`.
 - Las llamadas HTTP salientes (Turnstile/OAuth) usan timeouts de conexión y lectura configurables (`HTTP_CONNECT_TIMEOUT_SECONDS`, `HTTP_READ_TIMEOUT_SECONDS`).
 - Todas las respuestas incluyen `X-Request-Id`; un valor entrante válido se propaga y el resto se reemplaza por un UUID. El identificador se registra en logs y nunca incluye datos personales.
 
