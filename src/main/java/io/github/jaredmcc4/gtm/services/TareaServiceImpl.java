@@ -37,6 +37,7 @@ public class TareaServiceImpl implements TareaService {
     private final TareaRepository tareaRepository;
     private final EtiquetaRepository etiquetaRepository;
     private final RecordatorioRepository recordatorioRepository;
+    private final LimitesUsoService limitesUsoService;
 
     @Override
     public Page<Tarea> obtenerTareasPorUsuarioId(Long usuarioId, Pageable pageable) {
@@ -87,6 +88,7 @@ public class TareaServiceImpl implements TareaService {
         log.info("Creando nueva tarea para el usuario con ID: {}", usuario.getId());
         tarea.setUsuario(usuario);
         validarTarea(tarea);
+        limitesUsoService.verificarNuevaTarea(usuario.getId());
         if (etiquetasIds != null) {
             tarea.setEtiquetas(resolverEtiquetasDelUsuario(etiquetasIds, usuario.getId()));
         }

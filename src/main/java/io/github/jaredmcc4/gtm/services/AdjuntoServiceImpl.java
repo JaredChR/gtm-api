@@ -38,6 +38,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
 
     private final AdjuntoRepository adjuntoRepository;
     private final TareaService tareaService;
+    private final LimitesUsoService limitesUsoService;
 
     @Value("${app.upload.dir}")
     private String uploadDir;
@@ -52,7 +53,9 @@ public class AdjuntoServiceImpl implements AdjuntoService {
 
         FileValidator.validate(file);
 
+        limitesUsoService.bloquearCuenta(usuarioId);
         Tarea tarea = tareaService.obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
+        limitesUsoService.verificarNuevoAdjunto(tareaId);
 
         String nombreArchivo = generarNombreUnico(file.getOriginalFilename());
         Path directorioUsuario = directorioBase().resolve(usuarioId.toString()).normalize();

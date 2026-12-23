@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
 public class EtiquetaServiceImpl implements EtiquetaService {
 
     private final EtiquetaRepository etiquetaRepository;
+    private final LimitesUsoService limitesUsoService;
     private static final Pattern COLOR_HEX_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
     /**
@@ -46,6 +47,7 @@ public class EtiquetaServiceImpl implements EtiquetaService {
             throw new IllegalArgumentException("La etiqueta y el usuario son obligatorios.");
         }
         log.info("Creando nueva etiqueta para el usuario con ID: {}", usuario.getId());
+        limitesUsoService.verificarNuevaEtiqueta(usuario.getId());
 
         if (existeEtiquetaPorNombreYUsuarioId(etiqueta.getNombre(), usuario.getId())) {
             throw new DuplicateResourceException(CodigoError.LABEL_DUPLICATE, "Ya existe una etiqueta con el nombre: " + etiqueta.getNombre());

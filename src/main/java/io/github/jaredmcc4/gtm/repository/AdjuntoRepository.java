@@ -19,6 +19,8 @@ public interface AdjuntoRepository extends JpaRepository<Adjunto, Long> {
      */
     public List<Adjunto> findByTareaId(Long tareaId);
 
+    long countByTareaId(Long tareaId);
+
     /**
      * Busca un adjunto perteneciente a un usuario dado.
      *

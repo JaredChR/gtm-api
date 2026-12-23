@@ -45,6 +45,9 @@ class AdjuntoServiceImplTest {
     @Mock
     private TareaService tareaService;
 
+    @Mock
+    private LimitesUsoService limitesUsoService;
+
     @InjectMocks
     private AdjuntoServiceImpl adjuntoService;
 

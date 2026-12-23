@@ -28,6 +28,10 @@ services:
       COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-Lax}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
       APP_RETENTION_CRON: "${APP_RETENTION_CRON:-0 30 3 * * *}"
+      RATE_LIMIT_WRITE_REQUESTS: ${RATE_LIMIT_WRITE_REQUESTS:-120}
+      LIMIT_TASKS_PER_DAY: ${LIMIT_TASKS_PER_DAY:-30}
+      LIMIT_LABELS_PER_USER: ${LIMIT_LABELS_PER_USER:-30}
+      LIMIT_ATTACHMENTS_PER_TASK: ${LIMIT_ATTACHMENTS_PER_TASK:-10}
       # Dentro de Compose el buzón es el servicio `mailpit`. MAIL_HOST/MAIL_PORT
       # del .env son para ejecutar la API en el host (`localhost`); aquí se
       # ignoran para que un .env copiado de .env.example funcione sin cambios.

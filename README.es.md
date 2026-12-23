@@ -150,7 +150,8 @@ define valores locales:
 | `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `REFRESH_TOKEN_DAYS` | Política de cookies/sesión |
 | `APP_RETENTION_CRON` | Limpieza diaria de credenciales a las 03:30 UTC; `-` la desactiva. Revisar [ADR-0012](docs/adr/0012-retencion.md) antes de actualizar. El operador debe limitar los respaldos a 30 días. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_WEB_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES` | Recuperación con Mailpit/SMTP. `MAIL_HOST`/`MAIL_PORT` aplican al ejecutar la API en el host; con Docker Compose la API usa el servicio `mailpit` salvo que se definan `COMPOSE_MAIL_HOST`/`COMPOSE_MAIL_PORT` |
-| `RATE_LIMIT_*`, `HTTP_*_TIMEOUT_SECONDS` | Límites de autenticación y timeouts salientes |
+| `RATE_LIMIT_*`, `HTTP_*_TIMEOUT_SECONDS` | Límites de autenticación y escritura y timeouts salientes |
+| `LIMIT_TASKS_PER_DAY`, `LIMIT_LABELS_PER_USER`, `LIMIT_ATTACHMENTS_PER_TASK` | Topes de creación: 30, 30 y 10 por defecto |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY` | CAPTCHA; en local puede usarse la clave oficial de prueba |
 | `GOOGLE_*`, `GITHUB_*`, `OAUTH_STATE_EXPIRATION_MINUTES` | OAuth opcional en desarrollo |
 | `FRONTEND_PORT`, `NEXT_PUBLIC_*` | Solo demo integrada (`docker-compose.demo.yml`); valores públicos de build |

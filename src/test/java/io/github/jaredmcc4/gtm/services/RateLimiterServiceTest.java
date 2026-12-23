@@ -20,5 +20,7 @@ class RateLimiterServiceTest {
         assertThat(service.permitir("ip|/api/v2/auth/login")).isTrue();
         assertThat(service.permitir("ip|/api/v2/auth/login")).isFalse();
         assertThat(service.permitir("otra-ip|/api/v2/auth/login")).isTrue();
+        assertThat(service.permitir("escritura|ana", 1)).isTrue();
+        assertThat(service.permitir("escritura|ana", 1)).isFalse();
     }
 }
