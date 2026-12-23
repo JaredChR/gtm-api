@@ -16,7 +16,7 @@ public class RecordatorioScheduler {
     private final RecordatorioService recordatorioService;
 
     @Scheduled(
-            fixedDelayString = "${app.reminders.poll-interval-ms:60000}",
+            fixedDelayString = "${app.reminders.poll-interval-ms:10000}",
             initialDelayString = "${app.reminders.initial-delay-ms:30000}"
     )
     public void procesar() {
