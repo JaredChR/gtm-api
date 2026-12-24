@@ -40,7 +40,7 @@ class FlywayMigrationTest {
 
         assertThat(flyway.info().applied())
                 .extracting(info -> info.getVersion().getVersion())
-                .contains("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
+                .contains("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
 
         try (Connection connection = DriverManager.getConnection(url, username, password);
              Statement statement = connection.createStatement()) {
@@ -56,6 +56,11 @@ class FlywayMigrationTest {
                             + "AND index_name = 'idx_tareas_usuario_estado_vencimiento'")) {
                 assertThat(rs.next()).isTrue();
                 assertThat(rs.getInt(1)).isPositive();
+            }
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT COUNT(*) FROM sys.schema_redundant_indexes WHERE table_schema = DATABASE()")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).as("índices redundantes").isZero();
             }
         }
     }

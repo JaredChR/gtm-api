@@ -22,9 +22,9 @@ import java.util.Set;
 @Entity
 @EntityListeners(FechasUtcListener.class)
 @Table(name = "tareas", indexes = {
-        @Index(name = "idx_tareas_user_estado", columnList = "usuario_id, estado"),
+        @Index(name = "idx_tareas_usuario_estado_vencimiento", columnList = "usuario_id, estado, fecha_vencimiento"),
         @Index(name = "idx_tareas_user_prioridad", columnList = "usuario_id, prioridad"),
-        @Index(name = "idx_tareas_vencimiento", columnList = "fecha_vencimiento")
+        @Index(name = "idx_tareas_usuario_vencimiento", columnList = "usuario_id, fecha_vencimiento")
 })
 public class Tarea implements FechasUtcActualizacion {
 
