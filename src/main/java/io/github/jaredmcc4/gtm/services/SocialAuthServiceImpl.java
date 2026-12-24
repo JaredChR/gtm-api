@@ -146,6 +146,10 @@ public class SocialAuthServiceImpl implements SocialAuthService {
         if (!StringUtils.hasText(email)) {
             throw new IllegalStateException("El proveedor " + provider + " no devolvió un email.");
         }
+        // Un correo sin verificar permitiría entrar en la cuenta de otra persona.
+        if ("false".equalsIgnoreCase(Objects.toString(userInfo.get("email_verified"), null))) {
+            throw new UnauthorizedException("El proveedor no ha verificado el correo.");
+        }
         String name = Objects.toString(userInfo.getOrDefault("name", userInfo.get("given_name")), email);
         String sub = Objects.toString(userInfo.get("sub"), null);
         return new OAuthUserInfo(email, name, sub);
@@ -195,11 +199,13 @@ public class SocialAuthServiceImpl implements SocialAuthService {
         }
 
         return emails.stream()
+                .filter(map -> !Boolean.FALSE.equals(map.get("verified")))
                 .filter(map -> Boolean.TRUE.equals(map.get("primary")))
                 .map(map -> Objects.toString(map.get("email"), null))
                 .filter(StringUtils::hasText)
                 .findFirst()
                 .orElseGet(() -> emails.stream()
+                        .filter(map -> !Boolean.FALSE.equals(map.get("verified")))
                         .map(map -> Objects.toString(map.get("email"), null))
                         .filter(StringUtils::hasText)
                         .findFirst()

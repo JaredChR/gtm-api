@@ -21,5 +21,7 @@ public interface RecordatorioRepository extends JpaRepository<Recordatorio, Long
     List<Recordatorio> findByEstadoAndProgramadoParaLessThanEqual(
             Recordatorio.EstadoRecordatorio estado, LocalDateTime limite);
 
+    long countByTareaId(Long tareaId);
+
     void deleteByTareaId(Long tareaId);
 }

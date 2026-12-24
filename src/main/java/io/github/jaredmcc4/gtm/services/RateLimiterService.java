@@ -1,15 +1,18 @@
 package io.github.jaredmcc4.gtm.services;
 
+import io.github.jaredmcc4.gtm.exception.DemasiadasSolicitudesException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Limitador en memoria de ventana deslizante para endpoints sensibles.
- * Adecuado para demo local de una instancia; en producción distribuida debe
+ * Adecuado para una sola instancia; en producción distribuida debe
  * sustituirse por un almacén compartido (por ejemplo Redis) o el gateway.
  */
 @Service
@@ -17,7 +20,11 @@ public class RateLimiterService {
 
     private static final int MAX_CLAVES = 10_000;
 
+    /** Por clave, el vencimiento de cada petición admitida, del más próximo al más lejano. */
     private final ConcurrentHashMap<String, Deque<Long>> ventanas = new ConcurrentHashMap<>();
+
+    @Value("${app.rate-limit.enabled:true}")
+    private boolean activo;
 
     @Value("${app.rate-limit.auth-requests:20}")
     private int maxPeticiones;
@@ -25,39 +32,62 @@ public class RateLimiterService {
     @Value("${app.rate-limit.auth-window-seconds:60}")
     private long ventanaSegundos;
 
+    @Value("${app.rate-limit.login-per-account:30}")
+    private int maxLoginsPorCuenta;
+
+    @Value("${app.rate-limit.recovery-per-account:3}")
+    private int maxRecuperacionesPorCuenta;
+
+    @Value("${app.rate-limit.account-window-seconds:900}")
+    private long ventanaCuentaSegundos;
+
     public boolean permitir(String clave) {
         return permitir(clave, maxPeticiones);
     }
 
     /** Igual que {@link #permitir(String)} con un máximo propio para la clave. */
     public boolean permitir(String clave, int maximo) {
-        long ahora = System.currentTimeMillis();
-        long inicioVentana = ahora - ventanaSegundos * 1000L;
-        if (ventanas.size() >= MAX_CLAVES && !ventanas.containsKey(clave)) {
-            limpiarVentanasVencidas(inicioVentana);
-        }
-        Deque<Long> marcas = ventanas.computeIfAbsent(clave, k -> new ArrayDeque<>());
-        synchronized (marcas) {
-            while (!marcas.isEmpty() && marcas.peekFirst() <= inicioVentana) {
-                marcas.pollFirst();
-            }
-            if (marcas.size() >= maximo) {
-                return false;
-            }
-            marcas.addLast(ahora);
-            return true;
+        return permitir(clave, maximo, ventanaSegundos);
+    }
+
+    /**
+     * Cuenta un intento de acceso contra una cuenta, exista o no, con
+     * independencia de la IP: el límite por IP no frena un ataque distribuido.
+     */
+    public void exigirCupoDeLogin(String email) {
+        String cuenta = email.trim().toLowerCase(Locale.ROOT);
+        if (activo && !permitir("login|" + cuenta, maxLoginsPorCuenta, ventanaCuentaSegundos)) {
+            throw new DemasiadasSolicitudesException(ventanaCuentaSegundos);
         }
     }
 
-    private void limpiarVentanasVencidas(long inicioVentana) {
-        ventanas.entrySet().removeIf(entrada -> {
-            Deque<Long> marcas = entrada.getValue();
-            synchronized (marcas) {
-                while (!marcas.isEmpty() && marcas.peekFirst() <= inicioVentana) {
-                    marcas.pollFirst();
-                }
-                return marcas.isEmpty();
+    /** Evita usar la recuperación para inundar un buzón o agotar la cuota de correo. */
+    public boolean permitirRecuperacion(Long usuarioId) {
+        return !activo || permitir("recuperacion|" + usuarioId, maxRecuperacionesPorCuenta, ventanaCuentaSegundos);
+    }
+
+    private boolean permitir(String clave, int maximo, long segundos) {
+        long ahora = System.currentTimeMillis();
+        if (ventanas.size() >= MAX_CLAVES && !ventanas.containsKey(clave)) {
+            ventanas.keySet().forEach(otra -> ventanas.computeIfPresent(otra,
+                    (k, marcas) -> descartarVencidas(marcas, ahora).isEmpty() ? null : marcas));
+        }
+        AtomicBoolean admitida = new AtomicBoolean();
+        ventanas.compute(clave, (k, previas) -> {
+            Deque<Long> marcas = previas == null ? new ArrayDeque<>() : descartarVencidas(previas, ahora);
+            if (marcas.size() < maximo) {
+                marcas.addLast(ahora + segundos * 1000L);
+                admitida.set(true);
             }
+            return marcas;
         });
+        return admitida.get();
+    }
+
+    private static Deque<Long> descartarVencidas(Deque<Long> marcas, long ahora) {
+        while (!marcas.isEmpty() && marcas.peekFirst() <= ahora) {
+            marcas.pollFirst();
+        }
+        return marcas;
     }
 }

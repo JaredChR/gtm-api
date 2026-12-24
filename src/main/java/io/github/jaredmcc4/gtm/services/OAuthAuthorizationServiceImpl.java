@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.util.StringUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -43,7 +44,6 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -60,6 +60,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TransactionOperations transacciones;
 
     @Value("${app.oauth.state-expiration-minutes:10}")
     private long stateExpirationMinutes;
@@ -100,6 +101,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OAuthProvider> proveedoresVinculados(Long usuarioId) {
         return identidadRepository.findByUsuarioId(usuarioId).stream()
                 .map(IdentidadOAuth::getProvider)
@@ -107,8 +109,12 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
                 .toList();
     }
 
+    /**
+     * Consume el estado y resuelve la cuenta en transacciones separadas: entre
+     * ambas se llama al proveedor, que no debe retener una conexión a la base.
+     * El estado queda consumido aunque el proveedor falle.
+     */
     @Override
-    @Transactional
     public Usuario completar(
             OAuthProvider provider,
             String code,
@@ -118,6 +124,19 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
         if (!StringUtils.hasText(code) || !StringUtils.hasText(state) || !StringUtils.hasText(bindingCookie)) {
             throw new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado.");
         }
+        EstadoOAuth estado = transacciones.execute(
+                tx -> consumirEstado(provider, state, bindingCookie, usuarioAutenticadoId));
+        OAuthUserInfo info = providerClient.intercambiarYObtenInfo(provider, validarConfiguracion(provider),
+                code, estado.getRedirectUri(), estado.getCodeVerifier());
+
+        Long linkUsuarioId = estado.getLinkUsuarioId();
+        return transacciones.execute(tx -> linkUsuarioId != null
+                ? vincularIdentidad(linkUsuarioId, provider, info)
+                : resolverLogin(provider, info));
+    }
+
+    private EstadoOAuth consumirEstado(
+            OAuthProvider provider, String state, String bindingCookie, Long usuarioAutenticadoId) {
         LocalDateTime ahora = TiempoUtc.ahora();
         EstadoOAuth estado = estadoRepository.findByStateHash(sha256Hex(state))
                 .orElseThrow(() -> new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado."));
@@ -135,19 +154,11 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
             throw new UnauthorizedException("Se requiere la sesión que inició la vinculación OAuth.");
         }
 
-        String codeVerifier = estado.getCodeVerifier();
-        String redirectUri = estado.getRedirectUri();
         if (estadoRepository.marcarUsado(estado.getId(), ahora) != 1) {
             throw new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado.");
         }
 
-        OAuthProviderProperties.Provider cfg = validarConfiguracion(provider);
-        OAuthUserInfo info = providerClient.intercambiarYObtenInfo(
-                provider, cfg, code, redirectUri, codeVerifier);
-
-        return linkUsuarioId != null
-                ? vincularIdentidad(linkUsuarioId, provider, info)
-                : resolverLogin(provider, info);
+        return estado;
     }
 
     private Usuario resolverLogin(OAuthProvider provider, OAuthUserInfo info) {

@@ -2,18 +2,25 @@ package io.github.jaredmcc4.gtm.exception;
 
 import io.github.jaredmcc4.gtm.dto.response.ApiResponse;
 import jakarta.persistence.OptimisticLockException;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -70,8 +77,52 @@ public class GlobalExceptionHandler {
                 "Formato de número inválido en la petición", null);
     }
 
+    @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class,
+            MultipartException.class, ConstraintViolationException.class})
+    public ResponseEntity<ApiResponse<Void>> handleSolicitudInvalida(Exception ex) {
+        // El lector de JSON envuelve el límite que se alcanza a mitad de la lectura.
+        for (Throwable causa = ex.getCause(); causa != null; causa = causa.getCause()) {
+            if (causa instanceof CuerpoDemasiadoGrandeException demasiadoGrande) {
+                return handleCuerpoDemasiadoGrande(demasiadoGrande);
+            }
+        }
+        log.warn("Solicitud inválida: {}", ex.getClass().getSimpleName());
+        return error(HttpStatus.BAD_REQUEST, CodigoError.INVALID_REQUEST, "La solicitud no es válida.", null);
+    }
+
+    /** Dos solicitudes simultáneas pueden superar la comprobación previa; decide la restricción única. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIntegridad(DataIntegrityViolationException ex) {
+        log.warn("Restricción de integridad rechazada por la base de datos");
+        return error(HttpStatus.CONFLICT, CodigoError.RESOURCE_CONFLICT,
+                "Los datos entran en conflicto con otros existentes.", null);
+    }
+
+    @ExceptionHandler(CuerpoDemasiadoGrandeException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCuerpoDemasiadoGrande(CuerpoDemasiadoGrandeException ex) {
+        log.warn("Solicitud rechazada por tamaño");
+        return error(HttpStatus.CONTENT_TOO_LARGE, CodigoError.PAYLOAD_TOO_LARGE, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(DemasiadasSolicitudesException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDemasiadasSolicitudes(DemasiadasSolicitudesException ex) {
+        log.warn("Límite de intentos por cuenta alcanzado");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getSegundosDeEspera()))
+                .body(ApiResponse.error(CodigoError.RATE_LIMITED, ex.getMessage(), null));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGenericException(Exception ex) {
+        // Errores de protocolo de Spring MVC (404, 405, 415, parámetros ausentes…).
+        if (ex instanceof ErrorResponse deSpring && deSpring.getStatusCode().is4xxClientError()) {
+            log.warn("Solicitud rechazada: {}", ex.getClass().getSimpleName());
+            String codigo = deSpring.getStatusCode().value() == HttpStatus.NOT_FOUND.value()
+                    ? CodigoError.RESOURCE_NOT_FOUND
+                    : CodigoError.INVALID_REQUEST;
+            return ResponseEntity.status(deSpring.getStatusCode()).headers(deSpring.getHeaders())
+                    .body(ApiResponse.error(codigo, "La solicitud no es válida.", null));
+        }
         log.error("Error interno del servidor: {}", ex.getClass().getSimpleName());
         return error(HttpStatus.INTERNAL_SERVER_ERROR, CodigoError.INTERNAL_ERROR, "Error interno del servidor", null);
     }

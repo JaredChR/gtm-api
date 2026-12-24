@@ -6,6 +6,8 @@ import io.github.jaredmcc4.gtm.exception.ReglaNegocioException;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
+import io.github.jaredmcc4.gtm.repository.SubtareaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
@@ -38,6 +40,8 @@ public class LimitesUsoService {
     private final TareaRepository tareaRepository;
     private final EtiquetaRepository etiquetaRepository;
     private final AdjuntoRepository adjuntoRepository;
+    private final SubtareaRepository subtareaRepository;
+    private final RecordatorioRepository recordatorioRepository;
 
     @Value("${app.limits.tasks-per-day:30}")
     private int tareasPorDia;
@@ -47,6 +51,15 @@ public class LimitesUsoService {
 
     @Value("${app.limits.attachments-per-task:10}")
     private int adjuntosPorTarea;
+
+    @Value("${app.limits.storage-bytes-per-user:209715200}")
+    private long bytesPorUsuario;
+
+    @Value("${app.limits.subtasks-per-task:100}")
+    private int subtareasPorTarea;
+
+    @Value("${app.limits.reminders-per-task:20}")
+    private int recordatoriosPorTarea;
 
     /** Bloquea la cuenta hasta el final de la transacción en curso. */
     public Usuario bloquearCuenta(Long usuarioId) {
@@ -73,10 +86,28 @@ public class LimitesUsoService {
     }
 
     /** Requiere haber bloqueado la cuenta y comprobado que la tarea es suya. */
-    public void verificarNuevoAdjunto(Long tareaId) {
+    public void verificarNuevoAdjunto(Long tareaId, Long usuarioId, long bytes) {
         if (adjuntoRepository.countByTareaId(tareaId) >= adjuntosPorTarea) {
             throw new ReglaNegocioException(CodigoError.ATTACHMENT_LIMIT_REACHED,
                     "La tarea alcanzó el máximo de " + adjuntosPorTarea + " archivos.");
+        }
+        if (adjuntoRepository.sumarBytesPorUsuarioId(usuarioId) + bytes > bytesPorUsuario) {
+            throw new ReglaNegocioException(CodigoError.STORAGE_LIMIT_REACHED,
+                    "No queda espacio para más archivos. Elimina alguno e inténtalo de nuevo.");
+        }
+    }
+
+    public void verificarNuevaSubtarea(Long tareaId) {
+        if (subtareaRepository.countByTareaId(tareaId) >= subtareasPorTarea) {
+            throw new ReglaNegocioException(CodigoError.SUBTASK_LIMIT_REACHED,
+                    "La tarea alcanzó el máximo de " + subtareasPorTarea + " subtareas.");
+        }
+    }
+
+    public void verificarNuevoRecordatorio(Long tareaId) {
+        if (recordatorioRepository.countByTareaId(tareaId) >= recordatoriosPorTarea) {
+            throw new ReglaNegocioException(CodigoError.REMINDER_LIMIT_REACHED,
+                    "La tarea alcanzó el máximo de " + recordatoriosPorTarea + " recordatorios.");
         }
     }
 

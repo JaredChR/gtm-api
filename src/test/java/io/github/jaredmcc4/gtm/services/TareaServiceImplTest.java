@@ -47,6 +47,12 @@ class TareaServiceImplTest {
     @Mock
     private LimitesUsoService limitesUsoService;
 
+    @Mock
+    private io.github.jaredmcc4.gtm.repository.AdjuntoRepository adjuntoRepository;
+
+    @Mock
+    private ArchivosAdjuntos archivosAdjuntos;
+
     @InjectMocks
     private TareaServiceImpl tareaService;
 

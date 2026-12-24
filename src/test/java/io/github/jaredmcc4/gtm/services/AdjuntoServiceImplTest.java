@@ -48,6 +48,9 @@ class AdjuntoServiceImplTest {
     @Mock
     private LimitesUsoService limitesUsoService;
 
+    @org.mockito.Spy
+    private ArchivosAdjuntos archivosAdjuntos;
+
     @InjectMocks
     private AdjuntoServiceImpl adjuntoService;
 
@@ -62,6 +65,7 @@ class AdjuntoServiceImplTest {
     void setUp() {
 
         ReflectionTestUtils.setField(adjuntoService, "uploadDir", tempDir.toString());
+        ReflectionTestUtils.setField(archivosAdjuntos, "uploadDir", tempDir.toString());
 
         usuario = Usuario.builder().id(1L).build();
         tarea = Tarea.builder().id(1L).usuario(usuario).build();

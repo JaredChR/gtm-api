@@ -23,5 +23,7 @@ public interface SubtareaRepository extends JpaRepository<Subtarea, Long> {
      *
      * @param tareaId id de la tarea padre
      */
+    long countByTareaId(Long tareaId);
+
     public void deleteByTareaId(Long tareaId);
 }

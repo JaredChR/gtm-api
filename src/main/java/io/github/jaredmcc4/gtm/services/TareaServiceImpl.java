@@ -7,12 +7,14 @@ import io.github.jaredmcc4.gtm.dto.tarea.ActualizarTareaRequest;
 import io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea;
 import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
+import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
 import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -34,34 +36,39 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class TareaServiceImpl implements TareaService {
 
+    /** La interfaz admite 2000; el margen conserva textos antiguos sin llegar al tope de TEXT. */
+    private static final int MAX_DESCRIPCION = 10_000;
+
     private final TareaRepository tareaRepository;
     private final EtiquetaRepository etiquetaRepository;
     private final RecordatorioRepository recordatorioRepository;
     private final LimitesUsoService limitesUsoService;
+    private final AdjuntoRepository adjuntoRepository;
+    private final ArchivosAdjuntos archivosAdjuntos;
 
     @Override
     public Page<Tarea> obtenerTareasPorUsuarioId(Long usuarioId, Pageable pageable) {
         log.debug("Obteniendo tareas para el usuario con ID: {}", usuarioId);
-        return tareaRepository.findByUsuarioId(usuarioId, pageable);
+        return conEtiquetas(tareaRepository.findByUsuarioId(usuarioId, pageable));
     }
 
     @Override
     public Page<Tarea> filtrarTareas(Long usuarioId, Tarea.EstadoTarea estado, String titulo, Tarea.Prioridad prioridad, Pageable pageable) {
         log.debug("Filtrando tareas para el usuario con ID: {} Estado: {} Prioridad: {}",
                 usuarioId, estado, prioridad);
-        return tareaRepository.findByFilters(usuarioId, estado, prioridad, titulo, pageable);
+        return conEtiquetas(tareaRepository.findByFilters(usuarioId, estado, prioridad, titulo, pageable));
     }
 
     @Override
     public Page<Tarea> buscarTareasPorTexto(Long usuarioId, String texto, Pageable pageable) {
         log.debug("Buscando tareas para el usuario con ID: {}", usuarioId);
-        return tareaRepository.searchByTexto(usuarioId, texto, pageable);
+        return conEtiquetas(tareaRepository.searchByTexto(usuarioId, texto, pageable));
     }
 
     @Override
     public Page<Tarea> obtenerTareasPorEtiquetaId(Long etiquetaId, Long usuarioId, Pageable pageable) {
         log.debug("Obteniendo tareas para el usuario con ID: {} Etiqueta ID: {}", usuarioId, etiquetaId);
-        return tareaRepository.findByUsuarioIdAndEtiquetaId(usuarioId, etiquetaId, pageable);
+        return conEtiquetas(tareaRepository.findByUsuarioIdAndEtiquetaId(usuarioId, etiquetaId, pageable));
     }
 
     @Override
@@ -72,14 +79,25 @@ public class TareaServiceImpl implements TareaService {
         LocalDateTime ahora = TiempoUtc.ahora();
         LocalDateTime limite = ahora.plusDays(cantidadDias);
         log.debug("Obteniendo tareas proximas a vencer Usuario ID: {} Desde: {} Hasta: {}", usuarioId, ahora, limite);
-        return tareaRepository.findProximasVencer(usuarioId, ahora, limite);
+        return conEtiquetas(tareaRepository.findProximasVencer(usuarioId, ahora, limite));
     }
 
     @Override
     public Tarea obtenerTareaPorIdYUsuarioId(Long tareaId, Long usuarioId) {
         log.debug("Obteniendo tarea con ID: {} Usuario ID: {}", tareaId, usuarioId);
-        return tareaRepository.findByIdAndUsuarioId(tareaId, usuarioId)
+        Tarea tarea = tareaRepository.findByIdAndUsuarioId(tareaId, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("No encontrada o no pertenece al usuario"));
+        Hibernate.initialize(tarea.getEtiquetas());
+        return tarea;
+    }
+
+    /**
+     * Las etiquetas forman parte de toda respuesta: se cargan por lotes dentro
+     * de la transacción, porque la sesión JPA no sigue abierta al serializar.
+     */
+    private static <T extends Iterable<Tarea>> T conEtiquetas(T tareas) {
+        tareas.forEach(tarea -> Hibernate.initialize(tarea.getEtiquetas()));
+        return tareas;
     }
 
     @Override
@@ -154,6 +172,8 @@ public class TareaServiceImpl implements TareaService {
     public void eliminarTarea(Long tareaId, Long usuarioId) {
         log.info("Eliminando tarea con ID: {} Usuario ID: {}", tareaId, usuarioId);
         Tarea tareaExistente = obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
+        // La base elimina las filas en cascada; los archivos hay que borrarlos aparte.
+        archivosAdjuntos.borrarTrasConfirmar(adjuntoRepository.findPathsByTareaId(tareaId));
         recordatorioRepository.deleteByTareaId(tareaId);
         tareaRepository.delete(tareaExistente);
     }
@@ -179,7 +199,7 @@ public class TareaServiceImpl implements TareaService {
                 filtros.etiquetaId(), filtros.desde(), filtros.hasta());
         log.debug("Buscando tareas combinadas Usuario ID: {} Estado: {} Prioridad: {}",
                 usuarioId, filtros.estado(), filtros.prioridad());
-        return tareaRepository.buscarConFiltros(usuarioId, normalizados, pageable);
+        return conEtiquetas(tareaRepository.buscarConFiltros(usuarioId, normalizados, pageable));
     }
 
     @Override
@@ -189,7 +209,7 @@ public class TareaServiceImpl implements TareaService {
         }
         validarRango(desde, hasta);
         log.debug("Obteniendo tareas en rango Usuario ID: {} Desde: {} Hasta: {}", usuarioId, desde, hasta);
-        return tareaRepository.findEnRangoCalendario(usuarioId, desde, hasta);
+        return conEtiquetas(tareaRepository.findEnRangoCalendario(usuarioId, desde, hasta));
     }
 
     private void validarRangoOpcional(LocalDateTime desde, LocalDateTime hasta) {
@@ -235,6 +255,9 @@ public class TareaServiceImpl implements TareaService {
         }
         if (tarea.getTitulo().length() < 3 || tarea.getTitulo().length() > 120) {
             throw new IllegalArgumentException("El titulo debe tener Entre 3 y 120 caracteres");
+        }
+        if (tarea.getDescripcion() != null && tarea.getDescripcion().length() > MAX_DESCRIPCION) {
+            throw new IllegalArgumentException("La descripción no puede exceder los " + MAX_DESCRIPCION + " caracteres");
         }
     }
 }

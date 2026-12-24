@@ -51,6 +51,9 @@ public class AuthServiceImplTest {
     @Mock
     private JwtUtil jwtUtil;
 
+    @Mock
+    private RateLimiterService rateLimiterService;
+
     @InjectMocks
     private AuthServiceImpl authService;
 

@@ -12,6 +12,7 @@ import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,9 +49,13 @@ public class SesionServiceImpl implements SesionService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final RateLimiterService rateLimiterService;
 
     private static final long ACCESO_MS = Duration.ofMinutes(15).toMillis();
     private static final int MAX_SESIONES = 10;
+
+    /** Hash de un valor aleatorio desechado, para comparar cuando el correo no existe. */
+    private String hashSinCuenta;
 
     @Value("${jwt.expiration}")
     private long jwtExpiration;
@@ -58,11 +63,20 @@ public class SesionServiceImpl implements SesionService {
     @Value("${app.session.refresh-expiration-days:30}")
     private long refreshExpirationDays;
 
+    @PostConstruct
+    void prepararHashSinCuenta() {
+        hashSinCuenta = passwordEncoder.encode(generarRefreshToken());
+    }
+
     @Override
     @Transactional
     public SesionTokens iniciarSesion(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail())
-                .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas."));
+        rateLimiterService.exigirCupoDeLogin(request.getEmail());
+        Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail()).orElseGet(() -> {
+            // Mismo trabajo que con una cuenta real: el tiempo no delata si existe.
+            passwordEncoder.matches(request.getPassword(), hashSinCuenta);
+            throw new BadCredentialsException("Credenciales inválidas.");
+        });
 
         if (!usuario.isActivo() || !passwordEncoder.matches(request.getPassword(), usuario.getContrasenaHash())) {
             throw new BadCredentialsException("Credenciales inválidas.");

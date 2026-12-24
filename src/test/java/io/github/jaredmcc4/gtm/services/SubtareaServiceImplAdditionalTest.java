@@ -30,6 +30,9 @@ class SubtareaServiceImplAdditionalTest {
     @Mock
     private TareaRepository tareaRepository;
 
+    @Mock
+    private LimitesUsoService limitesUsoService;
+
     @InjectMocks
     private SubtareaServiceImpl subtareaService;
 

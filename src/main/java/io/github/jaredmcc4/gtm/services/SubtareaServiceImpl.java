@@ -24,6 +24,7 @@ public class SubtareaServiceImpl implements SubtareaService {
 
     private final TareaRepository tareaRepository;
     private final SubtareaRepository subtareaRepository;
+    private final LimitesUsoService limitesUsoService;
 
     /**
      * Crea una subtarea en una tarea del usuario, validando titulo.
@@ -34,6 +35,7 @@ public class SubtareaServiceImpl implements SubtareaService {
         Tarea tarea = tareaRepository.findByIdAndUsuarioId(tareaId, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada o no pertenece al usuario."));
         validarSubtarea(subtarea);
+        limitesUsoService.verificarNuevaSubtarea(tareaId);
         // Un cliente nunca puede imponer el ID de una subtarea ajena existente.
         subtarea.setId(null);
         subtarea.setTarea(tarea);

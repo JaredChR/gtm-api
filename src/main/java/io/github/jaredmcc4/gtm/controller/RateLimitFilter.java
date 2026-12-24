@@ -16,6 +16,7 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -23,7 +24,7 @@ import java.util.Set;
 
 /**
  * Aplica límites de abuso por IP remota y endpoint de autenticación sensible, y
- * por cuenta en las escrituras autenticadas (varias personas pueden compartir IP).
+ * por cuenta en el resto de peticiones autenticadas (varias personas pueden compartir IP).
  * Se ejecuta dentro de la cadena de Spring Security, con la identidad ya resuelta.
  * No confía en cabeceras reenviadas para evitar evadir el límite falsificándolas.
  */
@@ -45,7 +46,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v2/auth/oauth/google/callback",
             "/api/v2/auth/oauth/github/callback",
             "/api/v2/auth/oauth/google/link/start",
-            "/api/v2/auth/oauth/github/link/start"
+            "/api/v2/auth/oauth/github/link/start",
+            // Comprueban la contraseña de una sesión ya abierta.
+            "/api/v1/usuarios/cambiar-password",
+            "/api/v2/usuarios/cambiar-password",
+            "/api/v2/auth/cuenta/eliminar"
     );
 
     private static final Set<String> METODOS_ESCRITURA = Set.of("POST", "PUT", "PATCH", "DELETE");
@@ -59,16 +64,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Value("${app.rate-limit.write-requests:120}")
     private int maxEscrituras;
 
+    @Value("${app.rate-limit.read-requests:600}")
+    private int maxLecturas;
+
     @Value("${app.rate-limit.auth-window-seconds:60}")
     private long ventanaSegundos;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !enabled || !(RUTAS_LIMITADAS.contains(ruta(request)) || esEscritura(request));
-    }
-
-    private boolean esEscritura(HttpServletRequest request) {
-        return METODOS_ESCRITURA.contains(request.getMethod()) && ruta(request).startsWith("/api/");
+        return !enabled || !ruta(request).startsWith("/api/");
     }
 
     private boolean permitida(HttpServletRequest request) {
@@ -80,15 +84,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (autenticacion == null || autenticacion instanceof AnonymousAuthenticationToken) {
             return true;
         }
-        return rateLimiterService.permitir("escritura|" + autenticacion.getName(), maxEscrituras);
+        return METODOS_ESCRITURA.contains(request.getMethod())
+                ? rateLimiterService.permitir("escritura|" + autenticacion.getName(), maxEscrituras)
+                : rateLimiterService.permitir("lectura|" + autenticacion.getName(), maxLecturas);
     }
 
+    /** Ruta decodificada, como la resuelve Spring MVC: {@code /auth/%6Cogin} también es el login. */
     private String ruta(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-        String contextPath = request.getContextPath();
-        return contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)
-                ? uri.substring(contextPath.length())
-                : uri;
+        return UrlPathHelper.defaultInstance.getPathWithinApplication(request);
     }
 
     @Override

@@ -44,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final RateLimiterService rateLimiterService;
 
     @Value("${jwt.expiration}")
     private Long jwtExpiration;
@@ -89,6 +90,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public JwtResponse autenticarUsuario(LoginRequest loginRequest) {
         log.info("Autenticando usuario");
+        rateLimiterService.exigirCupoDeLogin(loginRequest.getEmail());
 
         Usuario usuario = usuarioRepository.findByEmail(loginRequest.getEmail())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas."));

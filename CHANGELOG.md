@@ -4,7 +4,14 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Security
+- El límite de peticiones compara la ruta decodificada: `/auth/%6Cogin` lo evitaba. Se añade un límite de inicio de sesión y de correos de recuperación por cuenta, uno de lecturas, y se incluyen cambio de contraseña y eliminación de cuenta.
+- Los cuerpos sin archivos de más de 256 KB se rechazan con `413` antes de deserializarlos.
+- El inicio de sesión con un correo inexistente tarda lo mismo que con uno registrado, y la recuperación no espera al servidor de correo.
+- El OAuth heredado de v1 rechaza correos que el proveedor declara sin verificar.
+
 ### Added
+- Topes de espacio por cuenta (200 MB), subtareas (100) y recordatorios (20) por tarea, con códigos propios.
 - `GET /api/v2/auth/identidades` lista los proveedores OAuth vinculados a la cuenta. Completar un callback revoca la sesión previa del navegador en lugar de acumularla.
 - La demo integrada usa `GOOGLE_CLIENT_ID` y `GITHUB_CLIENT_ID` como client ID del frontend cuando los `NEXT_PUBLIC_*` están vacíos.
 - Limpieza diaria de refresh, enlaces de recuperación y estados OAuth a las 03:30 UTC. Política de retención y plan de activación en ADR-0012.
@@ -14,7 +21,12 @@ All notable changes to this project will be documented in this file. The format 
 - Los recordatorios vencidos se procesan cada 10 segundos (antes 60) para que el aviso llegue a su hora; `REMINDERS_POLL_INTERVAL_MS` lo ajusta.
 - Sesiones web: acceso de hasta 15 minutos, 14 días sin renovación, máximo 30 días y diez sesiones por cuenta. V11 conserva el inicio al rotar y se serializan las renovaciones concurrentes (ADR-0011).
 
+- V12: el calendario y los próximos vencimientos usan un índice por usuario y fecha; se retiran cinco índices redundantes o sin uso y la base valida el estado de los recordatorios.
+- La conexión a la base se libera al terminar cada servicio (`spring.jpa.open-in-view=false`) y no se retiene durante las llamadas a OAuth ni al SMTP, que ahora tiene timeouts.
+
 ### Fixed
+- Eliminar una tarea borra también sus archivos del disco (ADR-0003). El borrado ocurre tras confirmar la transacción.
+- JSON inválido, parámetros mal formados, rutas inexistentes y métodos no admitidos responden `4xx` en lugar de `500`.
 - El documento OpenAPI describe el payload real de cada respuesta v2 (antes 26 operaciones exponían un `ApiResponse` sin tipo) y documenta los errores con el sobre `ApiResponse` que emite la API, no con `ErrorResponse`. Los DTO de respuesta declaran sus campos obligatorios y anulables. Se elimina la clase `ErrorResponse`, que no se usaba.
 
 ### Deprecated

@@ -40,7 +40,7 @@ class FlywayMigrationTest {
 
         assertThat(flyway.info().applied())
                 .extracting(info -> info.getVersion().getVersion())
-                .contains("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
+                .contains("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
 
         try (Connection connection = DriverManager.getConnection(url, username, password);
              Statement statement = connection.createStatement()) {
@@ -56,6 +56,18 @@ class FlywayMigrationTest {
                             + "AND index_name = 'idx_tareas_usuario_estado_vencimiento'")) {
                 assertThat(rs.next()).isTrue();
                 assertThat(rs.getInt(1)).isPositive();
+            }
+            try (ResultSet rs = statement.executeQuery(
+                    // Índice no único cuyas columnas son el comienzo de otro. Equivale a
+                    // sys.schema_redundant_indexes, que exige permisos que la aplicación no tiene.
+                    "WITH indices AS (SELECT table_name AS tabla, index_name AS nombre, MAX(non_unique) AS repetible, "
+                            + "GROUP_CONCAT(column_name ORDER BY seq_in_index) AS columnas "
+                            + "FROM information_schema.statistics WHERE table_schema = DATABASE() "
+                            + "AND table_name <> 'flyway_schema_history' GROUP BY table_name, index_name) "
+                            + "SELECT COUNT(*) FROM indices a JOIN indices b ON a.tabla = b.tabla AND a.nombre <> b.nombre "
+                            + "WHERE a.repetible = 1 AND CONCAT(b.columnas, ',') LIKE CONCAT(a.columnas, ',%')")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).as("índices redundantes").isZero();
             }
         }
     }

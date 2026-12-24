@@ -24,7 +24,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -41,7 +40,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes = io.github.jaredmcc4.gtm.GtmApiApplication.class)
 @AutoConfigureMockMvc
-@Transactional
 @DisplayName("SEC-010/011 - recuperación de contraseña y eliminación de cuenta")
 class RecoveryAccountIntegrationTest {
 
@@ -57,18 +55,29 @@ class RecoveryAccountIntegrationTest {
     @Autowired private TareaRepository tareaRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
+    @Autowired private org.springframework.transaction.support.TransactionTemplate transacciones;
     @MockitoBean private JavaMailSender mailSender;
 
     private Usuario usuario;
 
-    @BeforeEach
-    void setUp() {
-        reset(mailSender);
+    // Sin transacción de prueba: el correo solo sale al confirmar.
+    @org.junit.jupiter.api.AfterEach
+    void limpiar() {
         tokenRecuperacionRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         tareaRepository.deleteAll();
         usuarioRepository.deleteAll();
         rolRepository.deleteAll();
+    }
+
+    @BeforeEach
+    void setUp() {
+        reset(mailSender);
+        limpiar();
+        transacciones.executeWithoutResult(estado -> crearUsuario());
+    }
+
+    private void crearUsuario() {
         Rol userRole = rolRepository.save(Rol.builder().nombreRol("USER").build());
         usuario = usuarioRepository.save(Usuario.builder()
                 .email(EMAIL)
@@ -108,7 +117,7 @@ class RecoveryAccountIntegrationTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
-        verify(mailSender).send(captor.capture());
+        verify(mailSender, org.mockito.Mockito.timeout(5000)).send(captor.capture());
         String text = captor.getValue().getText();
         Matcher matcher = Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(text);
         assertThat(matcher.find()).isTrue();
@@ -142,7 +151,7 @@ class RecoveryAccountIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"nadie@example.com\"}"))
                 .andExpect(status().isOk());
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verify(mailSender, org.mockito.Mockito.after(300).never()).send(any(SimpleMailMessage.class));
     }
 
     @Test
