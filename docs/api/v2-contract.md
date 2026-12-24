@@ -142,6 +142,8 @@ Spring Security (sesión ausente o inválida, CSRF y rol insuficiente). En
 | 400 | `TASK_DAILY_LIMIT_REACHED` | Tope de tareas nuevas por día (30; día en la zona del perfil) |
 | 400 | `LABEL_LIMIT_REACHED` | Tope de etiquetas por cuenta (30) |
 | 400 | `ATTACHMENT_LIMIT_REACHED` | Tope de archivos por tarea (10) |
+| 400 | `STORAGE_LIMIT_REACHED` | Espacio total de archivos por cuenta (200 MB) |
+| 400 | `SUBTASK_LIMIT_REACHED`, `REMINDER_LIMIT_REACHED` | Topes por tarea (100 subtareas, 20 recordatorios) |
 | 401 | `SESSION_INVALID` | Sesión ausente, token o refresh inválidos o expirados |
 | 401 | `AUTH_INVALID_CREDENTIALS` | Credenciales de inicio de sesión incorrectas |
 | 401 | `ACCOUNT_DELETE_WRONG_PASSWORD` | Contraseña incorrecta al eliminar la cuenta |
@@ -151,20 +153,24 @@ Spring Security (sesión ausente o inválida, CSRF y rol insuficiente). En
 | 403 | `ACCESS_DENIED` | Rol insuficiente o autorización denegada |
 | 404 | `RESOURCE_NOT_FOUND` | Recurso inexistente o ajeno |
 | 404 | `LABEL_NOT_FOUND` | Etiquetas inexistentes o ajenas al asociarlas a una tarea |
-| 409 | `RESOURCE_CONFLICT` | Recurso duplicado genérico |
+| 409 | `RESOURCE_CONFLICT` | Recurso duplicado genérico o restricción única de la base |
 | 409 | `LABEL_DUPLICATE` | Nombre de etiqueta repetido |
 | 409 | `OAUTH_EMAIL_ACCOUNT_EXISTS`, `OAUTH_IDENTITY_CONFLICT` | Conflictos de identidad OAuth |
 | 409 | `CONCURRENT_MODIFICATION` | Versión obsoleta o edición concurrente |
 | 413 | `FILE_TOO_LARGE` | Archivo o solicitud multipart demasiado grande |
+| 413 | `PAYLOAD_TOO_LARGE` | Cuerpo sin archivos de más de 256 KB |
 | 429 | `RATE_LIMITED` | Límite de solicitudes (cabecera `Retry-After`) |
 | 500 | `INTERNAL_ERROR` | Error interno sin detalles sensibles |
 
-Otros estados usados: 200 y 201 en éxito.
+Otros estados usados: 200 y 201 en éxito; 405 y 415 (`INVALID_REQUEST`) para método o tipo de contenido no admitidos.
 
 Límites y trazabilidad:
 
-- Los endpoints sensibles de autenticación (`login`, `registro`, `refresh`, `recuperación`, `restablecimiento` y OAuth v1) limitan por IP remota y ruta (`app.rate-limit.auth-requests` por `app.rate-limit.auth-window-seconds`). El limitador en memoria es por instancia para la demo local.
+- Los endpoints sensibles de autenticación (`login`, `registro`, `refresh`, `recuperación`, `restablecimiento`, OAuth, cambio de contraseña y eliminación de cuenta) limitan por IP remota y ruta (`app.rate-limit.auth-requests` por `app.rate-limit.auth-window-seconds`). El limitador en memoria es por instancia para la demo local.
 - Las escrituras autenticadas (`POST`, `PUT`, `PATCH`, `DELETE`) se limitan por cuenta en la misma ventana (`app.rate-limit.write-requests`, 120 por defecto).
+- Las lecturas autenticadas se limitan igual (`app.rate-limit.read-requests`, 600 por defecto).
+- El inicio de sesión se limita además por cuenta, sin importar la IP: 30 intentos cada 15 minutos (`app.rate-limit.login-per-account`). Alguien puede agotar ese cupo a propósito y retrasar el acceso de otra persona; las sesiones abiertas y OAuth no se ven afectados.
+- La recuperación envía como máximo 3 correos por cuenta cada 15 minutos (`app.rate-limit.recovery-per-account`). La respuesta es idéntica al superarlo.
 - Los topes de cantidad (`app.limits.*`) solo impiden crear: lo existente por encima del tope se conserva. Cada cuenta serializa sus creaciones para que dos peticiones simultáneas no lo superen. Rigen también en `/api/v1`.
 - Las llamadas HTTP salientes (Turnstile/OAuth) usan timeouts de conexión y lectura configurables (`HTTP_CONNECT_TIMEOUT_SECONDS`, `HTTP_READ_TIMEOUT_SECONDS`).
 - Todas las respuestas incluyen `X-Request-Id`; un valor entrante válido se propaga y el resto se reemplaza por un UUID. El identificador se registra en logs y nunca incluye datos personales.

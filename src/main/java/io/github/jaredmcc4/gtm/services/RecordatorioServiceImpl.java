@@ -26,6 +26,7 @@ public class RecordatorioServiceImpl implements RecordatorioService {
 
     private final RecordatorioRepository recordatorioRepository;
     private final TareaRepository tareaRepository;
+    private final LimitesUsoService limitesUsoService;
 
     @Override
     public List<Recordatorio> listarPorUsuario(Long usuarioId) {
@@ -51,6 +52,7 @@ public class RecordatorioServiceImpl implements RecordatorioService {
         if (programadoPara == null || !programadoPara.isAfter(ahora)) {
             throw new IllegalArgumentException("La fecha del recordatorio debe ser futura.");
         }
+        limitesUsoService.verificarNuevoRecordatorio(tareaId);
         Recordatorio recordatorio = Recordatorio.builder()
                 .tarea(tarea)
                 .programadoPara(programadoPara)

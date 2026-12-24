@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +40,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
     private final AdjuntoRepository adjuntoRepository;
     private final TareaService tareaService;
     private final LimitesUsoService limitesUsoService;
+    private final ArchivosAdjuntos archivosAdjuntos;
 
     @Value("${app.upload.dir}")
     private String uploadDir;
@@ -55,7 +57,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
 
         limitesUsoService.bloquearCuenta(usuarioId);
         Tarea tarea = tareaService.obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
-        limitesUsoService.verificarNuevoAdjunto(tareaId);
+        limitesUsoService.verificarNuevoAdjunto(tareaId, usuarioId, file.getSize());
 
         String nombreArchivo = generarNombreUnico(file.getOriginalFilename());
         Path directorioUsuario = directorioBase().resolve(usuarioId.toString()).normalize();
@@ -107,14 +109,8 @@ public class AdjuntoServiceImpl implements AdjuntoService {
         log.info("Eliminando adjunto ID: {} Usuario ID: {}", adjuntoId, usuarioId);
         Adjunto adjunto = obtenerAdjuntoPorId(adjuntoId, usuarioId);
 
-        Path ruta = resolverRutaAlmacenada(adjunto.getPath());
-        try {
-            Files.deleteIfExists(ruta);
-            adjuntoRepository.delete(adjunto);
-        } catch (IOException e) {
-            log.error("Error al eliminar el archivo adjunto: {}", e.getClass().getSimpleName());
-            throw new AlmacenamientoException("Error al eliminar el archivo", e);
-        }
+        adjuntoRepository.delete(adjunto);
+        archivosAdjuntos.borrarTrasConfirmar(Collections.singletonList(adjunto.getPath()));
     }
 
     /**

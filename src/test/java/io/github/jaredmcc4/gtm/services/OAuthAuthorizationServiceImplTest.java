@@ -65,7 +65,8 @@ class OAuthAuthorizationServiceImplTest {
 
         service = new OAuthAuthorizationServiceImpl(
                 oauthProperties, providerClient, estadoRepository,
-                identidadRepository, usuarioRepository, rolRepository, passwordEncoder);
+                identidadRepository, usuarioRepository, rolRepository, passwordEncoder,
+                org.springframework.transaction.support.TransactionOperations.withoutTransaction());
         ReflectionTestUtils.setField(service, "stateExpirationMinutes", 10L);
     }
 

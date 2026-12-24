@@ -32,6 +32,7 @@ public class Adjunto {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     @JoinColumn(name = "tarea_id", nullable = false)
     private Tarea tarea;
 

@@ -48,9 +48,13 @@ public class SesionServiceImpl implements SesionService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final RateLimiterService rateLimiterService;
 
     private static final long ACCESO_MS = Duration.ofMinutes(15).toMillis();
     private static final int MAX_SESIONES = 10;
+
+    /** BCrypt de costo 12 sin cuenta asociada; no concede acceso aunque coincida. */
+    private static final String HASH_SIN_CUENTA = "$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
 
     @Value("${jwt.expiration}")
     private long jwtExpiration;
@@ -61,8 +65,12 @@ public class SesionServiceImpl implements SesionService {
     @Override
     @Transactional
     public SesionTokens iniciarSesion(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail())
-                .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas."));
+        rateLimiterService.exigirCupoDeLogin(request.getEmail());
+        Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail()).orElseGet(() -> {
+            // Mismo trabajo que con una cuenta real: el tiempo no delata si existe.
+            passwordEncoder.matches(request.getPassword(), HASH_SIN_CUENTA);
+            throw new BadCredentialsException("Credenciales inválidas.");
+        });
 
         if (!usuario.isActivo() || !passwordEncoder.matches(request.getPassword(), usuario.getContrasenaHash())) {
             throw new BadCredentialsException("Credenciales inválidas.");

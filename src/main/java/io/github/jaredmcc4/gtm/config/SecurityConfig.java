@@ -4,6 +4,7 @@ import tools.jackson.databind.ObjectMapper;
 import io.github.jaredmcc4.gtm.controller.ApiV1DeprecationFilter;
 import io.github.jaredmcc4.gtm.controller.RateLimitFilter;
 import io.github.jaredmcc4.gtm.controller.RequestCorrelationFilter;
+import io.github.jaredmcc4.gtm.controller.RequestSizeFilter;
 import io.github.jaredmcc4.gtm.services.RateLimiterService;
 import io.github.jaredmcc4.gtm.util.JwtKeyUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -92,6 +93,11 @@ public class SecurityConfig {
     @Bean
     public ApiV1DeprecationFilter apiV1DeprecationFilter() {
         return new ApiV1DeprecationFilter();
+    }
+
+    @Bean
+    public RequestSizeFilter requestSizeFilter(ObjectMapper objectMapper) {
+        return new RequestSizeFilter(objectMapper);
     }
 
     @Bean

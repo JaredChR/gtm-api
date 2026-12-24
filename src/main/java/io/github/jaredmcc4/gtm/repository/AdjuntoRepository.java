@@ -2,6 +2,8 @@ package io.github.jaredmcc4.gtm.repository;
 
 import io.github.jaredmcc4.gtm.domain.Adjunto;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +21,14 @@ public interface AdjuntoRepository extends JpaRepository<Adjunto, Long> {
      */
     public List<Adjunto> findByTareaId(Long tareaId);
 
+    /** Solo las rutas: con las entidades cargadas, Hibernate impediría borrar su tarea. */
+    @Query("SELECT a.path FROM Adjunto a WHERE a.tarea.id = :tareaId")
+    List<String> findPathsByTareaId(@Param("tareaId") Long tareaId);
+
     long countByTareaId(Long tareaId);
+
+    @Query("SELECT COALESCE(SUM(a.sizeBytes), 0) FROM Adjunto a WHERE a.tarea.usuario.id = :usuarioId")
+    long sumarBytesPorUsuarioId(@Param("usuarioId") Long usuarioId);
 
     /**
      * Busca un adjunto perteneciente a un usuario dado.

@@ -18,17 +18,11 @@ import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
-import java.util.Locale;
 
 @Slf4j
 @Service
@@ -47,9 +41,7 @@ public class CuentaServiceImpl implements CuentaService {
     private final TokenRecuperacionRepository tokenRecuperacionRepository;
     private final IdentidadOAuthRepository identidadOAuthRepository;
     private final EstadoOAuthRepository estadoOAuthRepository;
-
-    @Value("${app.upload.dir}")
-    private String uploadDir;
+    private final ArchivosAdjuntos archivosAdjuntos;
 
     @Override
     @Transactional
@@ -63,9 +55,7 @@ public class CuentaServiceImpl implements CuentaService {
         List<Tarea> tareas = tareaRepository.findAllByUsuarioId(usuarioId);
         for (Tarea tarea : tareas) {
             List<Adjunto> adjuntos = adjuntoRepository.findByTareaId(tarea.getId());
-            for (Adjunto adjunto : adjuntos) {
-                borrarArchivoSeguro(adjunto.getPath());
-            }
+            archivosAdjuntos.borrarTrasConfirmar(adjuntos.stream().map(Adjunto::getPath).toList());
             adjuntoRepository.deleteAll(adjuntos);
             recordatorioRepository.deleteByTareaId(tarea.getId());
             subtareaRepository.deleteAll(subtareaRepository.findByTareaId(tarea.getId()));
@@ -80,20 +70,5 @@ public class CuentaServiceImpl implements CuentaService {
         usuarioRepository.delete(usuario);
         usuarioRepository.flush();
         log.info("Cuenta eliminada para usuario ID: {}", usuarioId);
-    }
-
-    private void borrarArchivoSeguro(String path) {
-        if (path == null || path.isBlank()) {
-            return;
-        }
-        try {
-            Path base = Paths.get(uploadDir).toAbsolutePath().normalize();
-            Path archivo = Paths.get(path).toAbsolutePath().normalize();
-            if (archivo.startsWith(base)) {
-                Files.deleteIfExists(archivo);
-            }
-        } catch (IOException | RuntimeException e) {
-            log.warn("No se pudo eliminar un archivo adjunto de la cuenta: {}", e.getClass().getSimpleName());
-        }
     }
 }

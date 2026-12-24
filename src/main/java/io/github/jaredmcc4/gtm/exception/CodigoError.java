@@ -16,6 +16,7 @@ public final class CodigoError {
     public static final String ACCESS_DENIED = "ACCESS_DENIED";
     public static final String CONCURRENT_MODIFICATION = "CONCURRENT_MODIFICATION";
     public static final String FILE_TOO_LARGE = "FILE_TOO_LARGE";
+    public static final String PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE";
     public static final String RATE_LIMITED = "RATE_LIMITED";
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
 
@@ -34,6 +35,9 @@ public final class CodigoError {
     public static final String TASK_DAILY_LIMIT_REACHED = "TASK_DAILY_LIMIT_REACHED";
     public static final String LABEL_LIMIT_REACHED = "LABEL_LIMIT_REACHED";
     public static final String ATTACHMENT_LIMIT_REACHED = "ATTACHMENT_LIMIT_REACHED";
+    public static final String STORAGE_LIMIT_REACHED = "STORAGE_LIMIT_REACHED";
+    public static final String SUBTASK_LIMIT_REACHED = "SUBTASK_LIMIT_REACHED";
+    public static final String REMINDER_LIMIT_REACHED = "REMINDER_LIMIT_REACHED";
 
     public static final String OAUTH_STATE_INVALID = "OAUTH_STATE_INVALID";
     public static final String OAUTH_EMAIL_ACCOUNT_EXISTS = "OAUTH_EMAIL_ACCOUNT_EXISTS";

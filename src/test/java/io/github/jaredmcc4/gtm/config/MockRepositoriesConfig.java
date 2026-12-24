@@ -72,4 +72,9 @@ public class MockRepositoriesConfig {
     public EstadoOAuthRepository estadoOAuthRepository() {
         return Mockito.mock(EstadoOAuthRepository.class);
     }
+
+    @Bean
+    public org.springframework.transaction.support.TransactionOperations transactionOperations() {
+        return org.springframework.transaction.support.TransactionOperations.withoutTransaction();
+    }
 }

@@ -64,7 +64,7 @@ class ObjectAuthorizationRegressionTest {
         when(tareaRepository.findByIdAndUsuarioId(5L, 1L)).thenReturn(Optional.of(tarea));
         when(subtareaRepository.save(any(Subtarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Subtarea creada = new SubtareaServiceImpl(tareaRepository, subtareaRepository)
+        Subtarea creada = new SubtareaServiceImpl(tareaRepository, subtareaRepository, org.mockito.Mockito.mock(LimitesUsoService.class))
                 .crearSubtarea(5L, conIdAjeno, 1L);
 
         assertThat(creada.getId()).isNull();

@@ -6,10 +6,13 @@ import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
+import io.github.jaredmcc4.gtm.util.TrasConfirmar;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.task.AsyncTaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -40,6 +43,8 @@ public class RecoveryServiceImpl implements RecoveryService {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final RateLimiterService rateLimiterService;
+    private final AsyncTaskExecutor applicationTaskExecutor;
 
     @Value("${app.password-reset.expiration-minutes:30}")
     private long expirationMinutes;
@@ -61,6 +66,11 @@ public class RecoveryServiceImpl implements RecoveryService {
                 log.info("Solicitud de recuperación para cuenta no activa");
                 return;
             }
+            // La respuesta es la misma: revelar el límite confirmaría que la cuenta existe.
+            if (!rateLimiterService.permitirRecuperacion(usuario.getId())) {
+                log.warn("Límite de correos de recuperación alcanzado para usuario ID: {}", usuario.getId());
+                return;
+            }
             LocalDateTime ahora = TiempoUtc.ahora();
             tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuario.getId(), ahora);
             String rawToken = generarToken();
@@ -70,7 +80,8 @@ public class RecoveryServiceImpl implements RecoveryService {
                     .expiresAt(ahora.plusMinutes(expirationMinutes))
                     .build();
             tokenRecuperacionRepository.save(token);
-            enviarCorreoRecuperacion(usuario, rawToken);
+            String destinatario = usuario.getEmail();
+            TrasConfirmar.ejecutar(() -> enviarEnSegundoPlano(destinatario, rawToken));
             log.info("Solicitud de recuperación procesada para usuario ID: {}", usuario.getId());
         }, () -> log.info("Solicitud de recuperación para correo no registrado"));
     }
@@ -100,7 +111,19 @@ public class RecoveryServiceImpl implements RecoveryService {
         log.info("Contraseña restablecida para usuario ID: {}", usuario.getId());
     }
 
-    private void enviarCorreoRecuperacion(Usuario usuario, String rawToken) {
+    /**
+     * El SMTP puede tardar segundos: no debe retener la conexión a la base ni
+     * delatar, por la demora de la respuesta, qué correos están registrados.
+     */
+    private void enviarEnSegundoPlano(String destinatario, String rawToken) {
+        try {
+            applicationTaskExecutor.execute(() -> enviarCorreoRecuperacion(destinatario, rawToken));
+        } catch (TaskRejectedException e) {
+            log.warn("No se pudo encolar el correo de recuperación");
+        }
+    }
+
+    private void enviarCorreoRecuperacion(String destinatario, String rawToken) {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
             log.warn("Servicio de correo no configurado; no se envió el correo de recuperación");
@@ -108,7 +131,7 @@ public class RecoveryServiceImpl implements RecoveryService {
         }
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
-        message.setTo(usuario.getEmail());
+        message.setTo(destinatario);
         message.setSubject("GTM — Recuperación de contraseña");
         message.setText("Solicitaste restablecer tu contraseña. Enlace válido por "
                 + expirationMinutes + " minutos:\n\n"

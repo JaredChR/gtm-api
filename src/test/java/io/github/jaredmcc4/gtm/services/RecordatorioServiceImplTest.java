@@ -31,6 +31,9 @@ class RecordatorioServiceImplTest {
 
     @Mock private RecordatorioRepository recordatorioRepository;
     @Mock private TareaRepository tareaRepository;
+    @Mock
+    private LimitesUsoService limitesUsoService;
+
     @InjectMocks private RecordatorioServiceImpl service;
 
     private Tarea tarea(Long id, Tarea.EstadoTarea estado) {
