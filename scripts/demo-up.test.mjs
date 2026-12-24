@@ -1,6 +1,9 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import net from "node:net";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -182,3 +185,76 @@ test("buildDemoEnv agrega la URL local si no hay CORS configurado", () => {
   assert.equal(env.CORS_ALLOWED_ORIGINS, "http://localhost:3000");
   assert.equal(env.NEXT_PUBLIC_APP_URL, "http://localhost:3000");
 });
+
+const composeDisponible =
+  spawnSync("docker", ["compose", "version"], { encoding: "utf8" }).status === 0;
+
+// Resuelve los args de build del frontend sin leer el .env real del equipo.
+function argsDelFrontend(lineas) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "gtm-demo-"));
+  try {
+    const envFile = path.join(dir, "demo.env");
+    writeFileSync(
+      envFile,
+      [
+        "DB_NAME=x",
+        "DB_USERNAME=x",
+        "DB_PASSWORD=x",
+        "DB_ROOT_PASSWORD=x",
+        "JWT_KEY=x",
+        ...lineas,
+      ].join("\n"),
+    );
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([clave]) => !/^(NEXT_PUBLIC_|GOOGLE_|GITHUB_)/.test(clave),
+      ),
+    );
+    const result = spawnSync(
+      "docker",
+      [
+        "compose",
+        "--env-file",
+        envFile,
+        "-f",
+        "docker-compose.yml",
+        "-f",
+        "docker-compose.demo.yml",
+        "config",
+        "--format",
+        "json",
+      ],
+      { cwd: repoRootForTest(), encoding: "utf8", env },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout).services.frontend.build.args;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test(
+  "la demo reutiliza los client ID del backend para el frontend",
+  { skip: !composeDisponible },
+  () => {
+    const args = argsDelFrontend([
+      "GOOGLE_CLIENT_ID=google-id",
+      "GITHUB_CLIENT_ID=github-id",
+    ]);
+    assert.equal(args.NEXT_PUBLIC_GOOGLE_CLIENT_ID, "google-id");
+    assert.equal(args.NEXT_PUBLIC_GITHUB_CLIENT_ID, "github-id");
+  },
+);
+
+test(
+  "un NEXT_PUBLIC_*_CLIENT_ID explícito prevalece en la demo",
+  { skip: !composeDisponible },
+  () => {
+    const args = argsDelFrontend([
+      "GOOGLE_CLIENT_ID=backend-id",
+      "NEXT_PUBLIC_GOOGLE_CLIENT_ID=frontend-id",
+    ]);
+    assert.equal(args.NEXT_PUBLIC_GOOGLE_CLIENT_ID, "frontend-id");
+    assert.equal(args.NEXT_PUBLIC_GITHUB_CLIENT_ID, "");
+  },
+);

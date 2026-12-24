@@ -85,11 +85,38 @@ Configuración coherente esperada:
 - Frontend construido con `NEXT_PUBLIC_API_BASE_URL=https://<dominio>/api/v2`,
   `NEXT_PUBLIC_APP_URL=https://<dominio>`, `NEXT_PUBLIC_APP_ENV=production` y
   site key real de Turnstile (la clave de prueba se rechaza en `production`).
+  Con OAuth, también los client ID públicos (sección 3.1).
 - Backend con `APP_WEB_URL=https://<dominio>`, `CORS_ALLOWED_ORIGINS=https://<dominio>`,
   `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=Lax`, `TURNSTILE_ENABLED=true` y
   redirect URIs HTTPS si OAuth está activo.
 - Firewall del host: permitir solo 80/443 públicos; MySQL y los puertos
   3000/2828 escuchan únicamente en loopback o red interna de Docker.
+
+### 3.1. OAuth con Google y GitHub (opcional)
+
+Usar un cliente OAuth distinto para producción y para desarrollo local, de modo
+que cada entorno tenga su propio secreto.
+
+| Entorno | Callback de Google | Callback de GitHub |
+|---|---|---|
+| Local | `http://localhost:3000/auth/callback/google` | `http://localhost:3000/auth/callback/github` |
+| Producción | `https://<dominio>/auth/callback/google` | `https://<dominio>/auth/callback/github` |
+
+La URL debe coincidir exactamente, incluido el puerto. Si el lanzador de la demo
+elige otro puerto, registrar también ese.
+
+- **Google:** [Google Auth Platform](https://console.cloud.google.com/auth/clients),
+  cliente de tipo «Web application», campo *Authorized redirect URIs*. No se
+  necesitan orígenes JavaScript. En estado *Testing* solo entran los usuarios de
+  prueba; para producción, publicar la aplicación y registrar el dominio en
+  *Branding*.
+- **GitHub:** [OAuth apps](https://github.com/settings/developers). Añadir la URL
+  como *callback URL* (se admiten hasta 10) y dejar desactivado *wildcard matching*.
+
+El backend recibe `*_CLIENT_ID`, `*_CLIENT_SECRET` y `*_REDIRECT_URI`. La imagen
+del frontend necesita además `NEXT_PUBLIC_GOOGLE_CLIENT_ID` y
+`NEXT_PUBLIC_GITHUB_CLIENT_ID` **al construirse**; sin ellos no aparecen los
+botones. Nunca pasar un client secret al frontend.
 
 ## 4. Recursos y límites
 

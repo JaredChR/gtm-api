@@ -153,7 +153,7 @@ set local values:
 | `LIMIT_TASKS_PER_DAY`, `LIMIT_LABELS_PER_USER`, `LIMIT_ATTACHMENTS_PER_TASK` | Creation caps: 30, 30 and 10 by default |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY` | CAPTCHA; locally you can use the official test key |
 | `GOOGLE_*`, `GITHUB_*`, `OAUTH_STATE_EXPIRATION_MINUTES` | Optional OAuth in development |
-| `FRONTEND_PORT`, `NEXT_PUBLIC_*` | Integrated demo only (`docker-compose.demo.yml`); public build values |
+| `FRONTEND_PORT`, `NEXT_PUBLIC_*` | Integrated demo only (`docker-compose.demo.yml`); public build values; empty OAuth client IDs fall back to `GOOGLE_CLIENT_ID`/`GITHUB_CLIENT_ID` |
 
 Variables are resolved from the environment or `.env`; with Docker Compose only
 the variables listed explicitly under the `api` service `environment` are

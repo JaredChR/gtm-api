@@ -100,6 +100,14 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
     }
 
     @Override
+    public List<OAuthProvider> proveedoresVinculados(Long usuarioId) {
+        return identidadRepository.findByUsuarioId(usuarioId).stream()
+                .map(IdentidadOAuth::getProvider)
+                .sorted()
+                .toList();
+    }
+
+    @Override
     @Transactional
     public Usuario completar(
             OAuthProvider provider,

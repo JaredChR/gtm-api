@@ -2,12 +2,14 @@ package io.github.jaredmcc4.gtm.security;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import io.github.jaredmcc4.gtm.domain.IdentidadOAuth;
 import io.github.jaredmcc4.gtm.domain.Rol;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
 import io.github.jaredmcc4.gtm.dto.auth.OAuthUserInfo;
 import io.github.jaredmcc4.gtm.repository.EstadoOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.IdentidadOAuthRepository;
+import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.services.OAuthProviderClient;
@@ -32,10 +34,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -43,6 +48,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,12 +76,14 @@ class OAuthV2SessionIntegrationTest {
     @Autowired private IdentidadOAuthRepository identidadOAuthRepository;
     @Autowired private EstadoOAuthRepository estadoOAuthRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private RefreshTokenRepository refreshTokenRepository;
     @MockitoBean private OAuthProviderClient oauthProviderClient;
 
     private Rol rolUser;
 
     @BeforeEach
     void setUp() {
+        refreshTokenRepository.deleteAll();
         estadoOAuthRepository.deleteAll();
         identidadOAuthRepository.deleteAll();
         usuarioRepository.deleteAll();
@@ -285,6 +293,89 @@ class OAuthV2SessionIntegrationTest {
                 .findByProviderAndProviderSubject(OAuthProvider.GOOGLE, "google-sub-link")
                 .orElseThrow();
         assertThat(identidad.getUsuario().getId()).isEqualTo(local.getId());
+    }
+
+    @Test
+    @DisplayName("lista solo los proveedores vinculados a la cuenta autenticada")
+    void listaProveedoresVinculadosDeLaCuentaPropia() throws Exception {
+        Usuario propio = crearUsuarioLocal("propio@example.com");
+        Usuario ajeno = crearUsuarioLocal("ajeno@example.com");
+        identidadOAuthRepository.save(IdentidadOAuth.builder()
+                .usuario(propio).provider(OAuthProvider.GITHUB).providerSubject("gh-propio").build());
+        identidadOAuthRepository.save(IdentidadOAuth.builder()
+                .usuario(ajeno).provider(OAuthProvider.GOOGLE).providerSubject("google-ajeno").build());
+        SesionData sesion = iniciarSesionLocal(csrf(), "propio@example.com");
+
+        mockMvc.perform(get("/api/v2/auth/identidades").cookie(sesion.access()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0]").value("GITHUB"))
+                .andExpect(content().string(not(containsString("gh-propio"))));
+    }
+
+    @Test
+    @DisplayName("el listado de proveedores exige sesión")
+    void listarProveedoresExigeSesion() throws Exception {
+        mockMvc.perform(get("/api/v2/auth/identidades"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("vincular sustituye la sesión actual en vez de dejar una duplicada")
+    void vincularRevocaLaSesionAnterior() throws Exception {
+        crearUsuarioLocal("local@example.com");
+        CsrfData csrf = csrf();
+        SesionData sesion = iniciarSesionLocal(csrf, "local@example.com");
+
+        MvcResult linkStart = mockMvc.perform(post("/api/v2/auth/oauth/google/link/start")
+                        .cookie(sesion.access(), csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token()))
+                .andExpect(status().isOk())
+                .andReturn();
+        String url = objectMapper.readTree(linkStart.getResponse().getContentAsString())
+                .path("data").path("authorizationUrl").asText();
+        when(oauthProviderClient.intercambiarYObtenInfo(
+                eq(OAuthProvider.GOOGLE), any(), eq("link-code"), anyString(), anyString()))
+                .thenReturn(new OAuthUserInfo("local@example.com", "Local", "google-sub-unica"));
+
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(sesion.access(), sesion.refresh(), csrf.cookie(),
+                                linkStart.getResponse().getCookie("gtm_oauth_state"))
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "link-code", "state", queryParams(url).get("state")))))
+                .andExpect(status().isOk());
+
+        assertThat(refreshTokenRepository.findAll())
+                .filteredOn(token -> !Boolean.TRUE.equals(token.getRevoked()))
+                .hasSize(1);
+    }
+
+    private Usuario crearUsuarioLocal(String email) {
+        return usuarioRepository.save(Usuario.builder()
+                .email(email)
+                .contrasenaHash(passwordEncoder.encode(PASSWORD))
+                .nombreUsuario("Local")
+                .activo(true)
+                .roles(new HashSet<>(Set.of(rolUser)))
+                .build());
+    }
+
+    private SesionData iniciarSesionLocal(CsrfData csrf, String email) throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/v2/auth/login")
+                        .cookie(csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", email, "password", PASSWORD))))
+                .andExpect(status().isOk())
+                .andReturn();
+        return new SesionData(login.getResponse().getCookie("gtm_session"),
+                login.getResponse().getCookie("gtm_refresh"));
+    }
+
+    private record SesionData(Cookie access, Cookie refresh) {
     }
 
     private record CsrfData(Cookie cookie, String token) {

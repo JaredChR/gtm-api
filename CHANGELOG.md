@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file. The format 
 ## [Unreleased]
 
 ### Added
+- `GET /api/v2/auth/identidades` lista los proveedores OAuth vinculados a la cuenta. Completar un callback revoca la sesión previa del navegador en lugar de acumularla.
+- La demo integrada usa `GOOGLE_CLIENT_ID` y `GITHUB_CLIENT_ID` como client ID del frontend cuando los `NEXT_PUBLIC_*` están vacíos.
 - Limpieza diaria de refresh, enlaces de recuperación y estados OAuth a las 03:30 UTC. Política de retención y plan de activación en ADR-0012.
 - Topes configurables: 30 tareas nuevas por día, 30 etiquetas por cuenta y 10 archivos por tarea, con códigos de error propios. Límite de 120 escrituras por minuto y cuenta.
 
