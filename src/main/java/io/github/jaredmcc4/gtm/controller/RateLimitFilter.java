@@ -35,10 +35,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v1/auth/login",
             "/api/v1/auth/registro",
             "/api/v1/auth/oauth/login",
-            "/api/v1/auth/refresh",
             "/api/v2/auth/login",
             "/api/v2/auth/registro",
-            "/api/v2/auth/refresh",
             "/api/v2/auth/recuperacion",
             "/api/v2/auth/restablecer",
             "/api/v2/auth/oauth/google/start",
@@ -53,6 +51,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v2/auth/cuenta/eliminar"
     );
 
+    /**
+     * También por IP, pero con más cupo: el token es aleatorio y no se adivina, y toda
+     * visita sin sesión pasa por aquí. Un 429 cerraría la sesión de quien comparte red.
+     */
+    private static final Set<String> RUTAS_RENOVACION = Set.of("/api/v1/auth/refresh", "/api/v2/auth/refresh");
+
     private static final Set<String> METODOS_ESCRITURA = Set.of("POST", "PUT", "PATCH", "DELETE");
 
     private final RateLimiterService rateLimiterService;
@@ -60,6 +64,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Value("${app.rate-limit.enabled:true}")
     private boolean enabled;
+
+    @Value("${app.rate-limit.refresh-requests:300}")
+    private int maxRenovaciones;
 
     @Value("${app.rate-limit.write-requests:120}")
     private int maxEscrituras;
@@ -79,6 +86,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String ruta = ruta(request);
         if (RUTAS_LIMITADAS.contains(ruta)) {
             return rateLimiterService.permitir(request.getRemoteAddr() + "|" + ruta);
+        }
+        if (RUTAS_RENOVACION.contains(ruta)) {
+            return rateLimiterService.permitir(request.getRemoteAddr() + "|" + ruta, maxRenovaciones);
         }
         Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
         if (autenticacion == null || autenticacion instanceof AnonymousAuthenticationToken) {

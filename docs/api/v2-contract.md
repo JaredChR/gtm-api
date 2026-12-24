@@ -166,7 +166,8 @@ Otros estados usados: 200 y 201 en éxito; 405 y 415 (`INVALID_REQUEST`) para m�
 
 Límites y trazabilidad:
 
-- Los endpoints sensibles de autenticación (`login`, `registro`, `refresh`, `recuperación`, `restablecimiento`, OAuth, cambio de contraseña y eliminación de cuenta) limitan por IP remota y ruta (`app.rate-limit.auth-requests` por `app.rate-limit.auth-window-seconds`). El limitador en memoria es por instancia para la demo local.
+- Los endpoints sensibles de autenticación (`login`, `registro`, `recuperación`, `restablecimiento`, OAuth, cambio de contraseña y eliminación de cuenta) limitan por IP remota y ruta (`app.rate-limit.auth-requests` por `app.rate-limit.auth-window-seconds`). El limitador en memoria es por instancia para la demo local.
+- `refresh` limita también por IP y ruta, con cupo propio (`app.rate-limit.refresh-requests`, 300 por defecto): una red compartida no debe agotar la renovación de los demás.
 - Las escrituras autenticadas (`POST`, `PUT`, `PATCH`, `DELETE`) se limitan por cuenta en la misma ventana (`app.rate-limit.write-requests`, 120 por defecto).
 - Las lecturas autenticadas se limitan igual (`app.rate-limit.read-requests`, 600 por defecto).
 - El inicio de sesión se limita además por cuenta, sin importar la IP: 30 intentos cada 15 minutos (`app.rate-limit.login-per-account`). Alguien puede agotar ese cupo a propósito y retrasar el acceso de otra persona; las sesiones abiertas y OAuth no se ven afectados.

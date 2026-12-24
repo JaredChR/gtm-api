@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         properties = {
                 "app.rate-limit.enabled=true",
                 "app.rate-limit.auth-requests=2",
+                "app.rate-limit.refresh-requests=4",
                 "app.rate-limit.auth-window-seconds=60"
         }
 )
@@ -65,5 +66,21 @@ class RateLimitIntegrationTest {
         assertThat(bloqueado.getResponse().getContentAsString())
                 .contains("Demasiadas solicitudes")
                 .contains("\"codigo\":\"RATE_LIMITED\"");
+    }
+
+    @Test
+    @DisplayName("la renovación tiene su propio cupo: una IP compartida no cierra sesiones ajenas")
+    void deberiaLimitarLaRenovacionConCupoPropio() throws Exception {
+        MvcResult csrfResult = mockMvc.perform(get("/api/v2/auth/csrf")).andReturn();
+        Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+        String csrfToken = objectMapper.readTree(csrfResult.getResponse().getContentAsString())
+                .path("data").path("token").asText();
+
+        for (int intento = 0; intento < 4; intento++) {
+            mockMvc.perform(post("/api/v2/auth/refresh").cookie(csrfCookie).header("X-XSRF-TOKEN", csrfToken))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(post("/api/v2/auth/refresh").cookie(csrfCookie).header("X-XSRF-TOKEN", csrfToken))
+                .andExpect(status().isTooManyRequests());
     }
 }

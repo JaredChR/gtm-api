@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file. The format 
 - La conexión a la base se libera al terminar cada servicio (`spring.jpa.open-in-view=false`) y no se retiene durante las llamadas a OAuth ni al SMTP, que ahora tiene timeouts.
 
 ### Fixed
+- Renovar la sesión tiene un cupo propio de 300 por minuto e IP. Con el de 20, varias personas en la misma red podían perder la sesión.
 - Eliminar una tarea borra también sus archivos del disco (ADR-0003). El borrado ocurre tras confirmar la transacción.
 - JSON inválido, parámetros mal formados, rutas inexistentes y métodos no admitidos responden `4xx` en lugar de `500`.
 - El documento OpenAPI describe el payload real de cada respuesta v2 (antes 26 operaciones exponían un `ApiResponse` sin tipo) y documenta los errores con el sobre `ApiResponse` que emite la API, no con `ErrorResponse`. Los DTO de respuesta declaran sus campos obligatorios y anulables. Se elimina la clase `ErrorResponse`, que no se usaba.
