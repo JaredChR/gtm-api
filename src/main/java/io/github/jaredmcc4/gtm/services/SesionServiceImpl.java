@@ -12,6 +12,7 @@ import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,8 +54,8 @@ public class SesionServiceImpl implements SesionService {
     private static final long ACCESO_MS = Duration.ofMinutes(15).toMillis();
     private static final int MAX_SESIONES = 10;
 
-    /** BCrypt de costo 12 sin cuenta asociada; no concede acceso aunque coincida. */
-    private static final String HASH_SIN_CUENTA = "$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
+    /** Hash de un valor aleatorio desechado, para comparar cuando el correo no existe. */
+    private String hashSinCuenta;
 
     @Value("${jwt.expiration}")
     private long jwtExpiration;
@@ -62,13 +63,18 @@ public class SesionServiceImpl implements SesionService {
     @Value("${app.session.refresh-expiration-days:30}")
     private long refreshExpirationDays;
 
+    @PostConstruct
+    void prepararHashSinCuenta() {
+        hashSinCuenta = passwordEncoder.encode(generarRefreshToken());
+    }
+
     @Override
     @Transactional
     public SesionTokens iniciarSesion(LoginRequest request) {
         rateLimiterService.exigirCupoDeLogin(request.getEmail());
         Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail()).orElseGet(() -> {
             // Mismo trabajo que con una cuenta real: el tiempo no delata si existe.
-            passwordEncoder.matches(request.getPassword(), HASH_SIN_CUENTA);
+            passwordEncoder.matches(request.getPassword(), hashSinCuenta);
             throw new BadCredentialsException("Credenciales inválidas.");
         });
 

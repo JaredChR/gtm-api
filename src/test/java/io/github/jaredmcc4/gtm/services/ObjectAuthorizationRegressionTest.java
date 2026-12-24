@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -64,7 +65,7 @@ class ObjectAuthorizationRegressionTest {
         when(tareaRepository.findByIdAndUsuarioId(5L, 1L)).thenReturn(Optional.of(tarea));
         when(subtareaRepository.save(any(Subtarea.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Subtarea creada = new SubtareaServiceImpl(tareaRepository, subtareaRepository, org.mockito.Mockito.mock(LimitesUsoService.class))
+        Subtarea creada = new SubtareaServiceImpl(tareaRepository, subtareaRepository, mock(LimitesUsoService.class))
                 .crearSubtarea(5L, conIdAjeno, 1L);
 
         assertThat(creada.getId()).isNull();
