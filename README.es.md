@@ -154,7 +154,7 @@ define valores locales:
 | `LIMIT_TASKS_PER_DAY`, `LIMIT_LABELS_PER_USER`, `LIMIT_ATTACHMENTS_PER_TASK` | Topes de creación: 30, 30 y 10 por defecto |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SECRET_KEY` | CAPTCHA; en local puede usarse la clave oficial de prueba |
 | `GOOGLE_*`, `GITHUB_*`, `OAUTH_STATE_EXPIRATION_MINUTES` | OAuth opcional en desarrollo |
-| `FRONTEND_PORT`, `NEXT_PUBLIC_*` | Solo demo integrada (`docker-compose.demo.yml`); valores públicos de build |
+| `FRONTEND_PORT`, `NEXT_PUBLIC_*` | Solo demo integrada (`docker-compose.demo.yml`); valores públicos de build; los client ID de OAuth vacíos usan `GOOGLE_CLIENT_ID`/`GITHUB_CLIENT_ID` |
 
 Las variables se resuelven desde el entorno o `.env`; en Docker Compose solo se
 pasan las variables explícitas del `environment` del servicio `api`.

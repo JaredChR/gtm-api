@@ -15,6 +15,7 @@ JSON nunca contiene tokens de acceso ni refresh.
 | GET | `/api/v2/auth/oauth/{provider}/start` | Pública (Google/GitHub configurados) | 200 `{provider, authorizationUrl}` con PKCE S256 y state; cookie HttpOnly `gtm_oauth_state` |
 | POST | `/api/v2/auth/oauth/{provider}/link/start` | Cookie/CSRF + rol USER | 200 URL de autorización para vincular el proveedor a la cuenta actual; cookie de binding |
 | POST | `/api/v2/auth/oauth/{provider}/callback` | Pública + CSRF + cookie de binding (+ sesión si es vinculación) | 200 `UsuarioDto`; valida state/KPKE, crea o vincula identidad y emite cookies de sesión v2 |
+| GET | `/api/v2/auth/identidades` | Cookie + rol USER | 200 lista de proveedores vinculados a la cuenta (`GOOGLE`, `GITHUB`), sin identificadores externos |
 | GET | `/api/v2/auth/sesion` | Cookie de sesión | 200 `UsuarioDto` o 401 |
 | POST | `/api/v2/auth/refresh` | Cookie refresh + CSRF | 200 `UsuarioDto`; rota refresh |
 | POST | `/api/v2/auth/logout` | Pública + CSRF | 200; revoca refresh y limpia cookies |
@@ -43,7 +44,7 @@ Reglas de sesión:
 - Cambiar la contraseña (`PATCH /api/v2/usuarios/cambiar-password`) revoca todas las sesiones activas y los tokens de recuperación vigentes, y limpia las cookies del cliente.
 - `PUT /api/v2/usuarios/perfil` valida que `zonaHoraria` sea una zona IANA existente.
 - OAuth v2 lo gestiona el servidor: genera state aleatorio (hash SHA-256 en BD, caducidad 10 min, consumo atómico de un solo uso), binding de navegador en cookie HttpOnly, PKCE S256 y redirect URI exclusivamente desde configuración. El callback exige `code` y `state`, comprueba proveedor y binding, y usa el `code_verifier` guardado en servidor.
-- Solo se aceptan correos verificados del proveedor. La identidad externa se guarda en `identidades_oauth` con unicidad `(provider, provider_subject)` y `(usuario_id, provider)`; una colisión de correo con una cuenta local devuelve `409` sin vincular automáticamente. La vinculación a una cuenta existente solo ocurre desde una sesión autenticada mediante `/oauth/{provider}/link/start` + callback.
+- Solo se aceptan correos verificados del proveedor. La identidad externa se guarda en `identidades_oauth` con unicidad `(provider, provider_subject)` y `(usuario_id, provider)`; una colisión de correo con una cuenta local devuelve `409` sin vincular automáticamente. La vinculación a una cuenta existente solo ocurre desde una sesión autenticada mediante `/oauth/{provider}/link/start` + callback. Al completar un callback, la sesión previa del navegador se revoca y la sustituye la nueva.
 
 ## Recursos v2
 

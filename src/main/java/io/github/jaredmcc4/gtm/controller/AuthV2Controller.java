@@ -125,12 +125,20 @@ public class AuthV2Controller {
                         .build()));
     }
 
+    @Operation(summary = "Listar los proveedores OAuth vinculados a la cuenta autenticada")
+    @GetMapping("/identidades")
+    public ResponseEntity<ApiResponse<List<OAuthProvider>>> identidades(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.success("Proveedores vinculados",
+                oauthAuthorizationService.proveedoresVinculados(requireUsuarioId(jwt))));
+    }
+
     @Operation(summary = "Completar callback OAuth con state y PKCE")
     @PostMapping("/oauth/{provider}/callback")
     public ResponseEntity<ApiResponse<UsuarioDto>> oauthCallback(
             @PathVariable String provider,
             @Valid @RequestBody OAuthCallbackRequest request,
             @CookieValue(name = SesionCookieService.OAUTH_STATE_COOKIE, required = false) String bindingCookie,
+            @CookieValue(name = SesionCookieService.REFRESH_COOKIE, required = false) String refreshToken,
             @AuthenticationPrincipal Jwt jwt,
             HttpServletResponse response) {
         OAuthProvider providerEnum = parseProvider(provider);
@@ -138,6 +146,8 @@ public class AuthV2Controller {
         try {
             var usuario = oauthAuthorizationService.completar(
                     providerEnum, request.getCode(), request.getState(), bindingCookie, usuarioAutenticadoId);
+            // La nueva sesión sustituye a la de este navegador; no se acumulan.
+            sesionService.cerrarSesion(refreshToken);
             SesionTokens tokens = sesionService.iniciarSesionParaUsuario(usuario);
             cookieService.escribirCookies(response, tokens);
             return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(usuario)));
