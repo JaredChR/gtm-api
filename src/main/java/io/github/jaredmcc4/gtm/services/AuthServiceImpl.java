@@ -90,9 +90,11 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public JwtResponse autenticarUsuario(LoginRequest loginRequest) {
         log.info("Autenticando usuario");
-        rateLimiterService.exigirCupoDeLogin(loginRequest.getEmail());
+        rateLimiterService.exigirCupoDeLogin(loginRequest.getEmail(), false);
 
         Usuario usuario = usuarioRepository.findByEmail(loginRequest.getEmail())
+                // MySQL ignora acentos al comparar: una variante del correo tendría otro cupo.
+                .filter(u -> u.getEmail().equalsIgnoreCase(loginRequest.getEmail()))
                 .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas."));
 
         if (!passwordEncoder.matches(loginRequest.getPassword(), usuario.getContrasenaHash())) {

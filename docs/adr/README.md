@@ -18,6 +18,7 @@ registran en un ADR nuevo que la reemplace.
 | [ADR-0010](0010-calendario-retirada-api-v1.md) | Calendario de retirada de la API v1 | 2026-12-21 |
 | [ADR-0011](0011-sesiones-web.md) | Duración y revocación de sesiones web | 2026-12-21 |
 | [ADR-0012](0012-retencion.md) | Retención de datos y limpieza de credenciales | 2026-12-21 |
+| [ADR-0013](0013-navegadores-conocidos.md) | Navegadores conocidos y límite de login por cuenta | 2026-12-24 |
 
 La visión de componentes, datos y secuencias está en
 [`docs/architecture/overview.md`](../architecture/overview.md).

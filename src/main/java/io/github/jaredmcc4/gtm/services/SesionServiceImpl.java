@@ -70,9 +70,11 @@ public class SesionServiceImpl implements SesionService {
 
     @Override
     @Transactional
-    public SesionTokens iniciarSesion(LoginRequest request) {
-        rateLimiterService.exigirCupoDeLogin(request.getEmail());
-        Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail()).orElseGet(() -> {
+    public SesionTokens iniciarSesion(LoginRequest request, boolean dispositivoConocido) {
+        rateLimiterService.exigirCupoDeLogin(request.getEmail(), dispositivoConocido);
+        // MySQL ignora acentos al comparar: una variante del correo tendría otro cupo.
+        Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail())
+                .filter(u -> u.getEmail().equalsIgnoreCase(request.getEmail())).orElseGet(() -> {
             // Mismo trabajo que con una cuenta real: el tiempo no delata si existe.
             passwordEncoder.matches(request.getPassword(), hashSinCuenta);
             throw new BadCredentialsException("Credenciales inválidas.");

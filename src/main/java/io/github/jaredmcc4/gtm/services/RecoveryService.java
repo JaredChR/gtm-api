@@ -7,5 +7,6 @@ public interface RecoveryService {
 
     void solicitarRecuperacion(String email);
 
-    void restablecerPassword(String rawToken, String nuevaPassword);
+    /** @return el correo de la cuenta restablecida */
+    String restablecerPassword(String rawToken, String nuevaPassword);
 }
