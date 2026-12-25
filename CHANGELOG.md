@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Security
 - El límite de peticiones compara la ruta decodificada: `/auth/%6Cogin` lo evitaba. Se añade un límite de inicio de sesión y de correos de recuperación por cuenta, uno de lecturas, y se incluyen cambio de contraseña y eliminación de cuenta.
+- Agotar a propósito el cupo de login de una cuenta ya no bloquea a su titular en los navegadores donde entró antes, ni tras restablecer la contraseña (ADR-0013).
+- El login exige el correo exacto: MySQL ignora acentos y cada variante tenía su propio cupo.
 - Los cuerpos sin archivos de más de 256 KB se rechazan con `413` antes de deserializarlos.
 - El inicio de sesión con un correo inexistente tarda lo mismo que con uno registrado, y la recuperación no espera al servidor de correo.
 - El OAuth heredado de v1 rechaza correos que el proveedor declara sin verificar.

@@ -53,10 +53,13 @@ public class RateLimiterService {
     /**
      * Cuenta un intento de acceso contra una cuenta, exista o no, con
      * independencia de la IP: el límite por IP no frena un ataque distribuido.
+     * Los navegadores conocidos de la cuenta comparten un cupo aparte, que
+     * nadie más puede agotar.
      */
-    public void exigirCupoDeLogin(String email) {
+    public void exigirCupoDeLogin(String email, boolean dispositivoConocido) {
         String cuenta = email.trim().toLowerCase(Locale.ROOT);
-        if (activo && !permitir("login|" + cuenta, maxLoginsPorCuenta, ventanaCuentaSegundos)) {
+        String cupo = dispositivoConocido ? "login-conocido|" : "login|";
+        if (activo && !permitir(cupo + cuenta, maxLoginsPorCuenta, ventanaCuentaSegundos)) {
             throw new DemasiadasSolicitudesException(ventanaCuentaSegundos);
         }
     }

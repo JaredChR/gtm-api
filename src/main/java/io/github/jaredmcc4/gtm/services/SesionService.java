@@ -12,7 +12,7 @@ import java.util.List;
  */
 public interface SesionService {
 
-    SesionTokens iniciarSesion(LoginRequest request);
+    SesionTokens iniciarSesion(LoginRequest request, boolean dispositivoConocido);
 
     SesionTokens iniciarSesionParaUsuario(Usuario usuario);
 

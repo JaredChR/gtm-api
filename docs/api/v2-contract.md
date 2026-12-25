@@ -31,6 +31,7 @@ Cookies:
 
 - `gtm_session`: JWT de acceso, `HttpOnly`, `SameSite` configurable (`Lax` por defecto), `Secure` configurable (`COOKIE_SECURE=true` en HTTPS), `Path=/`.
 - `gtm_refresh`: token opaco de 256 bits, `HttpOnly`, `SameSite` configurable, `Path=/api/v2/auth`.
+- `gtm_device`: marca firmada del navegador conocido, 180 días, `HttpOnly`, `Path=/api/v2/auth`. No da acceso ([ADR-0013](../adr/0013-navegadores-conocidos.md)).
 - `XSRF-TOKEN`: cookie CSRF legible por el SPA; las escrituras deben enviar el mismo valor en `X-XSRF-TOKEN`.
 
 Reglas de sesión:
@@ -170,7 +171,7 @@ Límites y trazabilidad:
 - `refresh` limita también por IP y ruta, con cupo propio (`app.rate-limit.refresh-requests`, 300 por defecto): una red compartida no debe agotar la renovación de los demás.
 - Las escrituras autenticadas (`POST`, `PUT`, `PATCH`, `DELETE`) se limitan por cuenta en la misma ventana (`app.rate-limit.write-requests`, 120 por defecto).
 - Las lecturas autenticadas se limitan igual (`app.rate-limit.read-requests`, 600 por defecto).
-- El inicio de sesión se limita además por cuenta, sin importar la IP: 30 intentos cada 15 minutos (`app.rate-limit.login-per-account`). Alguien puede agotar ese cupo a propósito y retrasar el acceso de otra persona; las sesiones abiertas y OAuth no se ven afectados.
+- El inicio de sesión se limita además por cuenta, sin importar la IP: 30 intentos cada 15 minutos (`app.rate-limit.login-per-account`). Los navegadores donde la cuenta ya inició sesión usan un cupo aparte, así que agotarlo desde fuera no bloquea al titular en ellos ([ADR-0013](../adr/0013-navegadores-conocidos.md)).
 - La recuperación envía como máximo 3 correos por cuenta cada 15 minutos (`app.rate-limit.recovery-per-account`). La respuesta es idéntica al superarlo.
 - Los topes de cantidad (`app.limits.*`) solo impiden crear: lo existente por encima del tope se conserva. Cada cuenta serializa sus creaciones para que dos peticiones simultáneas no lo superen. Rigen también en `/api/v1`.
 - Las llamadas HTTP salientes (Turnstile/OAuth) usan timeouts de conexión y lectura configurables (`HTTP_CONNECT_TIMEOUT_SECONDS`, `HTTP_READ_TIMEOUT_SECONDS`).

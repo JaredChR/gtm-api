@@ -17,6 +17,7 @@ import io.github.jaredmcc4.gtm.exception.UnauthorizedException;
 import io.github.jaredmcc4.gtm.mapper.UsuarioMapper;
 import io.github.jaredmcc4.gtm.services.AuthService;
 import io.github.jaredmcc4.gtm.services.CuentaService;
+import io.github.jaredmcc4.gtm.services.DispositivoConocidoService;
 import io.github.jaredmcc4.gtm.services.OAuthAuthorizationService;
 import io.github.jaredmcc4.gtm.services.OAuthStartResult;
 import io.github.jaredmcc4.gtm.services.RecoveryService;
@@ -26,6 +27,7 @@ import io.github.jaredmcc4.gtm.services.TurnstileService;
 import io.github.jaredmcc4.gtm.services.UsuarioService;
 import io.github.jaredmcc4.gtm.util.JwtExtractorUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -63,6 +65,7 @@ public class AuthV2Controller {
     private final AuthService authService;
     private final SesionService sesionService;
     private final SesionCookieService cookieService;
+    private final DispositivoConocidoService dispositivoConocidoService;
     private final TurnstileService turnstileService;
     private final UsuarioService usuarioService;
     private final UsuarioMapper usuarioMapper;
@@ -85,8 +88,11 @@ public class AuthV2Controller {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<UsuarioDto>> login(
             @Valid @RequestBody LoginRequest request,
+            @Parameter(hidden = true)
+            @CookieValue(name = SesionCookieService.DEVICE_COOKIE, required = false) String dispositivo,
             HttpServletResponse response) {
-        SesionTokens tokens = sesionService.iniciarSesion(request);
+        SesionTokens tokens = sesionService.iniciarSesion(request,
+                dispositivoConocidoService.reconoce(request.getEmail(), dispositivo));
         cookieService.escribirCookies(response, tokens);
         return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(tokens.usuario())));
     }
@@ -248,8 +254,12 @@ public class AuthV2Controller {
 
     @Operation(summary = "Restablecer contraseña con token de un solo uso")
     @PostMapping("/restablecer")
-    public ResponseEntity<ApiResponse<Void>> restablecer(@Valid @RequestBody RestablecerPasswordRequest request) {
-        recoveryService.restablecerPassword(request.getToken(), request.getNuevaPassword());
+    public ResponseEntity<ApiResponse<Void>> restablecer(
+            @Valid @RequestBody RestablecerPasswordRequest request,
+            HttpServletResponse response) {
+        String email = recoveryService.restablecerPassword(request.getToken(), request.getNuevaPassword());
+        // Quien controla el buzón es el titular: puede entrar aunque el cupo esté agotado.
+        cookieService.escribirCookieDispositivo(response, email);
         return ResponseEntity.ok(ApiResponse.success("Contraseña restablecida", null));
     }
 
@@ -265,6 +275,7 @@ public class AuthV2Controller {
         Long usuarioId = JwtExtractorUtil.extractUsuarioId(jwt);
         cuentaService.eliminarCuenta(usuarioId, request.getPasswordActual());
         cookieService.limpiarCookies(response);
+        cookieService.limpiarCookieDispositivo(response);
         return ResponseEntity.ok(ApiResponse.success("Cuenta eliminada", null));
     }
 

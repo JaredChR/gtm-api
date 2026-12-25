@@ -88,7 +88,7 @@ public class RecoveryServiceImpl implements RecoveryService {
 
     @Override
     @Transactional
-    public void restablecerPassword(String rawToken, String nuevaPassword) {
+    public String restablecerPassword(String rawToken, String nuevaPassword) {
         if (!StringUtils.hasText(rawToken) || nuevaPassword == null || nuevaPassword.length() < 8 || nuevaPassword.length() > 72) {
             throw new IllegalArgumentException("Datos de recuperación inválidos.");
         }
@@ -109,6 +109,7 @@ public class RecoveryServiceImpl implements RecoveryService {
         tokenRecuperacionRepository.saveAndFlush(token);
         refreshTokenRepository.revokeAllActiveByUsuarioId(usuario.getId());
         log.info("Contraseña restablecida para usuario ID: {}", usuario.getId());
+        return usuario.getEmail();
     }
 
     /**
