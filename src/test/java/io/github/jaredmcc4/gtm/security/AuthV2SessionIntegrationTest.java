@@ -63,6 +63,15 @@ class AuthV2SessionIntegrationTest {
     }
 
     @Test
+    void laInactividadSeMideEnPeriodosDe24HorasUtc() {
+        Usuario usuario = usuarioRepository.findByEmailWithRoles(EMAIL).orElseThrow();
+        var inicial = sesiones.iniciarSesionParaUsuario(usuario);
+        assertThat(inicial.refreshTtl()).isEqualTo(java.time.Duration.ofDays(14));
+        var renovada = sesiones.renovarSesion(inicial.refreshToken());
+        assertThat(renovada.refreshTtl()).isEqualTo(java.time.Duration.ofDays(14));
+    }
+
+    @Test
     void rotarConservaElLimiteAbsoluto() {
         Usuario usuario = usuarioRepository.findByEmailWithRoles(EMAIL).orElseThrow();
         var primera = sesiones.iniciarSesionParaUsuario(usuario);

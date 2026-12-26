@@ -220,7 +220,7 @@ public class SesionServiceImpl implements SesionService {
         LocalDateTime limite = inicio.plusDays(Math.min(30, refreshExpirationDays));
         LocalDateTime inactividad = ahora.plusDays(14);
         LocalDateTime vence = limite.isBefore(inactividad) ? limite : inactividad;
-        Duration ttl = Duration.between(ahora, vence);
+        Duration ttl = Duration.between(TiempoUtc.aInstant(ahora), TiempoUtc.aInstant(vence));
         if (ttl.toSeconds() < 1) {
             throw sesionInvalida();
         }
