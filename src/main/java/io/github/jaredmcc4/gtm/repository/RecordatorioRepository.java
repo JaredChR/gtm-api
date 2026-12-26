@@ -1,6 +1,8 @@
 package io.github.jaredmcc4.gtm.repository;
 
 import io.github.jaredmcc4.gtm.domain.Recordatorio;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
@@ -18,8 +20,10 @@ public interface RecordatorioRepository extends JpaRepository<Recordatorio, Long
 
     Optional<Recordatorio> findByIdAndTareaUsuarioId(Long id, Long usuarioId);
 
-    List<Recordatorio> findByEstadoAndProgramadoParaLessThanEqual(
-            Recordatorio.EstadoRecordatorio estado, LocalDateTime limite);
+    /** Carga también la tarea: el procesador consulta su estado en cada recordatorio. */
+    @EntityGraph(attributePaths = "tarea")
+    List<Recordatorio> findByEstadoAndProgramadoParaLessThanEqualOrderByProgramadoParaAsc(
+            Recordatorio.EstadoRecordatorio estado, LocalDateTime limite, Limit maximo);
 
     long countByTareaId(Long tareaId);
 

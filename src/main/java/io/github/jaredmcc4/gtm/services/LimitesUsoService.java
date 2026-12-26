@@ -97,6 +97,7 @@ public class LimitesUsoService {
         }
     }
 
+    /** Requiere haber bloqueado la cuenta y comprobado que la tarea es suya. */
     public void verificarNuevaSubtarea(Long tareaId) {
         if (subtareaRepository.countByTareaId(tareaId) >= subtareasPorTarea) {
             throw new ReglaNegocioException(CodigoError.SUBTASK_LIMIT_REACHED,
@@ -104,6 +105,7 @@ public class LimitesUsoService {
         }
     }
 
+    /** Requiere haber bloqueado la cuenta y comprobado que la tarea es suya. */
     public void verificarNuevoRecordatorio(Long tareaId) {
         if (recordatorioRepository.countByTareaId(tareaId) >= recordatoriosPorTarea) {
             throw new ReglaNegocioException(CodigoError.REMINDER_LIMIT_REACHED,

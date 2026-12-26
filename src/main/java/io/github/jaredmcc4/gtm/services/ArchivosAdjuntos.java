@@ -28,6 +28,11 @@ public class ArchivosAdjuntos {
         }
     }
 
+    /** Llamar antes de escribir el archivo: cubre también un fallo al confirmar. */
+    public void borrarSiSeRevierte(String ruta) {
+        TrasConfirmar.compensarSiSeRevierte(() -> borrar(ruta));
+    }
+
     private void borrar(String ruta) {
         if (ruta == null || ruta.isBlank()) {
             return;

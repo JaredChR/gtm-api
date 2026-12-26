@@ -32,6 +32,9 @@ All notable changes to this project will be documented in this file. The format 
 - Eliminar una tarea borra también sus archivos del disco (ADR-0003). El borrado ocurre tras confirmar la transacción.
 - JSON inválido, parámetros mal formados, rutas inexistentes y métodos no admitidos responden `4xx` en lugar de `500`.
 - El documento OpenAPI describe el payload real de cada respuesta v2 (antes 26 operaciones exponían un `ApiResponse` sin tipo) y documenta los errores con el sobre `ApiResponse` que emite la API, no con `ErrorResponse`. Los DTO de respuesta declaran sus campos obligatorios y anulables. Se elimina la clase `ErrorResponse`, que no se usaba.
+- Crear recordatorios o subtareas a la vez ya no permite superar el tope por tarea.
+- Un archivo subido se borra del disco si la transacción no llega a confirmarse.
+- Los recordatorios vencidos se procesan en lotes de 200 y sin una consulta por tarea.
 
 ### Deprecated
 - `/api/v1/**` queda deprecada desde 2026-12-21; retirada prevista el 2027-04-20 (ADR-0010). Sus respuestas incluyen `Deprecation`, `Sunset` y `Link rel="deprecation"`.

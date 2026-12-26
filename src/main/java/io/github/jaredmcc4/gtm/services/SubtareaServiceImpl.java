@@ -32,6 +32,7 @@ public class SubtareaServiceImpl implements SubtareaService {
     @Override
     @Transactional
     public Subtarea crearSubtarea(Long tareaId, Subtarea subtarea, Long usuarioId) {
+        limitesUsoService.bloquearCuenta(usuarioId);
         Tarea tarea = tareaRepository.findByIdAndUsuarioId(tareaId, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada o no pertenece al usuario."));
         validarSubtarea(subtarea);
