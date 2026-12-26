@@ -76,15 +76,15 @@ class TareaServiceImplAdditionalTest {
     }
 
     @Test
-    @DisplayName("obtenerTareasPorUsuarioId debe delegar en el repositorio")
+    @DisplayName("obtenerTareasPorUsuarioId usa el mismo orden que el listado filtrado")
     void deberiaObtenerTareasPorUsuarioId() {
         Page<Tarea> page = new PageImpl<>(List.of(tarea), pageable, 1);
-        when(tareaRepository.findByUsuarioId(1L, pageable)).thenReturn(page);
+        FiltrosTarea sinFiltros = new FiltrosTarea(null, null, null, null, null, null);
+        when(tareaRepository.buscarConFiltros(1L, sinFiltros, pageable)).thenReturn(page);
 
         Page<Tarea> resultado = tareaService.obtenerTareasPorUsuarioId(1L, pageable);
 
         assertThat(resultado.getContent()).hasSize(1);
-        verify(tareaRepository).findByUsuarioId(1L, pageable);
     }
 
     @Test
