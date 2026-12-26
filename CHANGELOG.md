@@ -5,14 +5,22 @@ All notable changes to this project will be documented in this file. The format 
 ## [Unreleased]
 
 ### Security
+- Un enlace de recuperación solo puede consumirse una vez, incluso con dos solicitudes simultáneas. La vinculación OAuth comprueba la sesión también al volver del proveedor.
 - El límite de peticiones compara la ruta decodificada: `/auth/%6Cogin` lo evitaba. Se añade un límite de inicio de sesión y de correos de recuperación por cuenta, uno de lecturas, y se incluyen cambio de contraseña y eliminación de cuenta.
 - Agotar a propósito el cupo de login de una cuenta ya no bloquea a su titular en los navegadores donde entró antes, ni tras restablecer la contraseña (ADR-0013).
 - El login exige el correo exacto: MySQL ignora acentos y cada variante tenía su propio cupo.
 - Los cuerpos sin archivos de más de 256 KB se rechazan con `413` antes de deserializarlos.
 - El inicio de sesión con un correo inexistente tarda lo mismo que con uno registrado, y la recuperación no espera al servidor de correo.
 - El OAuth heredado de v1 rechaza correos que el proveedor declara sin verificar.
+- La cabecera `Forwarded` del cliente ya no evita el límite por IP (`server.forward-headers-strategy=native`).
+- Restablecer la contraseña por correo desvincula los proveedores OAuth, y vincular uno exige que la sesión siga abierta.
+- Cambiar la contraseña durante un inicio de sesión en curso impide que la anterior abra la sesión.
+- Cambiar de zona horaria no reinicia el tope diario de tareas: máximo el doble en 24 horas.
+- Las búsquedas, filtros y etiquetas limitan el tamaño de página; calendario, próximas y recordatorios tienen un máximo de filas.
+- Swagger y `/v3/api-docs` quedan desactivados en el perfil `prod`.
 
 ### Added
+- `DELETE /api/v2/auth/identidades/{provider}` desvincula un proveedor OAuth.
 - Topes de espacio por cuenta (200 MB), subtareas (100) y recordatorios (20) por tarea, con códigos propios.
 - `GET /api/v2/auth/identidades` lista los proveedores OAuth vinculados a la cuenta. Completar un callback revoca la sesión previa del navegador en lugar de acumularla.
 - La demo integrada usa `GOOGLE_CLIENT_ID` y `GITHUB_CLIENT_ID` como client ID del frontend cuando los `NEXT_PUBLIC_*` están vacíos.
@@ -27,6 +35,10 @@ All notable changes to this project will be documented in this file. The format 
 - La conexión a la base se libera al terminar cada servicio (`spring.jpa.open-in-view=false`) y no se retiene durante las llamadas a OAuth ni al SMTP, que ahora tiene timeouts.
 
 ### Fixed
+- Cerrar una sesión desde otro dispositivo, o superar las diez, ya no cierra todas cuando el dispositivo cerrado intenta renovar.
+- Renombrar un paso sin enviar `completada` ya no lo desmarca.
+- Las contraseñas de más de 72 bytes y las fechas fuera de 1000–9999 responden `400` con su motivo en lugar de `500`.
+- Eliminar una cuenta grande usa un número fijo de consultas y espera a las subidas en curso; el login no retiene conexiones durante BCrypt.
 - El listado ordenado por vencimiento deja al final las tareas sin fecha. MySQL las ponía primero y, con más de una página, ocultaban las entregas urgentes. El orden desempata por `id` para que la paginación no repita ni omita tareas.
 - Renovar la sesión tiene un cupo propio de 300 por minuto e IP. Con el de 20, varias personas en la misma red podían perder la sesión.
 - Eliminar una tarea borra también sus archivos del disco (ADR-0003). El borrado ocurre tras confirmar la transacción.

@@ -25,6 +25,9 @@ public interface AdjuntoRepository extends JpaRepository<Adjunto, Long> {
     @Query("SELECT a.path FROM Adjunto a WHERE a.tarea.id = :tareaId")
     List<String> findPathsByTareaId(@Param("tareaId") Long tareaId);
 
+    @Query("SELECT a.path FROM Adjunto a WHERE a.tarea.usuario.id = :usuarioId")
+    List<String> findPathsByUsuarioId(@Param("usuarioId") Long usuarioId);
+
     long countByTareaId(Long tareaId);
 
     @Query("SELECT COALESCE(SUM(a.sizeBytes), 0) FROM Adjunto a WHERE a.tarea.usuario.id = :usuarioId")

@@ -7,6 +7,7 @@ import io.github.jaredmcc4.gtm.domain.Rol;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
 import io.github.jaredmcc4.gtm.dto.auth.OAuthUserInfo;
+import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
 import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.exception.DuplicateResourceException;
 import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
@@ -61,6 +62,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
     private final RolRepository rolRepository;
     private final PasswordEncoder passwordEncoder;
     private final TransactionOperations transacciones;
+    private final SesionService sesiones;
 
     @Value("${app.oauth.state-expiration-minutes:10}")
     private long stateExpirationMinutes;
@@ -109,34 +111,51 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
                 .toList();
     }
 
+    @Override
+    @Transactional
+    public void desvincular(Long usuarioId, OAuthProvider provider) {
+        bloquearCuenta(usuarioId);
+        IdentidadOAuth identidad = identidadRepository.findByUsuarioIdAndProvider(usuarioId, provider)
+                .orElseThrow(() -> new ResourceNotFoundException("El proveedor no está vinculado a la cuenta."));
+        identidadRepository.delete(identidad);
+        log.info("Identidad OAuth {} desvinculada de usuario ID: {}", provider, usuarioId);
+    }
+
     /**
      * Consume el estado y resuelve la cuenta en transacciones separadas: entre
      * ambas se llama al proveedor, que no debe retener una conexión a la base.
      * El estado queda consumido aunque el proveedor falle.
      */
     @Override
-    public Usuario completar(
+    public SesionTokens completar(
             OAuthProvider provider,
             String code,
             String state,
             String bindingCookie,
-            Long usuarioAutenticadoId) {
+            Long usuarioAutenticadoId,
+            String refreshToken) {
         if (!StringUtils.hasText(code) || !StringUtils.hasText(state) || !StringUtils.hasText(bindingCookie)) {
             throw new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado.");
         }
         EstadoOAuth estado = transacciones.execute(
-                tx -> consumirEstado(provider, state, bindingCookie, usuarioAutenticadoId));
+                tx -> consumirEstado(provider, state, bindingCookie, usuarioAutenticadoId, refreshToken));
         OAuthUserInfo info = providerClient.intercambiarYObtenInfo(provider, validarConfiguracion(provider),
                 code, estado.getRedirectUri(), estado.getCodeVerifier());
 
         Long linkUsuarioId = estado.getLinkUsuarioId();
-        return transacciones.execute(tx -> linkUsuarioId != null
-                ? vincularIdentidad(linkUsuarioId, provider, info)
-                : resolverLogin(provider, info));
+        // El cierre o la recuperación pueden ocurrir mientras responde el proveedor.
+        // Confirmar el vínculo y sustituir la sesión en la misma transacción.
+        return transacciones.execute(tx -> {
+            Usuario usuario = linkUsuarioId != null
+                    ? vincularIdentidad(linkUsuarioId, provider, info, refreshToken)
+                    : resolverLogin(provider, info);
+            sesiones.cerrarSesion(refreshToken);
+            return sesiones.iniciarSesionParaUsuario(usuario);
+        });
     }
 
     private EstadoOAuth consumirEstado(
-            OAuthProvider provider, String state, String bindingCookie, Long usuarioAutenticadoId) {
+            OAuthProvider provider, String state, String bindingCookie, Long usuarioAutenticadoId, String refreshToken) {
         LocalDateTime ahora = TiempoUtc.ahora();
         EstadoOAuth estado = estadoRepository.findByStateHash(sha256Hex(state))
                 .orElseThrow(() -> new UnauthorizedException(CodigoError.OAUTH_STATE_INVALID, "Estado OAuth inválido o expirado."));
@@ -150,7 +169,7 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
 
         Long linkUsuarioId = estado.getLinkUsuarioId();
         if (linkUsuarioId != null
-                && (usuarioAutenticadoId == null || !linkUsuarioId.equals(usuarioAutenticadoId))) {
+                && (!linkUsuarioId.equals(usuarioAutenticadoId) || !sesiones.esSesionActiva(linkUsuarioId, refreshToken))) {
             throw new UnauthorizedException("Se requiere la sesión que inició la vinculación OAuth.");
         }
 
@@ -170,7 +189,11 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
             if (usuario == null || !usuario.isActivo()) {
                 throw new UnauthorizedException("El usuario está desactivado.");
             }
-            return usuario;
+            Usuario titular = bloquearCuenta(usuario.getId());
+            if (identidadRepository.findForUpdateByIdAndUsuarioId(identidad.getId(), titular.getId()).isEmpty()) {
+                throw new UnauthorizedException("El proveedor ya no está vinculado.");
+            }
+            return titular;
         }
 
         String email = info.email().trim().toLowerCase(Locale.ROOT);
@@ -209,9 +232,16 @@ public class OAuthAuthorizationServiceImpl implements OAuthAuthorizationService 
         return guardado;
     }
 
-    private Usuario vincularIdentidad(Long linkUsuarioId, OAuthProvider provider, OAuthUserInfo info) {
-        Usuario objetivo = usuarioRepository.findById(linkUsuarioId)
+    private Usuario bloquearCuenta(Long usuarioId) {
+        return usuarioRepository.bloquearParaSesion(usuarioId).filter(Usuario::isActivo)
                 .orElseThrow(() -> new UnauthorizedException("Usuario de la sesión no encontrado."));
+    }
+
+    private Usuario vincularIdentidad(Long linkUsuarioId, OAuthProvider provider, OAuthUserInfo info, String refreshToken) {
+        Usuario objetivo = bloquearCuenta(linkUsuarioId);
+        if (!sesiones.esSesionActiva(linkUsuarioId, refreshToken)) {
+            throw new UnauthorizedException("Se requiere la sesión que inició la vinculación OAuth.");
+        }
 
         IdentidadOAuth existente = identidadRepository
                 .findByProviderAndProviderSubject(provider, info.providerId())

@@ -40,6 +40,7 @@ public class SubtareaServiceImpl implements SubtareaService {
         // Un cliente nunca puede imponer el ID de una subtarea ajena existente.
         subtarea.setId(null);
         subtarea.setTarea(tarea);
+        subtarea.setCompletada(Boolean.TRUE.equals(subtarea.getCompletada()));
         return subtareaRepository.save(subtarea);
     }
 

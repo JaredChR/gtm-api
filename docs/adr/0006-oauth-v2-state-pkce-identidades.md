@@ -23,6 +23,11 @@ de autorizaciones y posibles colisiones con cuentas locales.
 - Una cuenta local existente con el mismo correo no se vincula
   automáticamente: devuelve `409`; la vinculación solo se permite desde una
   sesión autenticada mediante `/oauth/{provider}/link/start`.
+- Actualizado el 2026-12-26: completar la vinculación exige también el refresh
+  activo de esa cuenta, porque un JWT vale hasta 15 minutos después de cerrar
+  su sesión. `DELETE /api/v2/auth/identidades/{provider}` desvincula, y
+  restablecer la contraseña por correo desvincula todos los proveedores: uno
+  añadido por un intruso sobreviviría a la recuperación.
 
 ## Consecuencias
 

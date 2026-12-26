@@ -24,5 +24,7 @@ public interface EstadoOAuthRepository extends JpaRepository<EstadoOAuth, Long> 
     @Query("DELETE FROM EstadoOAuth e WHERE e.expiresAt < :limite")
     int deleteExpiredBefore(@Param("limite") LocalDateTime limite);
 
-    void deleteByLinkUsuarioId(Long linkUsuarioId);
+    @Modifying
+    @Query("DELETE FROM EstadoOAuth x WHERE x.linkUsuarioId = :usuarioId")
+    void deleteByLinkUsuarioId(@Param("usuarioId") Long usuarioId);
 }

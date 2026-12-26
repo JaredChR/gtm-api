@@ -16,12 +16,13 @@ JSON nunca contiene tokens de acceso ni refresh.
 | POST | `/api/v2/auth/oauth/{provider}/link/start` | Cookie/CSRF + rol USER | 200 URL de autorización para vincular el proveedor a la cuenta actual; cookie de binding |
 | POST | `/api/v2/auth/oauth/{provider}/callback` | Pública + CSRF + cookie de binding (+ sesión si es vinculación) | 200 `UsuarioDto`; valida state/KPKE, crea o vincula identidad y emite cookies de sesión v2 |
 | GET | `/api/v2/auth/identidades` | Cookie + rol USER | 200 lista de proveedores vinculados a la cuenta (`GOOGLE`, `GITHUB`), sin identificadores externos |
+| DELETE | `/api/v2/auth/identidades/{provider}` | Cookie/CSRF | 200; desvincula el proveedor de la cuenta propia; 404 si no estaba vinculado |
 | GET | `/api/v2/auth/sesion` | Cookie de sesión | 200 `UsuarioDto` o 401 |
 | POST | `/api/v2/auth/refresh` | Cookie refresh + CSRF | 200 `UsuarioDto`; rota refresh |
 | POST | `/api/v2/auth/logout` | Pública + CSRF | 200; revoca refresh y limpia cookies |
 | GET | `/api/v2/auth/csrf` | Pública | 200 `{headerName, token}` y cookie `XSRF-TOKEN` |
 | POST | `/api/v2/auth/recuperacion` | Pública + CSRF | 200 genérico; envía enlace de un solo uso si la cuenta existe |
-| POST | `/api/v2/auth/restablecer` | Pública + CSRF | 200; valida token vigente, cambia contraseña y revoca sesiones |
+| POST | `/api/v2/auth/restablecer` | Pública + CSRF | 200; valida token vigente, cambia contraseña, revoca sesiones y desvincula los proveedores OAuth |
 | POST | `/api/v2/auth/cuenta/eliminar` | Cookie/CSRF + contraseña actual | 200; elimina cuenta, datos, adjuntos y cookies |
 | GET | `/api/v2/auth/sesiones` | Cookie de sesión | 200 lista de sesiones activas (`id`, `creadaEn`, `expiraEn`, `actual`) |
 | DELETE | `/api/v2/auth/sesiones` | Cookie/CSRF | 200; revoca todas las sesiones activas y limpia cookies |
@@ -38,16 +39,22 @@ Reglas de sesión:
 
 - [ADR-0011](../adr/0011-sesiones-web.md): acceso de hasta 15 minutos; renovación hasta 14 días desde la última emisión, con límite absoluto de 30 días desde el login. Al abrir la undécima sesión web se revoca la más antigua. `creadaEn` conserva el inicio y `expiraEn` indica el vencimiento efectivo.
 - El refresh se persiste solo como hash SHA-256; cada uso rota el token y revoca el anterior.
-- Reutilizar un refresh revocado aún no caducado invalida todos los refresh del usuario. Un JWT ya emitido puede seguir siendo válido hasta su vencimiento.
+- Reutilizar un refresh ya rotado y no caducado invalida todos los refresh del usuario; uno de una sesión cerrada solo recibe `401`. Un JWT ya emitido puede seguir siendo válido hasta su vencimiento.
 - Los tokens de recuperación son aleatorios, se guardan como hash SHA-256, caducan a los 30 minutos por defecto y son de un solo uso; nunca se registran en logs.
 - El frontend usa `credentials: "include"` y reintenta una sola vez tras 401 mediante `/auth/refresh`.
 - El acceso v1 continúa usando `Authorization: Bearer`.
 - Cambiar la contraseña (`PATCH /api/v2/usuarios/cambiar-password`) revoca todas las sesiones activas y los tokens de recuperación vigentes, y limpia las cookies del cliente.
 - `PUT /api/v2/usuarios/perfil` valida que `zonaHoraria` sea una zona IANA existente.
 - OAuth v2 lo gestiona el servidor: genera state aleatorio (hash SHA-256 en BD, caducidad 10 min, consumo atómico de un solo uso), binding de navegador en cookie HttpOnly, PKCE S256 y redirect URI exclusivamente desde configuración. El callback exige `code` y `state`, comprueba proveedor y binding, y usa el `code_verifier` guardado en servidor.
-- Solo se aceptan correos verificados del proveedor. La identidad externa se guarda en `identidades_oauth` con unicidad `(provider, provider_subject)` y `(usuario_id, provider)`; una colisión de correo con una cuenta local devuelve `409` sin vincular automáticamente. La vinculación a una cuenta existente solo ocurre desde una sesión autenticada mediante `/oauth/{provider}/link/start` + callback. Al completar un callback, la sesión previa del navegador se revoca y la sustituye la nueva.
+- Solo se aceptan correos verificados del proveedor. La identidad externa se guarda en `identidades_oauth` con unicidad `(provider, provider_subject)` y `(usuario_id, provider)`; una colisión de correo con una cuenta local devuelve `409` sin vincular automáticamente. La vinculación a una cuenta existente solo ocurre desde una sesión autenticada mediante `/oauth/{provider}/link/start` + callback, que exige además el refresh activo de la cuenta. Al completar un callback, la sesión previa del navegador se revoca y la sustituye la nueva.
 
 ## Recursos v2
+
+Las contraseñas nuevas admiten hasta 72 bytes UTF-8. El enlace de recuperación
+es de un solo uso incluso ante solicitudes simultáneas. Las fechas deben quedar
+entre los años 1000 y 9999 al convertir a UTC. Las consultas paginadas admiten
+`page >= 0`, `size` de 1 a 100 y `page * size <= 2147483647`. El cupo de
+tareas del día local se complementa con el doble del cupo en 24 horas móviles.
 
 Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 
@@ -55,10 +62,10 @@ Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 - PUT/PATCH distingue campos ausentes de `null` explícito: `descripcion: null` y `fechaVencimiento: null` limpian el valor; `etiquetasIds: []` limpia etiquetas; omitir un campo lo conserva.
 - Las tareas incluyen `version` y usan bloqueo optimista: si dos ediciones concurrentes parten de la misma versión, la segunda recibe `409` sin sobrescribir silenciosamente.
 - PUT/PATCH acepta `version` opcional (ADR-0009). Si se envía y no coincide con la versión vigente, la API responde `409` con `codigo: CONCURRENT_MODIFICATION` y no aplica cambios. La respuesta de una edición correcta devuelve la versión incrementada, que el cliente debe reenviar en la siguiente edición. Omitir `version` conserva el comportamiento anterior (última escritura gana fuera de transacciones simultáneas).
-- `GET /api/v2/tareas/calendario?desde=ISO&hasta=ISO`: tareas con vencimiento en el rango (máximo 366 días), excluye canceladas y ordena por fecha ascendente; ambos extremos son obligatorios.
-- `GET /api/v2/tareas/proximas-vencer?dias=1..90`: excluye completadas y canceladas.
+- `GET /api/v2/tareas/calendario?desde=ISO&hasta=ISO`: tareas con vencimiento en el rango (máximo 366 días), excluye canceladas y ordena por fecha ascendente; ambos extremos son obligatorios. Devuelve 1000 tareas como máximo.
+- `GET /api/v2/tareas/proximas-vencer?dias=1..90`: excluye completadas y canceladas, por vencimiento ascendente y con 1000 tareas como máximo.
 - `GET /api/v2/usuarios/perfil`, `PUT /api/v2/usuarios/perfil` (`nombreUsuario`, `zonaHoraria` IANA validada), `PATCH /api/v2/usuarios/cambiar-password`.
-- `/api/v2/recordatorios`: `GET` lista los recordatorios propios; `GET /tarea/{tareaId}` y `POST /tarea/{tareaId}` (`programadoPara` futuro en UTC ISO-8601) operan sobre tareas propias abiertas; `PATCH /{id}/leer` marca leído un recordatorio notificado; `DELETE /{id}` elimina uno propio.
+- `/api/v2/recordatorios`: `GET` lista los recordatorios propios (hasta 500 pendientes o notificados y los 50 cerrados más recientes); `GET /tarea/{tareaId}` y `POST /tarea/{tareaId}` (`programadoPara` futuro en UTC ISO-8601) operan sobre tareas propias abiertas; `PATCH /{id}/leer` marca leído un recordatorio notificado; `DELETE /{id}` elimina uno propio.
 - `GET /api/v2/admin/health` (solo rol ADMIN): devuelve `status`, `checkedAt` y `components` con estados sanitizados; nunca expone detalles internos.
 - El procesador de recordatorios se ejecuta periódicamente (`app.reminders.poll-interval-ms`), marca cada aviso una sola vez (`PENDIENTE → NOTIFICADO`) y cancela los de tareas completadas o canceladas. Los avisos son internos; no se envían correos.
 - `/api/v2/etiquetas`, `/api/v2/subtareas`, `/api/v2/adjuntos`, `/api/v2/usuarios`.

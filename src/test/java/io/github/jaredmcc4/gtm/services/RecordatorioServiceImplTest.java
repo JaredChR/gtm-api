@@ -48,7 +48,7 @@ class RecordatorioServiceImplTest {
     void deberiaListar() {
         Recordatorio recordatorio = Recordatorio.builder()
                 .id(3L).tarea(tarea(5L, Tarea.EstadoTarea.PENDIENTE)).build();
-        when(recordatorioRepository.findByTareaUsuarioIdOrderByProgramadoParaAsc(1L))
+        when(recordatorioRepository.findByTareaUsuarioIdAndEstadoInOrderByProgramadoParaAsc(eq(1L), any(), any()))
                 .thenReturn(List.of(recordatorio));
         when(tareaRepository.findByIdAndUsuarioId(5L, 1L))
                 .thenReturn(Optional.of(tarea(5L, Tarea.EstadoTarea.PENDIENTE)));

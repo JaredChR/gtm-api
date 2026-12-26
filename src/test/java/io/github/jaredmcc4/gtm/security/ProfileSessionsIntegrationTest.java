@@ -123,15 +123,20 @@ class ProfileSessionsIntegrationTest {
                 .andExpect(status().isOk());
 
         // La sesión actual sigue vigente tras revocar la otra.
-        mockMvc.perform(post("/api/v2/auth/refresh")
+        Cookie renovado = mockMvc.perform(post("/api/v2/auth/refresh")
                         .cookie(csrf.cookie(), refresh1)
                         .header("X-XSRF-TOKEN", csrf.token()))
-                .andExpect(status().isOk());
-        // La sesión revocada ya no renueva; su reutilización dispara revocación total.
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("gtm_refresh");
+        // El dispositivo cerrado intenta renovar con normalidad: no es un robo y no cierra las demás.
         mockMvc.perform(post("/api/v2/auth/refresh")
                         .cookie(csrf.cookie(), refresh2)
                         .header("X-XSRF-TOKEN", csrf.token()))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v2/auth/refresh")
+                        .cookie(csrf.cookie(), renovado)
+                        .header("X-XSRF-TOKEN", csrf.token()))
+                .andExpect(status().isOk());
     }
 
     @Test

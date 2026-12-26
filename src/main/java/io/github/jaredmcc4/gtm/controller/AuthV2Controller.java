@@ -138,6 +138,14 @@ public class AuthV2Controller {
                 oauthAuthorizationService.proveedoresVinculados(requireUsuarioId(jwt))));
     }
 
+    @Operation(summary = "Desvincular un proveedor OAuth de la cuenta autenticada")
+    @DeleteMapping("/identidades/{provider}")
+    public ResponseEntity<ApiResponse<Void>> desvincularIdentidad(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable String provider) {
+        oauthAuthorizationService.desvincular(requireUsuarioId(jwt), parseProvider(provider));
+        return ResponseEntity.ok(ApiResponse.success("Proveedor desvinculado", null));
+    }
+
     @Operation(summary = "Completar callback OAuth con state y PKCE")
     @PostMapping("/oauth/{provider}/callback")
     public ResponseEntity<ApiResponse<UsuarioDto>> oauthCallback(
@@ -148,15 +156,12 @@ public class AuthV2Controller {
             @AuthenticationPrincipal Jwt jwt,
             HttpServletResponse response) {
         OAuthProvider providerEnum = parseProvider(provider);
-        Long usuarioAutenticadoId = jwt != null ? JwtExtractorUtil.extractUsuarioId(jwt) : null;
+        Long usuarioJwt = jwt != null ? JwtExtractorUtil.extractUsuarioId(jwt) : null;
         try {
-            var usuario = oauthAuthorizationService.completar(
-                    providerEnum, request.getCode(), request.getState(), bindingCookie, usuarioAutenticadoId);
-            // La nueva sesión sustituye a la de este navegador; no se acumulan.
-            sesionService.cerrarSesion(refreshToken);
-            SesionTokens tokens = sesionService.iniciarSesionParaUsuario(usuario);
+            SesionTokens tokens = oauthAuthorizationService.completar(
+                    providerEnum, request.getCode(), request.getState(), bindingCookie, usuarioJwt, refreshToken);
             cookieService.escribirCookies(response, tokens);
-            return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(usuario)));
+            return ResponseEntity.ok(ApiResponse.success("Sesión iniciada", usuarioMapper.toDto(tokens.usuario())));
         } finally {
             cookieService.limpiarCookieOAuth(response);
         }

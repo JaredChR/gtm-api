@@ -15,6 +15,7 @@ import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Hibernate;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -38,6 +39,9 @@ public class TareaServiceImpl implements TareaService {
 
     /** La interfaz admite 2000; el margen conserva textos antiguos sin llegar al tope de TEXT. */
     private static final int MAX_DESCRIPCION = 10_000;
+
+    /** Tope de las vistas sin paginar: muy por encima de un uso real y acotado en memoria. */
+    private static final Limit MAX_SIN_PAGINAR = Limit.of(1_000);
 
     private static final FiltrosTarea SIN_FILTROS = new FiltrosTarea(null, null, null, null, null, null);
 
@@ -81,7 +85,7 @@ public class TareaServiceImpl implements TareaService {
         LocalDateTime ahora = TiempoUtc.ahora();
         LocalDateTime limite = ahora.plusDays(cantidadDias);
         log.debug("Obteniendo tareas proximas a vencer Usuario ID: {} Desde: {} Hasta: {}", usuarioId, ahora, limite);
-        return conEtiquetas(tareaRepository.findProximasVencer(usuarioId, ahora, limite));
+        return conEtiquetas(tareaRepository.findProximasVencer(usuarioId, ahora, limite, MAX_SIN_PAGINAR));
     }
 
     @Override
@@ -173,6 +177,8 @@ public class TareaServiceImpl implements TareaService {
     @Transactional
     public void eliminarTarea(Long tareaId, Long usuarioId) {
         log.info("Eliminando tarea con ID: {} Usuario ID: {}", tareaId, usuarioId);
+        // Antes de leer las rutas: una subida en curso dejaría su archivo huérfano.
+        limitesUsoService.bloquearCuenta(usuarioId);
         Tarea tareaExistente = obtenerTareaPorIdYUsuarioId(tareaId, usuarioId);
         // La base elimina las filas en cascada; los archivos hay que borrarlos aparte.
         archivosAdjuntos.borrarTrasConfirmar(adjuntoRepository.findPathsByTareaId(tareaId));
@@ -211,7 +217,7 @@ public class TareaServiceImpl implements TareaService {
         }
         validarRango(desde, hasta);
         log.debug("Obteniendo tareas en rango Usuario ID: {} Desde: {} Hasta: {}", usuarioId, desde, hasta);
-        return conEtiquetas(tareaRepository.findEnRangoCalendario(usuarioId, desde, hasta));
+        return conEtiquetas(tareaRepository.findEnRangoCalendario(usuarioId, desde, hasta, MAX_SIN_PAGINAR));
     }
 
     private void validarRangoOpcional(LocalDateTime desde, LocalDateTime hasta) {

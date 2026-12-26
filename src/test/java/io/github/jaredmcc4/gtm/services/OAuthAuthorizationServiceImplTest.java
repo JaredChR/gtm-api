@@ -48,6 +48,7 @@ class OAuthAuthorizationServiceImplTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private RolRepository rolRepository;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private SesionService sesiones;
 
     private OAuthAuthorizationServiceImpl service;
     private OAuthProviderProperties oauthProperties;
@@ -66,7 +67,7 @@ class OAuthAuthorizationServiceImplTest {
         service = new OAuthAuthorizationServiceImpl(
                 oauthProperties, providerClient, estadoRepository,
                 identidadRepository, usuarioRepository, rolRepository, passwordEncoder,
-                org.springframework.transaction.support.TransactionOperations.withoutTransaction());
+                org.springframework.transaction.support.TransactionOperations.withoutTransaction(), sesiones);
         ReflectionTestUtils.setField(service, "stateExpirationMinutes", 10L);
     }
 
@@ -138,25 +139,25 @@ class OAuthAuthorizationServiceImplTest {
 
         when(estadoRepository.findByStateHash(sha256Hex("state-1")))
                 .thenReturn(Optional.of(estado("state-1", "bind-1", OAuthProvider.GOOGLE, pasado, null, null)));
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-1", "bind-1", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-1", "bind-1", null, null))
                 .isInstanceOf(UnauthorizedException.class);
 
         when(estadoRepository.findByStateHash(sha256Hex("state-2")))
                 .thenReturn(Optional.of(estado("state-2", "bind-1", OAuthProvider.GOOGLE, futuro, null, null)));
         // Provider distinto
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GITHUB, "code", "state-2", "bind-1", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GITHUB, "code", "state-2", "bind-1", null, null))
                 .isInstanceOf(UnauthorizedException.class);
         // Binding incorrecto
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-2", "otro-bind", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-2", "otro-bind", null, null))
                 .isInstanceOf(UnauthorizedException.class);
         // Sin cookie
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-2", "", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-2", "", null, null))
                 .isInstanceOf(UnauthorizedException.class);
 
         when(estadoRepository.findByStateHash(sha256Hex("state-3")))
                 .thenReturn(Optional.of(estado("state-3", "bind-3", OAuthProvider.GOOGLE,
                         futuro, LocalDateTime.now(ZoneOffset.UTC), null)));
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-3", "bind-3", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-3", "bind-3", null, null))
                 .isInstanceOf(UnauthorizedException.class);
 
         verify(providerClient, never()).intercambiarYObtenInfo(any(), any(), any(), any(), any());
@@ -169,10 +170,10 @@ class OAuthAuthorizationServiceImplTest {
         when(estadoRepository.findByStateHash(sha256Hex("state-link")))
                 .thenReturn(Optional.of(estado("state-link", "bind-1", OAuthProvider.GOOGLE, futuro, null, 7L)));
 
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-link", "bind-1", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-link", "bind-1", null, null))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining("sesión");
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-link", "bind-1", 8L))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-link", "bind-1", 8L, null))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining("sesión");
         verify(estadoRepository, never()).marcarUsado(anyLong(), any());
@@ -186,7 +187,7 @@ class OAuthAuthorizationServiceImplTest {
                 .thenReturn(Optional.of(estado("state-race", "bind-1", OAuthProvider.GOOGLE, futuro, null, null)));
         when(estadoRepository.marcarUsado(anyLong(), any())).thenReturn(0);
 
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-race", "bind-1", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-race", "bind-1", null, null))
                 .isInstanceOf(UnauthorizedException.class);
         verify(providerClient, never()).intercambiarYObtenInfo(any(), any(), any(), any(), any());
     }
@@ -210,7 +211,7 @@ class OAuthAuthorizationServiceImplTest {
         when(identidadRepository.findByProviderAndProviderSubject(OAuthProvider.GOOGLE, "sub-1"))
                 .thenReturn(Optional.of(identidad));
 
-        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-ok", "bind-1", null))
+        assertThatThrownBy(() -> service.completar(OAuthProvider.GOOGLE, "code", "state-ok", "bind-1", null, null))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining("desactivado");
     }

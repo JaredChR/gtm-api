@@ -2,9 +2,11 @@ package io.github.jaredmcc4.gtm.services;
 
 import io.github.jaredmcc4.gtm.domain.TokenRecuperacion;
 import io.github.jaredmcc4.gtm.domain.Usuario;
+import io.github.jaredmcc4.gtm.repository.IdentidadOAuthRepository;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
+import io.github.jaredmcc4.gtm.util.PoliticaPassword;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import io.github.jaredmcc4.gtm.util.TrasConfirmar;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +44,7 @@ public class RecoveryServiceImpl implements RecoveryService {
     private final TokenRecuperacionRepository tokenRecuperacionRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final IdentidadOAuthRepository identidadOAuthRepository;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final RateLimiterService rateLimiterService;
     private final AsyncTaskExecutor applicationTaskExecutor;
@@ -61,7 +64,8 @@ public class RecoveryServiceImpl implements RecoveryService {
         if (!StringUtils.hasText(email)) {
             return;
         }
-        usuarioRepository.findByEmail(email.trim()).ifPresentOrElse(usuario -> {
+        usuarioRepository.findByEmail(email.trim()).map(Usuario::getId)
+                .flatMap(usuarioRepository::bloquearParaSesion).ifPresentOrElse(usuario -> {
             if (!usuario.isActivo()) {
                 log.info("Solicitud de recuperación para cuenta no activa");
                 return;
@@ -92,22 +96,24 @@ public class RecoveryServiceImpl implements RecoveryService {
         if (!StringUtils.hasText(rawToken) || nuevaPassword == null || nuevaPassword.length() < 8 || nuevaPassword.length() > 72) {
             throw new IllegalArgumentException("Datos de recuperación inválidos.");
         }
-        TokenRecuperacion token = tokenRecuperacionRepository.findByTokenHash(hashToken(rawToken))
+        PoliticaPassword.exigirLongitudAdmitida(nuevaPassword);
+        // Mismo orden de bloqueo que cambiarPassword: primero la cuenta, luego los enlaces.
+        String hash = hashToken(rawToken);
+        Usuario usuario = tokenRecuperacionRepository.propietario(hash)
+                .flatMap(usuarioRepository::bloquearParaSesion).filter(Usuario::isActivo)
                 .orElseThrow(() -> new IllegalArgumentException("Token inválido o expirado."));
         LocalDateTime ahora = TiempoUtc.ahora();
-        if (token.getUsedAt() != null || !token.getExpiresAt().isAfter(ahora)) {
-            throw new IllegalArgumentException("Token inválido o expirado.");
-        }
-        Usuario usuario = token.getUsuario();
-        if (usuario == null || !usuario.isActivo()) {
+        if (tokenRecuperacionRepository.consumir(hash, ahora) != 1) {
             throw new IllegalArgumentException("Token inválido o expirado.");
         }
 
         usuario.setContrasenaHash(passwordEncoder.encode(nuevaPassword));
         usuarioRepository.saveAndFlush(usuario);
-        token.setUsedAt(ahora);
-        tokenRecuperacionRepository.saveAndFlush(token);
-        refreshTokenRepository.revokeAllActiveByUsuarioId(usuario.getId());
+        tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuario.getId(), ahora);
+        // Quien recupera la cuenta demuestra que el correo es suyo; un proveedor vinculado
+        // antes pudo conectarlo otra persona y seguiría dándole acceso.
+        identidadOAuthRepository.deleteByUsuarioId(usuario.getId());
+        refreshTokenRepository.eliminarActivasPorUsuarioId(usuario.getId());
         log.info("Contraseña restablecida para usuario ID: {}", usuario.getId());
         return usuario.getEmail();
     }

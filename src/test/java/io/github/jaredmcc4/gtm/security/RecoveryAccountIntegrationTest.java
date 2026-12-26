@@ -51,6 +51,7 @@ class RecoveryAccountIntegrationTest {
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private RolRepository rolRepository;
     @Autowired private RefreshTokenRepository refreshTokenRepository;
+    @Autowired private io.github.jaredmcc4.gtm.repository.IdentidadOAuthRepository identidadOAuthRepository;
     @Autowired private TokenRecuperacionRepository tokenRecuperacionRepository;
     @Autowired private TareaRepository tareaRepository;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -65,6 +66,7 @@ class RecoveryAccountIntegrationTest {
     void limpiar() {
         tokenRecuperacionRepository.deleteAll();
         refreshTokenRepository.deleteAll();
+        identidadOAuthRepository.deleteAll();
         tareaRepository.deleteAll();
         usuarioRepository.deleteAll();
         rolRepository.deleteAll();
@@ -105,10 +107,7 @@ class RecoveryAccountIntegrationTest {
                 .andReturn();
     }
 
-    @Test
-    @DisplayName("recuperación envía enlace de un solo uso y revoca sesiones")
-    void recuperacionYRestablecimiento() throws Exception {
-        CsrfData csrf = csrf();
+    private String solicitarEnlace(CsrfData csrf) throws Exception {
         mockMvc.perform(post("/api/v2/auth/recuperacion")
                         .cookie(csrf.cookie())
                         .header("X-XSRF-TOKEN", csrf.token())
@@ -121,7 +120,48 @@ class RecoveryAccountIntegrationTest {
         String text = captor.getValue().getText();
         Matcher matcher = Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(text);
         assertThat(matcher.find()).isTrue();
-        String token = matcher.group(1);
+        return matcher.group(1);
+    }
+
+    @Test
+    void elMismoEnlaceSoloSePuedeUsarUnaVezInclusoEnParalelo() throws Exception {
+        CsrfData csrf = csrf();
+        String token = solicitarEnlace(csrf);
+        var inicio = new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.Callable<Integer> restablecer = () -> {
+            inicio.await(5, java.util.concurrent.TimeUnit.SECONDS);
+            return mockMvc.perform(post("/api/v2/auth/restablecer")
+                    .cookie(csrf.cookie()).header("X-XSRF-TOKEN", csrf.token())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(java.util.Map.of(
+                            "token", token, "nuevaPassword", "ClaveNueva1!"))))
+                    .andReturn().getResponse().getStatus();
+        };
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var uno = pool.submit(restablecer);
+            var dos = pool.submit(restablecer);
+            assertThat(java.util.List.of(uno.get(), dos.get())).containsExactlyInAnyOrder(200, 400);
+        }
+    }
+
+    @Test
+    @DisplayName("recuperación envía enlace de un solo uso y revoca sesiones")
+    void recuperacionYRestablecimiento() throws Exception {
+        CsrfData csrf = csrf();
+        String token = solicitarEnlace(csrf);
+        identidadOAuthRepository.save(io.github.jaredmcc4.gtm.domain.IdentidadOAuth.builder().usuario(usuario)
+                .provider(io.github.jaredmcc4.gtm.dto.auth.OAuthProvider.GITHUB).providerSubject("intruso").build());
+
+        // BCrypt rechaza más de 72 bytes: se explica en vez de fallar al cifrar.
+        mockMvc.perform(post("/api/v2/auth/restablecer")
+                        .cookie(csrf.cookie())
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of(
+                                "token", token, "nuevaPassword", "ñ".repeat(40)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.message").value(org.hamcrest.Matchers.containsString("demasiado larga")));
 
         mockMvc.perform(post("/api/v2/auth/restablecer")
                         .cookie(csrf.cookie())
@@ -130,6 +170,9 @@ class RecoveryAccountIntegrationTest {
                         .content(objectMapper.writeValueAsString(java.util.Map.of(
                                 "token", token, "nuevaPassword", "NuevaPassword2!"))))
                 .andExpect(status().isOk());
+
+        // Un proveedor vinculado antes de recuperar la cuenta deja de dar acceso.
+        assertThat(identidadOAuthRepository.findByUsuarioId(usuario.getId())).isEmpty();
 
         // Un solo uso: el mismo token ya no es válido.
         mockMvc.perform(post("/api/v2/auth/restablecer")

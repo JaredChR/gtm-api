@@ -54,7 +54,7 @@ class UsuarioServiceImplAdditionalTest {
                 .zonaHoraria(null)
                 .build();
 
-        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.bloquearParaSesion(5L)).thenReturn(Optional.of(usuario));
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Usuario resultado = usuarioService.actualizarUsuario(5L, request);
