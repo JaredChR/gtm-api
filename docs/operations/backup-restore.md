@@ -81,7 +81,7 @@ ningún dato sale ni se guarda allí en claro.
    `ssl-mode=VERIFY_IDENTITY`:
 
    ```sh
-   cifrar() { openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "$1" cert.pem; }
+   cifrar() { openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "$1" gtm-backup-cert.pem; }
    mysqldump --defaults-extra-file="$OPCIONES" --single-transaction --routines \
      --triggers --no-tablespaces --set-gtid-purged=OFF "$DB_NAME" | cifrar gtm.sql.cms
    tar -C "$VOLUMEN_UPLOADS" -czf - . | cifrar uploads.tgz.cms
@@ -91,7 +91,8 @@ ningún dato sale ni se guarda allí en claro.
    el `CHECKSUM TABLE` de las tablas.
 4. Descargar los archivos, borrar los de la VM y cerrar el puerto 22.
 5. Descifrar con `openssl cms -decrypt -binary -inform DER -inkey
-   gtm-backup-key.pem`, restaurar en un MySQL 8.4 sin red y comparar hashes y
+   gtm-backup-key.pem`. En un MySQL 8.4 sin red, crear la base (el volcado no
+   incluye `CREATE DATABASE`), importar con `mysql gtm < gtm.sql` y comparar hashes y
    `CHECKSUM TABLE`. Borrar después los archivos en claro.
 
 La configuración con secretos (`/etc/gtm/gtm.env`) no forma parte de la copia:
