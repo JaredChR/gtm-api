@@ -71,7 +71,10 @@ public class LimitesUsoService {
     public void verificarNuevaTarea(Long usuarioId) {
         Usuario usuario = bloquearCuenta(usuarioId);
         LocalDateTime inicio = inicioDelDiaUtc(zonaDe(usuario));
-        if (tareaRepository.countByUsuarioIdAndCreatedAtGreaterThanEqual(usuarioId, inicio) >= tareasPorDia) {
+        // Dos días seguidos caben en 24 horas; más solo se logra cambiando de zona para reiniciar el día.
+        if (tareaRepository.countByUsuarioIdAndCreatedAtGreaterThanEqual(usuarioId, inicio) >= tareasPorDia
+                || tareaRepository.countByUsuarioIdAndCreatedAtGreaterThanEqual(
+                        usuarioId, TiempoUtc.ahora().minusDays(1)) >= 2L * tareasPorDia) {
             throw new ReglaNegocioException(CodigoError.TASK_DAILY_LIMIT_REACHED,
                     "Alcanzaste el máximo de " + tareasPorDia + " tareas nuevas por día.");
         }

@@ -7,6 +7,7 @@ import io.github.jaredmcc4.gtm.exception.ResourceNotFoundException;
 import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.TokenRecuperacionRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
+import io.github.jaredmcc4.gtm.util.PoliticaPassword;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +42,11 @@ public class UsuarioServiceImpl implements UsuarioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado."));
     }
 
+    private Usuario bloquearParaEdicion(Long usuarioId) {
+        return usuarioRepository.bloquearParaSesion(usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado."));
+    }
+
     /**
      * Actualiza nombre y zona horaria cuando se proporcionan valores validos.
      */
@@ -48,7 +54,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public Usuario actualizarUsuario(Long usuarioId, Usuario datosActualizados) {
         log.info("Actualizando usuario con ID: {}", usuarioId);
-        Usuario usuario = obtenerUsuarioPorId(usuarioId);
+        Usuario usuario = bloquearParaEdicion(usuarioId);
         if (datosActualizados.getNombreUsuario() != null && !datosActualizados.getNombreUsuario().isBlank()) {
             if (datosActualizados.getNombreUsuario().length() > 120) {
                 throw new IllegalArgumentException("El nombre de usuario no puede ser mayor a 120 caracteres.");
@@ -81,22 +87,23 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public void cambiarPassword(Long usuarioId, String passwordActual, String passwordNueva) {
         log.info("Cambiando contraseña del usuario con ID: {}", usuarioId);
-        Usuario usuario = obtenerUsuarioPorId(usuarioId);
+        Usuario usuario = bloquearParaEdicion(usuarioId);
         if (!passwordEncoder.matches(passwordActual, usuario.getContrasenaHash())) {
             throw new ReglaNegocioException(CodigoError.PASSWORD_CURRENT_INCORRECT, "La contraseña actual es incorrecta.");
         }
-        if (passwordEncoder.matches(passwordNueva, usuario.getContrasenaHash())) {
-            throw new ReglaNegocioException(CodigoError.PASSWORD_SAME_AS_CURRENT, "La contraseña nueva debe ser diferente de la actual.");
-        }
         if (passwordNueva == null || passwordNueva.length() < 8) {
             throw new ReglaNegocioException(CodigoError.PASSWORD_TOO_SHORT, "La contraseña nueva debe tener al menos 8 caracteres.");
+        }
+        PoliticaPassword.exigirLongitudAdmitida(passwordNueva);
+        if (passwordEncoder.matches(passwordNueva, usuario.getContrasenaHash())) {
+            throw new ReglaNegocioException(CodigoError.PASSWORD_SAME_AS_CURRENT, "La contraseña nueva debe ser diferente de la actual.");
         }
 
         usuario.setContrasenaHash(passwordEncoder.encode(passwordNueva));
         // Se fuerza el flush antes de las actualizaciones masivas que limpian el contexto JPA.
         usuarioRepository.saveAndFlush(usuario);
         // Cambiar la contraseña invalida todas las sesiones y enlaces de recuperación vigentes.
-        refreshTokenRepository.revokeAllActiveByUsuarioId(usuarioId);
+        refreshTokenRepository.eliminarActivasPorUsuarioId(usuarioId);
         tokenRecuperacionRepository.invalidateActiveByUsuarioId(usuarioId, TiempoUtc.ahora());
     }
 }

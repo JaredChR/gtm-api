@@ -46,6 +46,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -281,8 +282,18 @@ class OAuthV2SessionIntegrationTest {
                 eq(OAuthProvider.GOOGLE), any(), eq("link-code"), anyString(), anyString()))
                 .thenReturn(new OAuthUserInfo("local@example.com", "Local", "google-sub-link"));
 
+        // El JWT sigue siendo válido tras cerrar la sesión, pero ya no permite dejar un acceso duradero.
         mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
                         .cookie(session, csrf.cookie(), oauthCookie)
+                        .header("X-XSRF-TOKEN", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "code", "link-code", "state", state))))
+                .andExpect(status().isUnauthorized());
+        assertThat(identidadOAuthRepository.findAll()).isEmpty();
+
+        mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
+                        .cookie(session, login.getResponse().getCookie("gtm_refresh"), csrf.cookie(), oauthCookie)
                         .header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -314,15 +325,38 @@ class OAuthV2SessionIntegrationTest {
     }
 
     @Test
+    @DisplayName("desvincula solo el proveedor propio y lo comunica si no existe")
+    void desvinculaProveedorPropio() throws Exception {
+        Usuario propio = crearUsuarioLocal("propio@example.com");
+        Usuario ajeno = crearUsuarioLocal("ajeno@example.com");
+        for (Usuario usuario : java.util.List.of(propio, ajeno)) {
+            identidadOAuthRepository.save(IdentidadOAuth.builder().usuario(usuario)
+                    .provider(OAuthProvider.GITHUB).providerSubject("gh-" + usuario.getId()).build());
+        }
+        CsrfData csrf = csrf();
+        SesionData sesion = iniciarSesionLocal(csrf, "propio@example.com");
+        var peticion = delete("/api/v2/auth/identidades/github")
+                .cookie(sesion.access(), csrf.cookie()).header("X-XSRF-TOKEN", csrf.token());
+
+        mockMvc.perform(peticion).andExpect(status().isOk());
+        assertThat(identidadOAuthRepository.findByUsuarioId(propio.getId())).isEmpty();
+        assertThat(identidadOAuthRepository.findByUsuarioId(ajeno.getId())).hasSize(1);
+        mockMvc.perform(peticion).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/v2/auth/identidades/github").cookie(csrf.cookie())
+                .header("X-XSRF-TOKEN", csrf.token())).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("el listado de proveedores exige sesión")
     void listarProveedoresExigeSesion() throws Exception {
         mockMvc.perform(get("/api/v2/auth/identidades"))
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test
-    @DisplayName("vincular sustituye la sesión actual en vez de dejar una duplicada")
-    void vincularRevocaLaSesionAnterior() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    @DisplayName("solo sustituye la sesión si sigue abierta al volver del proveedor")
+    void vincularRevocaLaSesionAnterior(boolean cerrarDuranteIntercambio) throws Exception {
         crearUsuarioLocal("local@example.com");
         CsrfData csrf = csrf();
         SesionData sesion = iniciarSesionLocal(csrf, "local@example.com");
@@ -336,7 +370,10 @@ class OAuthV2SessionIntegrationTest {
                 .path("data").path("authorizationUrl").asText();
         when(oauthProviderClient.intercambiarYObtenInfo(
                 eq(OAuthProvider.GOOGLE), any(), eq("link-code"), anyString(), anyString()))
-                .thenReturn(new OAuthUserInfo("local@example.com", "Local", "google-sub-unica"));
+                .thenAnswer(invocation -> {
+                    if (cerrarDuranteIntercambio) refreshTokenRepository.deleteAllInBatch();
+                    return new OAuthUserInfo("local@example.com", "Local", "google-sub-unica");
+                });
 
         mockMvc.perform(post("/api/v2/auth/oauth/google/callback")
                         .cookie(sesion.access(), sesion.refresh(), csrf.cookie(),
@@ -345,11 +382,12 @@ class OAuthV2SessionIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "code", "link-code", "state", queryParams(url).get("state")))))
-                .andExpect(status().isOk());
+                .andExpect(cerrarDuranteIntercambio ? status().isUnauthorized() : status().isOk());
 
+        assertThat(identidadOAuthRepository.count()).isEqualTo(cerrarDuranteIntercambio ? 0 : 1);
         assertThat(refreshTokenRepository.findAll())
                 .filteredOn(token -> !Boolean.TRUE.equals(token.getRevoked()))
-                .hasSize(1);
+                .hasSize(cerrarDuranteIntercambio ? 0 : 1);
     }
 
     private Usuario crearUsuarioLocal(String email) {

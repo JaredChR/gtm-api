@@ -2,6 +2,9 @@ package io.github.jaredmcc4.gtm.repository;
 
 import io.github.jaredmcc4.gtm.domain.Etiqueta;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +23,10 @@ public interface EtiquetaRepository extends JpaRepository<Etiqueta, Long> {
     public List<Etiqueta> findByUsuarioId(Long usuarioId);
 
     long countByUsuarioId(Long usuarioId);
+
+    @Modifying
+    @Query("DELETE FROM Etiqueta e WHERE e.usuario.id = :usuarioId")
+    void deleteByUsuarioId(@Param("usuarioId") Long usuarioId);
 
     /**
      * Busca una etiqueta concreta por nombre y usuario.

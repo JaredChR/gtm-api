@@ -38,7 +38,15 @@ public final class TiempoUtc {
         if (!StringUtils.hasText(valor)) {
             throw new IllegalArgumentException("La fecha y hora es obligatoria.");
         }
-        String limpio = valor.trim();
+        LocalDateTime fecha = interpretar(valor.trim());
+        // Rango de DATETIME en MySQL; fuera de él fallarían la aritmética o la consulta.
+        if (fecha.getYear() < 1000 || fecha.getYear() > 9999) {
+            throw new IllegalArgumentException("El año debe estar entre 1000 y 9999.");
+        }
+        return fecha;
+    }
+
+    private static LocalDateTime interpretar(String limpio) {
         try {
             if (limpio.endsWith("Z") || limpio.endsWith("z") || TIENE_OFFSET.matcher(limpio).find()) {
                 return OffsetDateTime.parse(limpio, DateTimeFormatter.ISO_OFFSET_DATE_TIME)

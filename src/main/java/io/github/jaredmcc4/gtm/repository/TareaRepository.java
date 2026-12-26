@@ -3,7 +3,9 @@ package io.github.jaredmcc4.gtm.repository;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -124,7 +126,8 @@ public interface TareaRepository extends JpaRepository<Tarea, Long>, TareaReposi
     @Query("SELECT t FROM Tarea t WHERE t.usuario.id = :usuarioId " +
             "AND t.estado NOT IN ('COMPLETADA', 'CANCELADA') " +
             "AND t.fechaVencimiento IS NOT NULL " +
-            "AND t.fechaVencimiento BETWEEN :ahora AND :limite")
+            "AND t.fechaVencimiento BETWEEN :ahora AND :limite " +
+            "ORDER BY t.fechaVencimiento ASC")
     /**
      * Obtiene tareas pendientes cuya fecha de vencimiento cae en una ventana.
      *
@@ -135,7 +138,13 @@ public interface TareaRepository extends JpaRepository<Tarea, Long>, TareaReposi
      */
     public List<Tarea> findProximasVencer(@Param("usuarioId") Long usuarioId,
                                    @Param("ahora") LocalDateTime ahora,
-                                   @Param("limite") LocalDateTime limite);
+                                   @Param("limite") LocalDateTime limite,
+                                   Limit maximo);
+
+    /** Subtareas, adjuntos y etiquetas asociadas caen en cascada en la base. */
+    @Modifying
+    @Query("DELETE FROM Tarea t WHERE t.usuario.id = :usuarioId")
+    void deleteByUsuarioId(@Param("usuarioId") Long usuarioId);
 
     /**
      * Cuenta tareas por estado para un usuario.
@@ -164,5 +173,6 @@ public interface TareaRepository extends JpaRepository<Tarea, Long>, TareaReposi
             "ORDER BY t.fechaVencimiento ASC")
     List<Tarea> findEnRangoCalendario(@Param("usuarioId") Long usuarioId,
                                       @Param("desde") LocalDateTime desde,
-                                      @Param("hasta") LocalDateTime hasta);
+                                      @Param("hasta") LocalDateTime hasta,
+                                      Limit maximo);
 }

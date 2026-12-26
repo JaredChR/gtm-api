@@ -84,6 +84,8 @@ class LimitesUsoIntegrationTest {
     @Autowired private SubtareaRepository subtareaRepository;
     @Autowired private EntityManagerFactory entityManagerFactory;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private io.github.jaredmcc4.gtm.services.CuentaService cuentaService;
+    @Autowired private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     @Autowired private PlatformTransactionManager transactionManager;
 
     private Usuario ana;
@@ -135,6 +137,75 @@ class LimitesUsoIntegrationTest {
         rechazaCon(CodigoError.TASK_DAILY_LIMIT_REACHED, () -> crearTarea(ana));
         assertThatCode(() -> crearTarea(luis)).doesNotThrowAnyException();
         assertThat(tareaRepository.countByUsuarioId(ana.getId())).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("cambiar de zona horaria no reinicia el tope diario indefinidamente")
+    void deberiaResistirCambiosDeZona() {
+        int creadas = 0;
+        for (int dia = 0; dia < 4; dia++) {
+            // El efecto de cada cambio de zona: las tareas ya creadas quedan en «ayer».
+            jdbc.update("update tareas set created_at = ?", TiempoUtc.ahora().minusHours(23));
+            jdbc.update("update usuarios set zona_horaria = ?", zonaDondeAcabaDeEmpezarElDia());
+            for (int i = 0; i < 3; i++) {
+                try {
+                    crearTarea(ana);
+                    creadas++;
+                } catch (ReglaNegocioException e) {
+                    assertThat(e.getCodigo()).isEqualTo(CodigoError.TASK_DAILY_LIMIT_REACHED);
+                }
+            }
+        }
+        assertThat(creadas).isEqualTo(6);
+    }
+
+    private static String zonaDondeAcabaDeEmpezarElDia() {
+        int hora = TiempoUtc.ahora().getHour();
+        return java.time.ZoneOffset.ofHours(hora <= 12 ? -hora : 24 - hora).getId();
+    }
+
+    @Test
+    @DisplayName("borrar la tarea o la cuenta durante una subida no deja el archivo huérfano")
+    void deberiaEsperarALaSubidaAntesDeBorrar() throws Exception {
+        MockMultipartFile archivo = new MockMultipartFile("file", "notas.pdf", "application/pdf",
+                "%PDF-1.7\ncontenido".getBytes());
+        Long tareaId = crearTarea(ana).getId();
+        try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            var borrado = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Future<?>>();
+            Path ruta = new TransactionTemplate(transactionManager).execute(estado -> {
+                Path guardado = Path.of(adjuntoService.subirAdjunto(tareaId, archivo, ana.getId()).getPath());
+                borrado.set(pool.submit(() -> tareaService.eliminarTarea(tareaId, ana.getId())));
+                assertThatThrownBy(() -> borrado.get().get(500, java.util.concurrent.TimeUnit.MILLISECONDS))
+                        .isInstanceOf(java.util.concurrent.TimeoutException.class);
+                return guardado;
+            });
+            borrado.get().get(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(ruta).doesNotExist();
+        }
+        assertThat(adjuntoRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("eliminar una cuenta borra todo con pocas sentencias, sin depender de su tamaño")
+    void deberiaEliminarLaCuentaPorLotes() {
+        for (int i = 0; i < 3; i++) {
+            Long id = crearTarea(ana).getId();
+            subtareaService.crearSubtarea(id, Subtarea.builder().titulo("Paso").build(), ana.getId());
+            recordatorioService.crear(id, ana.getId(), TiempoUtc.ahora().plusDays(1));
+        }
+        crearTarea(luis);
+        jdbc.update("update usuarios set password_hash = ?", passwordEncoder.encode("Password1!"));
+        var estadisticas = entityManagerFactory.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        estadisticas.setStatisticsEnabled(true);
+        estadisticas.clear();
+
+        cuentaService.eliminarCuenta(ana.getId(), "Password1!");
+
+        assertThat(estadisticas.getPrepareStatementCount()).isLessThanOrEqualTo(15);
+        assertThat(tareaRepository.count()).isEqualTo(1);
+        assertThat(subtareaRepository.count()).isZero();
+        assertThat(recordatorioRepository.count()).isZero();
+        assertThat(usuarioRepository.findById(ana.getId())).isEmpty();
     }
 
     @Test

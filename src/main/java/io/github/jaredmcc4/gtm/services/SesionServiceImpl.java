@@ -19,7 +19,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -30,11 +32,13 @@ import java.time.Duration;
 import java.util.Date;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Emite sesiones v2: access JWT de vida corta y refresh opaco rotativo cuyo
- * hash SHA-256 es lo único persistido. La reutilización de un refresh revocado
- * invalida todas las sesiones activas del usuario.
+ * hash SHA-256 es lo único persistido. La reutilización de un refresh ya rotado
+ * invalida todas las sesiones activas del usuario. Cerrar una sesión borra el
+ * suyo: el dispositivo que la tenía recibe 401 sin arrastrar a los demás.
  */
 @Slf4j
 @Service
@@ -50,6 +54,7 @@ public class SesionServiceImpl implements SesionService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final RateLimiterService rateLimiterService;
+    private final TransactionOperations transacciones;
 
     private static final long ACCESO_MS = Duration.ofMinutes(15).toMillis();
     private static final int MAX_SESIONES = 10;
@@ -68,13 +73,18 @@ public class SesionServiceImpl implements SesionService {
         hashSinCuenta = passwordEncoder.encode(generarRefreshToken());
     }
 
+    /**
+     * Sin transacción durante BCrypt: unas pocas peticiones simultáneas retendrían
+     * todas las conexiones. La contraseña se vuelve a contrastar con la cuenta
+     * bloqueada, por si cambió mientras tanto.
+     */
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.SUPPORTS)
     public SesionTokens iniciarSesion(LoginRequest request, boolean dispositivoConocido) {
         rateLimiterService.exigirCupoDeLogin(request.getEmail(), dispositivoConocido);
         // MySQL ignora acentos al comparar: una variante del correo tendría otro cupo.
         Usuario usuario = usuarioRepository.findByEmailWithRoles(request.getEmail())
-                .filter(u -> u.getEmail().equalsIgnoreCase(request.getEmail())).orElseGet(() -> {
+                .filter(u -> mismoCorreo(u.getEmail(), request.getEmail())).orElseGet(() -> {
             // Mismo trabajo que con una cuenta real: el tiempo no delata si existe.
             passwordEncoder.matches(request.getPassword(), hashSinCuenta);
             throw new BadCredentialsException("Credenciales inválidas.");
@@ -84,20 +94,30 @@ public class SesionServiceImpl implements SesionService {
             throw new BadCredentialsException("Credenciales inválidas.");
         }
 
-        return nuevaSesion(usuario);
+        return transacciones.execute(tx -> {
+            Usuario titular = bloquearUsuario(usuario.getId());
+            if (!titular.getContrasenaHash().equals(usuario.getContrasenaHash())) {
+                throw new BadCredentialsException("Credenciales inválidas.");
+            }
+            return nuevaSesion(titular);
+        });
+    }
+
+    /** Igual que la clave del cupo de acceso: una variante que solo iguale una de las dos lo evadiría. */
+    private static boolean mismoCorreo(String guardado, String recibido) {
+        return guardado.toLowerCase(Locale.ROOT).equals(recibido.toLowerCase(Locale.ROOT));
     }
 
     @Override
     @Transactional
     public SesionTokens iniciarSesionParaUsuario(Usuario usuario) {
-        return nuevaSesion(usuario);
+        return nuevaSesion(bloquearUsuario(usuario.getId()));
     }
 
-    private SesionTokens nuevaSesion(Usuario usuario) {
-        Usuario titular = bloquearUsuario(usuario.getId());
+    private SesionTokens nuevaSesion(Usuario titular) {
         LocalDateTime ahora = TiempoUtc.ahora();
-        refreshTokenRepository.bloquearSesionesWeb(titular.getId(), ahora).stream()
-                .skip(MAX_SESIONES - 1L).forEach(t -> t.setRevoked(true));
+        refreshTokenRepository.deleteAll(refreshTokenRepository.bloquearSesionesWeb(titular.getId(), ahora).stream()
+                .skip(MAX_SESIONES - 1L).toList());
         return emitirSesion(titular, ahora, ahora);
     }
 
@@ -129,7 +149,7 @@ public class SesionServiceImpl implements SesionService {
 
         if (Boolean.TRUE.equals(token.getRevoked())) {
             // Posible robo/reutilización: se invalidan todas las sesiones del usuario.
-            refreshTokenRepository.revokeAllActiveByUsuarioId(token.getUsuario().getId());
+            refreshTokenRepository.eliminarActivasPorUsuarioId(token.getUsuario().getId());
             throw new UnauthorizedException("Sesión no válida o expirada.");
         }
 
@@ -143,18 +163,24 @@ public class SesionServiceImpl implements SesionService {
         if (refreshToken == null || refreshToken.isBlank()) {
             return;
         }
-        refreshTokenRepository.findByToken(hashToken(refreshToken)).ifPresent(token -> {
-            if (!Boolean.TRUE.equals(token.getRevoked())) {
-                token.setRevoked(true);
-                refreshTokenRepository.save(token);
-            }
-        });
+        refreshTokenRepository.eliminarActivaPorToken(hashToken(refreshToken));
     }
 
     @Override
     @Transactional
     public void revocarTodasLasSesiones(Long usuarioId) {
-        refreshTokenRepository.revokeAllActiveByUsuarioId(usuarioId);
+        bloquearUsuario(usuarioId);
+        refreshTokenRepository.eliminarActivasPorUsuarioId(usuarioId);
+    }
+
+    @Override
+    @Transactional
+    public boolean esSesionActiva(Long usuarioId, String refreshToken) {
+        return refreshToken != null && refreshTokenRepository.findForUpdateByToken(hashToken(refreshToken))
+                .filter(token -> usuarioId.equals(token.getUsuario().getId()))
+                .filter(token -> !Boolean.TRUE.equals(token.getRevoked()))
+                .filter(token -> token.getExpiresAt().isAfter(TiempoUtc.ahora()))
+                .isPresent();
     }
 
     @Override
@@ -178,11 +204,12 @@ public class SesionServiceImpl implements SesionService {
     @Override
     @Transactional
     public void revocarSesion(Long usuarioId, Long sesionId) {
+        // Espera a una renovación en curso: borrar el token recién rotado dejaría vivo al nuevo.
+        bloquearUsuario(usuarioId);
         RefreshToken token = refreshTokenRepository.findByIdAndUsuarioId(sesionId, usuarioId)
                 .filter(activo -> !Boolean.TRUE.equals(activo.getRevoked()))
                 .orElseThrow(() -> new ResourceNotFoundException("Sesión no encontrada."));
-        token.setRevoked(true);
-        refreshTokenRepository.save(token);
+        refreshTokenRepository.delete(token);
     }
 
     private static LocalDateTime inicio(RefreshToken token) {

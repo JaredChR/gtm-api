@@ -1,7 +1,7 @@
 package io.github.jaredmcc4.gtm.services;
 
-import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.dto.auth.OAuthProvider;
+import io.github.jaredmcc4.gtm.dto.auth.SesionTokens;
 
 import java.util.List;
 
@@ -16,10 +16,14 @@ public interface OAuthAuthorizationService {
     /** Proveedores vinculados a la cuenta; no expone identificadores externos. */
     List<OAuthProvider> proveedoresVinculados(Long usuarioId);
 
-    Usuario completar(
+    /** Quita el acceso mediante el proveedor; la contraseña y las sesiones no cambian. */
+    void desvincular(Long usuarioId, OAuthProvider provider);
+
+    SesionTokens completar(
             OAuthProvider provider,
             String code,
             String state,
             String bindingCookie,
-            Long usuarioAutenticadoId);
+            Long usuarioAutenticadoId,
+            String refreshToken);
 }

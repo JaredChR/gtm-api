@@ -87,7 +87,7 @@ public class SubtareaController {
             @Parameter(description = "ID de la tarea", example = "10") @PathVariable Long tareaId
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("GET /api/v1/subtareas/tarea/{} - Usuario ID: {}", tareaId, usuarioId);
+        log.info("GET /subtareas/tarea/{} - Usuario ID: {}", tareaId, usuarioId);
 
         List<Subtarea> subtareas = subtareaService.mostrarSubtareas(tareaId, usuarioId);
         List<SubtareaDto> subtareasDto = subtareas.stream()
@@ -127,7 +127,7 @@ public class SubtareaController {
             @Valid @RequestBody SubtareaDto subtareaDto
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("POST /api/v1/subtareas/tarea/{} - Usuario ID: {}", tareaId, usuarioId);
+        log.info("POST /subtareas/tarea/{} - Usuario ID: {}", tareaId, usuarioId);
 
         Subtarea subtarea = subtareaMapper.toEntity(subtareaDto);
         Subtarea subtareaCreada = subtareaService.crearSubtarea(tareaId, subtarea, usuarioId);
@@ -167,7 +167,7 @@ public class SubtareaController {
             @Valid @RequestBody SubtareaDto subtareaDto
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("PUT /api/v1/subtareas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("PUT /subtareas/{} - Usuario ID: {}", id, usuarioId);
 
         Subtarea subtareaActualizada = subtareaMapper.toEntity(subtareaDto);
         Subtarea subtarea = subtareaService.actualizarSubtarea(id, subtareaActualizada, usuarioId);
@@ -202,7 +202,7 @@ public class SubtareaController {
             @Parameter(description = "ID de la subtarea", example = "15") @PathVariable Long id
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("DELETE /api/v1/subtareas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("DELETE /subtareas/{} - Usuario ID: {}", id, usuarioId);
 
         subtareaService.eliminarSubtarea(id, usuarioId);
 

@@ -22,6 +22,13 @@ public interface SesionService {
 
     void revocarTodasLasSesiones(Long usuarioId);
 
+    /**
+     * Indica si el refresh sigue abierto y es de la cuenta. Un JWT vale hasta
+     * caducar aunque su sesión se haya cerrado: las acciones que dan acceso
+     * duradero deben comprobar también esto.
+     */
+    boolean esSesionActiva(Long usuarioId, String refreshToken);
+
     List<SesionActivaDto> listarSesionesActivas(Long usuarioId, String refreshTokenActual);
 
     void revocarSesion(Long usuarioId, Long sesionId);

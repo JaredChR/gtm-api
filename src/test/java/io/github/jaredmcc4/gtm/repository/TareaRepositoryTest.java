@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -351,7 +352,8 @@ class TareaRepositoryTest {
             List<Tarea> resultado = tareaRepository.findProximasVencer(
                     usuario.getId(),
                     ahora,
-                    fin
+                    fin,
+                    Limit.of(10)
             );
 
             assertThat(resultado).hasSize(1);
@@ -375,7 +377,8 @@ class TareaRepositoryTest {
             List<Tarea> resultado = tareaRepository.findProximasVencer(
                     usuario.getId(),
                     ahora,
-                    fin
+                    fin,
+                    Limit.of(10)
             );
 
             assertThat(resultado).isEmpty();
@@ -395,7 +398,7 @@ class TareaRepositoryTest {
 
             entityManager.flush();
 
-            assertThat(tareaRepository.findProximasVencer(usuario.getId(), ahora, fin)).isEmpty();
+            assertThat(tareaRepository.findProximasVencer(usuario.getId(), ahora, fin, Limit.of(10))).isEmpty();
         }
     }
 
@@ -495,8 +498,10 @@ class TareaRepositoryTest {
             entityManager.flush();
 
             List<Tarea> resultado = tareaRepository.findEnRangoCalendario(
-                    usuario.getId(), desde, hasta);
+                    usuario.getId(), desde, hasta, Limit.of(10));
 
+            assertThat(tareaRepository.findEnRangoCalendario(usuario.getId(), desde, hasta, Limit.of(1)))
+                    .extracting(Tarea::getTitulo).containsExactly("Primera");
             assertThat(resultado)
                     .extracting(Tarea::getTitulo)
                     .containsExactly("Primera", "Segunda");

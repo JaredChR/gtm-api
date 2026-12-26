@@ -27,7 +27,9 @@ Activar `SPRING_PROFILES_ACTIVE=prod`. El perfil fija por defecto:
 - `app.cookies.secure=true` (`COOKIE_SECURE` puede sobrescribirlo solo de forma
   explícita para una prueba local).
 - `spring.flyway.baseline-on-migrate=false` y `spring.flyway.clean-disabled=true`.
-- `server.forward-headers-strategy=framework` detrás de un proxy confiable.
+- `server.forward-headers-strategy=native` detrás de un proxy confiable. `framework`
+  da prioridad a `Forwarded`, que Caddy reenvía tal como la escribe el cliente y
+  permitía evadir el límite por IP.
 - `spring.mail.properties.mail.smtp.auth/starttls=true` y STARTTLS requerido.
 - `management.endpoint.health.show-details=never`; el panel `ADMIN` usa el bean
   `HealthEndpoint` sanitizado de `AdminHealthController`.
@@ -61,13 +63,15 @@ puertos ligados solo a `127.0.0.1`:
 
 Importante: `/api/health` pertenece al frontend y no debe enviarse a la API. El
 proxy debe enviar `Host`, `X-Forwarded-For`, `X-Forwarded-Proto` y
-`X-Forwarded-Host`, redirigir HTTP a HTTPS y añadir HSTS si el proxy termina
-TLS (el frontend también lo emite en producción). Ejemplo mínimo de Caddy
+`X-Forwarded-Host`, redirigir HTTP a HTTPS y emitir HSTS una sola vez.
+En Caddy, `>` reemplaza la cabecera tras recibir la respuesta de la aplicación.
+Descartar `Forwarded` del cliente en el borde. Ejemplo mínimo de Caddy
 (adaptar dominio y rutas; no se distribuye binario ni imagen nueva):
 
 ```caddyfile
 gtm.example.com {
     encode zstd gzip
+    request_header -Forwarded
     handle /api/v2/* {
         reverse_proxy 127.0.0.1:2828
     }
@@ -75,7 +79,7 @@ gtm.example.com {
         reverse_proxy 127.0.0.1:3000
     }
     header {
-        Strict-Transport-Security "max-age=31536000"
+        >Strict-Transport-Security "max-age=31536000; includeSubDomains"
     }
 }
 ```

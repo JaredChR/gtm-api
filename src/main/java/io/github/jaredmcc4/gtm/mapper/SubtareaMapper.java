@@ -38,7 +38,7 @@ public class SubtareaMapper {
         return Subtarea.builder()
                 .id(subtareaDto.getId())
                 .titulo(subtareaDto.getTitulo())
-                .completada(subtareaDto.getCompletada() != null ? subtareaDto.getCompletada() : false)
+                .completada(subtareaDto.getCompletada())
                 .build();
     }
 

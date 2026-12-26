@@ -91,7 +91,7 @@ class UsuarioServiceImplTest {
                     .nombreUsuario("Nuevo Nombre")
                     .build();
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(usuarioRepository.save(any(Usuario.class))).thenReturn(usuarioBase);
             Usuario resultado = usuarioService.actualizarUsuario(1L, usuarioActualizado);
 
@@ -109,7 +109,7 @@ class UsuarioServiceImplTest {
                     .nombreUsuario(nombreLargo)
                     .build();
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
 
             assertThatThrownBy(() -> usuarioService.actualizarUsuario(1L, usuarioActualizado))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -126,7 +126,7 @@ class UsuarioServiceImplTest {
                     .zonaHoraria("America/New_York")
                     .build();
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(usuarioRepository.save(any(Usuario.class))).thenReturn(usuarioBase);
 
             Usuario resultado = usuarioService.actualizarUsuario(1L, usuarioActualizado);
@@ -141,7 +141,7 @@ class UsuarioServiceImplTest {
                     .zonaHoraria("Marte/Olympus")
                     .build();
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
 
             assertThatThrownBy(() -> usuarioService.actualizarUsuario(1L, usuarioActualizado))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -158,7 +158,7 @@ class UsuarioServiceImplTest {
                     .nombreUsuario("   ")
                     .build();
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(usuarioRepository.save(any(Usuario.class))).thenReturn(usuarioBase);
 
             usuarioService.actualizarUsuario(1L, usuarioActualizado);
@@ -181,7 +181,7 @@ class UsuarioServiceImplTest {
             String hashNuevo = "$2b$12$14nGIS/IcmCKAKJpyfpjquE/Su.TdACxrZ2wptmvPjbQ1c8iFX84m";
             String hashActual = usuarioBase.getContrasenaHash();
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(passwordEncoder.matches(passwordActual, usuarioBase.getContrasenaHash())).thenReturn(true);
             when(passwordEncoder.matches(passwordNueva, usuarioBase.getContrasenaHash())).thenReturn(false);
             when(passwordEncoder.encode(passwordNueva)).thenReturn(hashNuevo);
@@ -194,7 +194,7 @@ class UsuarioServiceImplTest {
             verify(usuarioRepository).saveAndFlush(argThat(usuario ->
                     usuario.getContrasenaHash().equals(hashNuevo)
             ));
-            verify(refreshTokenRepository).revokeAllActiveByUsuarioId(1L);
+            verify(refreshTokenRepository).eliminarActivasPorUsuarioId(1L);
             verify(tokenRecuperacionRepository).invalidateActiveByUsuarioId(eq(1L), any());
         }
 
@@ -205,7 +205,7 @@ class UsuarioServiceImplTest {
             String passwordActual = "passwordIncorr.ecta2094954";
             String passwordNueva = "nuevaPassword1!3";
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(passwordEncoder.matches(passwordActual, usuarioBase.getContrasenaHash())).thenReturn(false);
             assertThatThrownBy(() -> usuarioService.cambiarPassword(1L, passwordActual, passwordNueva))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -220,7 +220,7 @@ class UsuarioServiceImplTest {
         void deberiaRechazarPasswordNuevaIgual() {
             String password = "Password123,";
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(passwordEncoder.matches(password, usuarioBase.getContrasenaHash())).thenReturn(true);
 
             // Act & Assert
@@ -238,9 +238,8 @@ class UsuarioServiceImplTest {
 
             String passwordActual = "Password123,";
             String passwordNueva = "short";
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(passwordEncoder.matches(passwordActual, usuarioBase.getContrasenaHash())).thenReturn(true);
-            when(passwordEncoder.matches(passwordNueva, usuarioBase.getContrasenaHash())).thenReturn(false);
 
             assertThatThrownBy(() -> usuarioService.cambiarPassword(1L, passwordActual, passwordNueva))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -255,7 +254,7 @@ class UsuarioServiceImplTest {
         void deberiaRechazarPasswordNull() {
             String passwordActual = "Password123,";
 
-            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuarioBase));
+            when(usuarioRepository.bloquearParaSesion(1L)).thenReturn(Optional.of(usuarioBase));
             when(passwordEncoder.matches(passwordActual, usuarioBase.getContrasenaHash())).thenReturn(true);
 
             assertThatThrownBy(() -> usuarioService.cambiarPassword(1L, passwordActual, null))

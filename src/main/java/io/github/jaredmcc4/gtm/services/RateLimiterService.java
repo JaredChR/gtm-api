@@ -9,6 +9,7 @@ import java.util.Deque;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Limitador en memoria de ventana deslizante para endpoints sensibles.
@@ -18,10 +19,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class RateLimiterService {
 
+    /** A partir de aquí se descartan las claves vencidas. */
     private static final int MAX_CLAVES = 10_000;
 
     /** Por clave, el vencimiento de cada petición admitida, del más próximo al más lejano. */
     private final ConcurrentHashMap<String, Deque<Long>> ventanas = new ConcurrentHashMap<>();
+    private final AtomicLong proximaLimpieza = new AtomicLong();
 
     @Value("${app.rate-limit.enabled:true}")
     private boolean activo;
@@ -71,7 +74,10 @@ public class RateLimiterService {
 
     private boolean permitir(String clave, int maximo, long segundos) {
         long ahora = System.currentTimeMillis();
-        if (ventanas.size() >= MAX_CLAVES && !ventanas.containsKey(clave)) {
+        // Una vez por segundo como mucho: recorrer el mapa en cada petición sería el propio abuso.
+        long proxima = proximaLimpieza.get();
+        if (ventanas.size() >= MAX_CLAVES && ahora >= proxima
+                && proximaLimpieza.compareAndSet(proxima, ahora + 1_000)) {
             ventanas.keySet().forEach(otra -> ventanas.computeIfPresent(otra,
                     (k, marcas) -> descartarVencidas(marcas, ahora).isEmpty() ? null : marcas));
         }

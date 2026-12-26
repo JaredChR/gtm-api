@@ -87,13 +87,21 @@ public class TareaController {
         return parsearFechaOpcional(valor, nombre);
     }
 
-    private void validarPaginacionYOrden(int page, int size, String sortBy, String direction) {
+    private void validarPaginacion(int page, int size) {
         if (page < 0) {
             throw new IllegalArgumentException("La página debe ser mayor o igual a 0.");
         }
         if (size < 1 || size > 100) {
             throw new IllegalArgumentException("El tamaño de página debe estar entre 1 y 100.");
         }
+        // El desplazamiento viaja como int hasta la base.
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("La página solicitada está fuera de rango.");
+        }
+    }
+
+    private void validarPaginacionYOrden(int page, int size, String sortBy, String direction) {
+        validarPaginacion(page, size);
         Set<String> camposPermitidos = Set.of(
                 "id", "titulo", "prioridad", "estado", "fechaVencimiento", "createdAt", "updatedAt");
         if (sortBy == null || !camposPermitidos.contains(sortBy)) {
@@ -155,7 +163,7 @@ public class TareaController {
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
 
-        log.info("GET /api/v1/tareas - Usuario ID: {}, Page: {}, Size: {}", usuarioId, page, size);
+        log.info("GET /tareas - Usuario ID: {}, Page: {}, Size: {}", usuarioId, page, size);
         validarPaginacionYOrden(page, size, sortBy, direction);
         Sort sort = Sort.by(Sort.Direction.fromString(direction.toUpperCase()), sortBy);
         Pageable pageable = PageRequest.of(page, size, sort);
@@ -193,7 +201,7 @@ public class TareaController {
             @RequestParam String hasta
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/calendario - Usuario ID: {}", usuarioId);
+        log.info("GET /tareas/calendario - Usuario ID: {}", usuarioId);
         LocalDateTime desdeUtc = parsearFechaRequerida(desde, "desde");
         LocalDateTime hastaUtc = parsearFechaRequerida(hasta, "hasta");
         List<Tarea> tareas = tareaService.obtenerTareasEnRango(usuarioId, desdeUtc, hastaUtc);
@@ -227,8 +235,9 @@ public class TareaController {
             @Parameter(description = "Tamano de pagina", example = "10") @RequestParam(defaultValue = "10") int size
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/buscar - Usuario ID: {}", usuarioId);
+        log.info("GET /tareas/buscar - Usuario ID: {}", usuarioId);
 
+        validarPaginacion(page, size);
         Pageable pageable = PageRequest.of(page, size);
         Page<Tarea> tareaPage = tareaService.buscarTareasPorTexto(usuarioId, texto, pageable);
         PageResponse<TareaDto> pageResponse = PageUtil.toPageResponse(tareaPage, tareaMapper::toDto);
@@ -266,9 +275,10 @@ public class TareaController {
         @Parameter(description = "Tamano de pagina", example = "10") @RequestParam(defaultValue = "10") int size
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/filtrar - Usuario ID: {}, Estado: {}, Prioridad: {}",
+        log.info("GET /tareas/filtrar - Usuario ID: {}, Estado: {}, Prioridad: {}",
                 usuarioId, estado, prioridad);
 
+        validarPaginacion(page, size);
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<Tarea> tareaPage = tareaService.filtrarTareas(usuarioId, estado, titulo, prioridad, pageable);
         PageResponse<TareaDto> pageResponse = PageUtil.toPageResponse(tareaPage, tareaMapper::toDto);
@@ -304,8 +314,9 @@ public class TareaController {
             @Parameter(description = "Tamano de pagina", example = "10") @RequestParam(defaultValue = "10") int size
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/etiqueta/{} - Usuario ID: {}", etiquetaId, usuarioId);
+        log.info("GET /tareas/etiqueta/{} - Usuario ID: {}", etiquetaId, usuarioId);
 
+        validarPaginacion(page, size);
         Pageable pageable = PageRequest.of(page, size);
         Page<Tarea> tareaPage = tareaService.obtenerTareasPorEtiquetaId(etiquetaId, usuarioId, pageable);
         PageResponse<TareaDto> pageResponse = PageUtil.toPageResponse(tareaPage, tareaMapper::toDto);
@@ -335,7 +346,7 @@ public class TareaController {
             @Parameter(description = "Cantidad de dias a futuro", example = "7") @RequestParam(defaultValue = "7") int dias
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/proximas-vencer - Usuario ID: {}, Dias: {}", usuarioId, dias);
+        log.info("GET /tareas/proximas-vencer - Usuario ID: {}, Dias: {}", usuarioId, dias);
 
         List<Tarea> tareas = tareaService.obtenerTareasProximasVencimiento(usuarioId, dias);
         List<TareaDto> tareasDto = tareas.stream().map(tareaMapper::toDto).collect(Collectors.toList());
@@ -361,7 +372,7 @@ public class TareaController {
     @GetMapping("/estadisticas")
     public ResponseEntity<ApiResponse<EstadisticasDto>> obtenerEstadisticas(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/estadisticas - Usuario ID: {}", usuarioId);
+        log.info("GET /tareas/estadisticas - Usuario ID: {}", usuarioId);
 
         long pendientes = tareaService.contarTareasPorEstado(usuarioId, Tarea.EstadoTarea.PENDIENTE);
         long completadas = tareaService.contarTareasPorEstado(usuarioId, Tarea.EstadoTarea.COMPLETADA);
@@ -402,7 +413,7 @@ public class TareaController {
             @Parameter(description = "ID de la tarea", example = "10") @PathVariable Long id
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("GET /api/v1/tareas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("GET /tareas/{} - Usuario ID: {}", id, usuarioId);
 
         Tarea tarea = tareaService.obtenerTareaPorIdYUsuarioId(id, usuarioId);
         TareaDto tareaDto = tareaMapper.toDto(tarea);
@@ -434,7 +445,7 @@ public class TareaController {
             @Valid @RequestBody CrearTareaRequest request
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("POST /api/v1/tareas - Usuario ID: {}", usuarioId);
+        log.info("POST /tareas - Usuario ID: {}", usuarioId);
 
         var usuario = usuarioService.obtenerUsuarioPorId(usuarioId);
 
@@ -480,7 +491,7 @@ public class TareaController {
             @Valid @RequestBody ActualizarTareaRequest request
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("PUT/PATCH /api/v1/tareas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("PUT/PATCH /tareas/{} - Usuario ID: {}", id, usuarioId);
 
         Tarea tarea = tareaService.actualizarTarea(id, request, usuarioId);
         TareaDto tareaDto = tareaMapper.toDto(tarea);
@@ -512,7 +523,7 @@ public class TareaController {
             @Parameter(description = "ID de la tarea", example = "10") @PathVariable Long id
     ) {
         Long usuarioId = resolverUsuarioId(jwt);
-        log.info("DELETE /api/v1/tareas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("DELETE /tareas/{} - Usuario ID: {}", id, usuarioId);
 
         tareaService.eliminarTarea(id, usuarioId);
         return ResponseEntity.ok(ApiResponse.success("Tarea eliminada exitosamente", null));

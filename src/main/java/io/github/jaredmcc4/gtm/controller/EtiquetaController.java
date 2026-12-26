@@ -81,7 +81,7 @@ public class EtiquetaController {
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("GET /api/v1/etiquetas - Usuario ID: {}", usuarioId);
+        log.info("GET /etiquetas - Usuario ID: {}", usuarioId);
 
         List<Etiqueta> etiquetas = etiquetaService.obtenerEtiquetasPorUsuarioId(usuarioId);
         List<EtiquetaDto> etiquetasDto = etiquetas.stream()
@@ -114,7 +114,7 @@ public class EtiquetaController {
             @Parameter(description = "ID de la etiqueta", example = "3") @PathVariable Long id
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("GET /api/v1/etiquetas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("GET /etiquetas/{} - Usuario ID: {}", id, usuarioId);
 
         Etiqueta etiqueta = etiquetaService.obtenerEtiquetaPorIdYUsuarioId(id, usuarioId);
         EtiquetaDto etiquetaDto = etiquetaMapper.toDto(etiqueta);
@@ -145,7 +145,7 @@ public class EtiquetaController {
             @Valid @RequestBody EtiquetaDto etiquetaDto
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("POST /api/v1/etiquetas - Usuario ID: {}", usuarioId);
+        log.info("POST /etiquetas - Usuario ID: {}", usuarioId);
 
         var usuario = usuarioService.obtenerUsuarioPorId(usuarioId);
         Etiqueta etiqueta = etiquetaMapper.toEntity(etiquetaDto);
@@ -184,7 +184,7 @@ public class EtiquetaController {
             @Valid @RequestBody EtiquetaDto etiquetaDto
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("PUT /api/v1/etiquetas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("PUT /etiquetas/{} - Usuario ID: {}", id, usuarioId);
 
         Etiqueta etiquetaActualizada = etiquetaMapper.toEntity(etiquetaDto);
         Etiqueta etiqueta = etiquetaService.actualizarEtiqueta(id, etiquetaActualizada, usuarioId);
@@ -216,7 +216,7 @@ public class EtiquetaController {
             @Parameter(description = "ID de la etiqueta", example = "3") @PathVariable Long id
     ) {
         Long usuarioId = resolveUsuarioId(jwt, authorizationHeader);
-        log.info("DELETE /api/v1/etiquetas/{} - Usuario ID: {}", id, usuarioId);
+        log.info("DELETE /etiquetas/{} - Usuario ID: {}", id, usuarioId);
 
         etiquetaService.eliminarEtiqueta(id, usuarioId);
         return ResponseEntity.ok(ApiResponse.success("Etiqueta eliminada exitosamente", null));

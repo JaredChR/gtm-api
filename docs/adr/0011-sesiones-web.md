@@ -19,10 +19,13 @@ refresh y el rollback del 401 podía deshacer la revocación por reutilización.
 - Al iniciar sesión se conservan las nueve sesiones web más recientes de la
   cuenta y se añade la nueva. La antigüedad se mide desde el login en UTC.
   La emisión y la rotación se serializan por usuario. Cada refresh se usa una
-  vez. Reutilizar uno revocado que aún no ha caducado revoca todos los refresh
+  vez. Reutilizar uno ya rotado que aún no ha caducado cierra todas las sesiones
   de la cuenta, incluso cuando el servicio responde 401.
-- Logout y revocación individual invalidan el refresh indicado. El cierre
-  global, el cambio y la recuperación de contraseña invalidan todos. Los JWT
+- Logout, revocación individual y desalojo por cupo **borran** el refresh
+  (actualizado el 2026-12-26). Antes quedaban como revocados y, cuando el
+  dispositivo cerrado intentaba renovar, parecía un robo y se cerraban todas las
+  sesiones. Solo la rotación deja un refresh revocado. El cierre
+  global, el cambio y la recuperación de contraseña borran todos. Los JWT
   emitidos siguen siendo autónomos hasta vencer. V1 conserva su vigencia previa.
 
 ## Consecuencias y transición

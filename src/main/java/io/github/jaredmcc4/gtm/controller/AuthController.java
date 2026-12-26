@@ -54,7 +54,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UsuarioDto>> registrarUsuario(
             @Valid @RequestBody RegistroRequest request,
             HttpServletRequest httpRequest) {
-        log.info("POST /api/v1/auth/registro");
+        log.info("POST /auth/registro");
         
         // Verificar Turnstile token
         String clientIp = obtenerClientIp(httpRequest);
@@ -95,7 +95,7 @@ public class AuthController {
     })
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<JwtResponse>> login(@Valid @RequestBody LoginRequest request) {
-        log.info("POST /api/v1/auth/login");
+        log.info("POST /auth/login");
         var jwtResponse = authService.autenticarUsuario(request);
         return ResponseEntity.ok(ApiResponse.success("Autenticacion exitosa", jwtResponse));
     }
@@ -114,7 +114,7 @@ public class AuthController {
     })
     @PostMapping("/oauth/login")
     public ResponseEntity<ApiResponse<JwtResponse>> loginConProveedor(@Valid @RequestBody SocialLoginRequest request) {
-        log.info("POST /api/v1/auth/oauth/login - Provider: {}", request.getProvider());
+        log.info("POST /auth/oauth/login - Provider: {}", request.getProvider());
         var jwtResponse = socialAuthService.login(request);
         return ResponseEntity.ok(ApiResponse.success("Autenticacion exitosa", jwtResponse));
     }
@@ -133,7 +133,7 @@ public class AuthController {
     })
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<JwtResponse>> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
-        log.info("POST /api/v1/auth/refresh");
+        log.info("POST /auth/refresh");
         var jwtResponse = authService.refrescarToken(request.getRefreshToken());
         return ResponseEntity.ok(ApiResponse.success("Token refrescado exitosamente", jwtResponse));
     }
@@ -152,7 +152,7 @@ public class AuthController {
     })
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(@Valid @RequestBody RefreshTokenRequest request) {
-        log.info("POST /api/v1/auth/logout");
+        log.info("POST /auth/logout");
         authService.cerrarSesion(request.getRefreshToken());
         return ResponseEntity.ok(ApiResponse.success("Sesion cerrada exitosamente", null));
     }
@@ -171,7 +171,7 @@ public class AuthController {
     })
     @PostMapping("/validar")
     public ResponseEntity<ApiResponse<Void>> validarToken(@RequestParam String token) {
-        log.info("POST /api/v1/auth/validar");
+        log.info("POST /auth/validar");
         authService.validarToken(token);
         return ResponseEntity.ok(ApiResponse.success("Token valido", null));
     }

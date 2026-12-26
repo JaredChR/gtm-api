@@ -69,8 +69,8 @@ class SubtareaMapperTest {
     }
 
     @Test
-    @DisplayName("Debería manejar subtarea completada por defecto")
-    void deberiaManejarCompletadaPorDefecto() {
+    @DisplayName("Conserva la ausencia de completada para no desmarcar el paso al renombrarlo")
+    void deberiaConservarCompletadaAusente() {
 
         SubtareaDto dto = SubtareaDto.builder()
                 .titulo("Subtarea sin completar")
@@ -78,7 +78,7 @@ class SubtareaMapperTest {
 
         Subtarea resultado = subtareaMapper.toEntity(dto);
 
-        assertThat(resultado.getCompletada()).isFalse();
+        assertThat(resultado.getCompletada()).isNull();
     }
 
     @Test

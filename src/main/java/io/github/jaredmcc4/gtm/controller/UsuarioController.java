@@ -80,7 +80,7 @@ public class UsuarioController {
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
         Long usuarioId = resolverUsuarioId(jwt, authorizationHeader);
-        log.info("GET /api/v1/usuarios/perfil - Usuario ID: {}", usuarioId);
+        log.info("GET /usuarios/perfil - Usuario ID: {}", usuarioId);
 
         Usuario usuario = usuarioService.obtenerUsuarioPorId(usuarioId);
         UsuarioDto usuarioDto = usuarioMapper.toDto(usuario);
@@ -111,7 +111,7 @@ public class UsuarioController {
             @Valid @RequestBody ActualizarUsuarioRequest request
     ) {
         Long usuarioId = resolverUsuarioId(jwt, authorizationHeader);
-        log.info("PUT /api/v1/usuarios/perfil - Usuario ID: {}", usuarioId);
+        log.info("PUT /usuarios/perfil - Usuario ID: {}", usuarioId);
 
         Usuario datosActualizados = Usuario.builder()
                 .nombreUsuario(request.getNombreUsuario())
@@ -148,7 +148,7 @@ public class UsuarioController {
             HttpServletResponse response
     ) {
         Long usuarioId = resolverUsuarioId(jwt, authorizationHeader);
-        log.info("PATCH /api/v1/usuarios/cambiar-password - Usuario ID: {}", usuarioId);
+        log.info("PATCH /usuarios/cambiar-password - Usuario ID: {}", usuarioId);
 
         usuarioService.cambiarPassword(usuarioId, request.getContrasenaActual(), request.getNuevaContrasena());
         cookieService.limpiarCookies(response);

@@ -14,6 +14,7 @@ import io.github.jaredmcc4.gtm.repository.RefreshTokenRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.util.JwtUtil;
+import io.github.jaredmcc4.gtm.util.PoliticaPassword;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,6 +60,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public Usuario registrarUsuario(RegistroRequest registroRequest) {
         log.info("Registrando nuevo usuario");
+        PoliticaPassword.exigirLongitudAdmitida(registroRequest.getPassword());
 
         if (usuarioRepository.existsByEmail(registroRequest.getEmail())) {
             throw new ReglaNegocioException(CodigoError.EMAIL_ALREADY_EXISTS, "Ya existe un usuario con el email proporcionado.");

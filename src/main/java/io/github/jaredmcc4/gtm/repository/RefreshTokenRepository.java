@@ -59,15 +59,23 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
      *
      * @param usuarioId identificador del usuario
      */
-    public void deleteByUsuarioId(Long usuarioId);
+    @Modifying
+    @Query("DELETE FROM RefreshToken rt WHERE rt.usuario.id = :usuarioId")
+    void deleteByUsuarioId(@Param("usuarioId") Long usuarioId);
 
     /**
-     * Revoca todas las sesiones activas del usuario (cambio de credenciales,
-     * detección de reutilización o cierre administrativo).
+     * Cierra todas las sesiones activas del usuario (cambio de credenciales,
+     * detección de reutilización o cierre administrativo). Se borran: solo un
+     * refresh ya rotado debe quedar como revocado, porque reutilizarlo delata un robo.
      */
     @Modifying(clearAutomatically = true)
-    @Query("UPDATE RefreshToken rt SET rt.revoked = true WHERE rt.usuario.id = :usuarioId AND rt.revoked = false")
-    public int revokeAllActiveByUsuarioId(@Param("usuarioId") Long usuarioId);
+    @Query("DELETE FROM RefreshToken rt WHERE rt.usuario.id = :usuarioId AND rt.revoked = false")
+    int eliminarActivasPorUsuarioId(@Param("usuarioId") Long usuarioId);
+
+    /** Cierra la sesión de ese refresh; uno ya rotado se conserva. Repetirlo no tiene efecto. */
+    @Modifying
+    @Query("DELETE FROM RefreshToken rt WHERE rt.token = :token AND rt.revoked = false")
+    void eliminarActivaPorToken(@Param("token") String token);
 
     /**
      * Lista las sesiones activas y vigentes de un usuario, de la más reciente a la más antigua.

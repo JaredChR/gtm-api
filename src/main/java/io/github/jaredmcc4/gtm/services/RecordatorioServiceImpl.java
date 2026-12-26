@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -27,6 +30,9 @@ public class RecordatorioServiceImpl implements RecordatorioService {
 
     /** Tras una parada larga, el resto se procesa en las siguientes ejecuciones. */
     private static final Limit LOTE = Limit.of(200);
+    private static final Limit MAX_ABIERTOS = Limit.of(500);
+    /** La web consulta el listado cada minuto: el historial no puede crecer sin fin. */
+    private static final Limit MAX_CERRADOS = Limit.of(50);
 
     private final RecordatorioRepository recordatorioRepository;
     private final TareaRepository tareaRepository;
@@ -34,7 +40,15 @@ public class RecordatorioServiceImpl implements RecordatorioService {
 
     @Override
     public List<Recordatorio> listarPorUsuario(Long usuarioId) {
-        return recordatorioRepository.findByTareaUsuarioIdOrderByProgramadoParaAsc(usuarioId);
+        List<Recordatorio> recordatorios = new ArrayList<>(
+                recordatorioRepository.findByTareaUsuarioIdAndEstadoInOrderByProgramadoParaAsc(usuarioId,
+                        EnumSet.of(Recordatorio.EstadoRecordatorio.PENDIENTE,
+                                Recordatorio.EstadoRecordatorio.NOTIFICADO), MAX_ABIERTOS));
+        recordatorios.addAll(recordatorioRepository.findByTareaUsuarioIdAndEstadoInOrderByProgramadoParaDesc(
+                usuarioId, EnumSet.of(Recordatorio.EstadoRecordatorio.LEIDO,
+                        Recordatorio.EstadoRecordatorio.CANCELADO), MAX_CERRADOS));
+        recordatorios.sort(Comparator.comparing(Recordatorio::getProgramadoPara));
+        return recordatorios;
     }
 
     @Override

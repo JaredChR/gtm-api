@@ -4,8 +4,12 @@ import io.github.jaredmcc4.gtm.domain.Recordatorio;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,7 +18,11 @@ import java.util.Optional;
  */
 public interface RecordatorioRepository extends JpaRepository<Recordatorio, Long> {
 
-    List<Recordatorio> findByTareaUsuarioIdOrderByProgramadoParaAsc(Long usuarioId);
+    List<Recordatorio> findByTareaUsuarioIdAndEstadoInOrderByProgramadoParaAsc(
+            Long usuarioId, Collection<Recordatorio.EstadoRecordatorio> estados, Limit maximo);
+
+    List<Recordatorio> findByTareaUsuarioIdAndEstadoInOrderByProgramadoParaDesc(
+            Long usuarioId, Collection<Recordatorio.EstadoRecordatorio> estados, Limit maximo);
 
     List<Recordatorio> findByTareaIdOrderByProgramadoParaAsc(Long tareaId);
 
@@ -28,4 +36,8 @@ public interface RecordatorioRepository extends JpaRepository<Recordatorio, Long
     long countByTareaId(Long tareaId);
 
     void deleteByTareaId(Long tareaId);
+
+    @Modifying
+    @Query("DELETE FROM Recordatorio r WHERE r.tarea.id IN (SELECT t.id FROM Tarea t WHERE t.usuario.id = :usuarioId)")
+    void deleteByUsuarioId(@Param("usuarioId") Long usuarioId);
 }
