@@ -2,22 +2,30 @@ package io.github.jaredmcc4.gtm.security;
 
 import io.github.jaredmcc4.gtm.domain.Etiqueta;
 import io.github.jaredmcc4.gtm.domain.Rol;
+import io.github.jaredmcc4.gtm.domain.Subtarea;
 import io.github.jaredmcc4.gtm.domain.Tarea;
 import io.github.jaredmcc4.gtm.domain.Usuario;
 import io.github.jaredmcc4.gtm.exception.CodigoError;
 import io.github.jaredmcc4.gtm.exception.ReglaNegocioException;
 import io.github.jaredmcc4.gtm.repository.AdjuntoRepository;
 import io.github.jaredmcc4.gtm.repository.EtiquetaRepository;
+import io.github.jaredmcc4.gtm.repository.RecordatorioRepository;
 import io.github.jaredmcc4.gtm.repository.RolRepository;
+import io.github.jaredmcc4.gtm.repository.SubtareaRepository;
 import io.github.jaredmcc4.gtm.repository.TareaRepository;
 import io.github.jaredmcc4.gtm.repository.UsuarioRepository;
 import io.github.jaredmcc4.gtm.services.AdjuntoService;
 import io.github.jaredmcc4.gtm.services.EtiquetaService;
+import io.github.jaredmcc4.gtm.services.RecordatorioService;
+import io.github.jaredmcc4.gtm.services.SubtareaService;
 import io.github.jaredmcc4.gtm.services.TareaService;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,6 +37,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -50,6 +59,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 "app.limits.tasks-per-day=3",
                 "app.limits.labels-per-user=2",
                 "app.limits.attachments-per-task=2",
+                "app.limits.subtasks-per-task=2",
+                "app.limits.reminders-per-task=2",
                 "app.rate-limit.enabled=true",
                 "app.rate-limit.write-requests=2"
         }
@@ -67,6 +78,11 @@ class LimitesUsoIntegrationTest {
     @Autowired private EtiquetaRepository etiquetaRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private RolRepository rolRepository;
+    @Autowired private RecordatorioService recordatorioService;
+    @Autowired private RecordatorioRepository recordatorioRepository;
+    @Autowired private SubtareaService subtareaService;
+    @Autowired private SubtareaRepository subtareaRepository;
+    @Autowired private EntityManagerFactory entityManagerFactory;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlatformTransactionManager transactionManager;
 
@@ -87,6 +103,8 @@ class LimitesUsoIntegrationTest {
     void limpiar() {
         adjuntoRepository.findAll().forEach(adjunto ->
                 adjuntoService.eliminarAdjunto(adjunto.getId(), ana.getId()));
+        recordatorioRepository.deleteAll();
+        subtareaRepository.deleteAll();
         tareaRepository.deleteAll();
         etiquetaRepository.deleteAll();
         usuarioRepository.deleteAll();
@@ -122,10 +140,59 @@ class LimitesUsoIntegrationTest {
     @Test
     @DisplayName("creaciones simultáneas no superan el tope")
     void deberiaRespetarElTopeEnConcurrencia() throws Exception {
+        aLaVez(() -> crearTarea(ana));
+        assertThat(tareaRepository.countByUsuarioId(ana.getId())).isEqualTo(3);
+    }
+
+    @RepeatedTest(5)
+    @DisplayName("recordatorios y subtareas simultáneos no superan el tope de la tarea")
+    void deberiaRespetarLosTopesDeCadaTarea() throws Exception {
+        Long tareaId = crearTarea(ana).getId();
+        aLaVez(() -> recordatorioService.crear(tareaId, ana.getId(), TiempoUtc.ahora().plusDays(1)));
+        aLaVez(() -> subtareaService.crearSubtarea(tareaId, Subtarea.builder().titulo("Paso").build(), ana.getId()));
+
+        assertThat(recordatorioRepository.countByTareaId(tareaId)).isEqualTo(2);
+        assertThat(subtareaRepository.countByTareaId(tareaId)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("si la transacción se revierte, el archivo subido no queda en el disco")
+    void deberiaBorrarElArchivoAlRevertir() {
+        Long tareaId = crearTarea(ana).getId();
+        MockMultipartFile archivo = new MockMultipartFile("file", "notas.pdf", "application/pdf",
+                "%PDF-1.7\ncontenido".getBytes());
+
+        Path ruta = new TransactionTemplate(transactionManager).execute(estado -> {
+            Path guardado = Path.of(adjuntoService.subirAdjunto(tareaId, archivo, ana.getId()).getPath());
+            assertThat(guardado).exists();
+            estado.setRollbackOnly();
+            return guardado;
+        });
+
+        assertThat(adjuntoRepository.countByTareaId(tareaId)).isZero();
+        assertThat(ruta).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("procesar recordatorios vencidos no consulta cada tarea por separado")
+    void deberiaProcesarRecordatoriosSinConsultasPorTarea() {
+        for (int i = 0; i < 3; i++) {
+            recordatorioService.crear(crearTarea(ana).getId(), ana.getId(), TiempoUtc.ahora().plusDays(1));
+        }
+        jdbc.update("update recordatorios set programado_para = ?", TiempoUtc.ahora().minusMinutes(1));
+        var estadisticas = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        estadisticas.setStatisticsEnabled(true);
+        estadisticas.clear();
+
+        assertThat(recordatorioService.procesarPendientes()).isEqualTo(3);
+        assertThat(estadisticas.getEntityFetchCount()).isZero();
+    }
+
+    private static void aLaVez(Runnable creacion) throws Exception {
         try (ExecutorService hilos = Executors.newFixedThreadPool(6)) {
             List<Callable<Void>> intentos = IntStream.range(0, 6).<Callable<Void>>mapToObj(i -> () -> {
                 try {
-                    crearTarea(ana);
+                    creacion.run();
                 } catch (ReglaNegocioException esperado) {
                     // Solo deben entrar tantas como permita el tope.
                 }
@@ -133,7 +200,6 @@ class LimitesUsoIntegrationTest {
             }).toList();
             for (var resultado : hilos.invokeAll(intentos)) resultado.get();
         }
-        assertThat(tareaRepository.countByUsuarioId(ana.getId())).isEqualTo(3);
     }
 
     @Test

@@ -8,6 +8,7 @@ import io.github.jaredmcc4.gtm.repository.TareaRepository;
 import io.github.jaredmcc4.gtm.util.TiempoUtc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class RecordatorioServiceImpl implements RecordatorioService {
+
+    /** Tras una parada larga, el resto se procesa en las siguientes ejecuciones. */
+    private static final Limit LOTE = Limit.of(200);
 
     private final RecordatorioRepository recordatorioRepository;
     private final TareaRepository tareaRepository;
@@ -43,6 +47,7 @@ public class RecordatorioServiceImpl implements RecordatorioService {
     @Override
     @Transactional
     public Recordatorio crear(Long tareaId, Long usuarioId, LocalDateTime programadoPara) {
+        limitesUsoService.bloquearCuenta(usuarioId);
         Tarea tarea = tareaRepository.findByIdAndUsuarioId(tareaId, usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada o no pertenece al usuario."));
         if (esTareaCerrada(tarea)) {
@@ -87,8 +92,8 @@ public class RecordatorioServiceImpl implements RecordatorioService {
     public int procesarPendientes() {
         LocalDateTime ahora = TiempoUtc.ahora();
         List<Recordatorio> pendientes = recordatorioRepository
-                .findByEstadoAndProgramadoParaLessThanEqual(
-                        Recordatorio.EstadoRecordatorio.PENDIENTE, ahora);
+                .findByEstadoAndProgramadoParaLessThanEqualOrderByProgramadoParaAsc(
+                        Recordatorio.EstadoRecordatorio.PENDIENTE, ahora, LOTE);
         int notificados = 0;
         for (Recordatorio recordatorio : pendientes) {
             if (esTareaCerrada(recordatorio.getTarea())) {

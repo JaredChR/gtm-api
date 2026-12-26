@@ -14,6 +14,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.data.domain.Limit;
+
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -147,8 +149,8 @@ class RecordatorioServiceImplTest {
         Recordatorio cerrado = Recordatorio.builder()
                 .id(2L).tarea(tarea(6L, Tarea.EstadoTarea.COMPLETADA))
                 .estado(Recordatorio.EstadoRecordatorio.PENDIENTE).build();
-        when(recordatorioRepository.findByEstadoAndProgramadoParaLessThanEqual(
-                eq(Recordatorio.EstadoRecordatorio.PENDIENTE), any(LocalDateTime.class)))
+        when(recordatorioRepository.findByEstadoAndProgramadoParaLessThanEqualOrderByProgramadoParaAsc(
+                eq(Recordatorio.EstadoRecordatorio.PENDIENTE), any(LocalDateTime.class), eq(Limit.of(200))))
                 .thenReturn(List.of(abierto, cerrado));
 
         int notificados = service.procesarPendientes();

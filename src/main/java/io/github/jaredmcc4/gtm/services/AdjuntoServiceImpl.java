@@ -66,6 +66,7 @@ public class AdjuntoServiceImpl implements AdjuntoService {
             throw new IllegalArgumentException("Ruta de almacenamiento no permitida.");
         }
 
+        archivosAdjuntos.borrarSiSeRevierte(rutaDestino.toString());
         try {
             Files.createDirectories(directorioUsuario);
             Files.copy(file.getInputStream(), rutaDestino, StandardCopyOption.REPLACE_EXISTING);
