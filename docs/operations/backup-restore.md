@@ -61,6 +61,45 @@ estos respaldos. Antes de reabrir una restauración, reaplicar las bajas y
 borrados posteriores al respaldo e invalidar las credenciales restauradas.
 Ver [ADR-0012](../adr/0012-retencion.md) para la limpieza de MySQL.
 
+## Copia externa de producción
+
+Los respaldos previos a cada despliegue viven en el disco de la VM: no protegen
+de su pérdida. La copia externa se hace a mano y se cifra en la VM, de modo que
+ningún dato sale ni se guarda allí en claro.
+
+1. En el equipo del operador, crear una sola vez el par de claves. La privada
+   no se copia a la VM; guardar otra copia en un gestor de contraseñas, porque
+   sin ella los respaldos no se pueden abrir.
+
+   ```sh
+   openssl req -x509 -newkey rsa:3072 -nodes -keyout gtm-backup-key.pem \
+     -out gtm-backup-cert.pem -days 3650 -subj '/CN=gtm-backup'
+   ```
+
+2. Abrir el puerto 22 solo para la IP del operador y copiar el certificado.
+3. En la VM, con un archivo de opciones protegido (`umask 077`) y
+   `ssl-mode=VERIFY_IDENTITY`:
+
+   ```sh
+   cifrar() { openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "$1" cert.pem; }
+   mysqldump --defaults-extra-file="$OPCIONES" --single-transaction --routines \
+     --triggers --no-tablespaces --set-gtid-purged=OFF "$DB_NAME" | cifrar gtm.sql.cms
+   tar -C "$VOLUMEN_UPLOADS" -czf - . | cifrar uploads.tgz.cms
+   ```
+
+   Usar `set -o pipefail` y guardar el SHA-256 de cada flujo antes de cifrar y
+   el `CHECKSUM TABLE` de las tablas.
+4. Descargar los archivos, borrar los de la VM y cerrar el puerto 22.
+5. Descifrar con `openssl cms -decrypt -binary -inform DER -inkey
+   gtm-backup-key.pem`, restaurar en un MySQL 8.4 sin red y comparar hashes y
+   `CHECKSUM TABLE`. Borrar después los archivos en claro.
+
+La configuración con secretos (`/etc/gtm/gtm.env`) no forma parte de la copia:
+guardarla aparte en un gestor de contraseñas. Se aplica la caducidad de 30 días.
+
+Primer ensayo: 2026-12-26 UTC, 14 tablas en V12 con checksums idénticos. No
+había adjuntos en producción, así que su restauración real sigue sin probarse.
+
 ## Restauración aislada y verificación
 
 No restaurar directamente sobre una base en uso. Levantar un MySQL aislado con
