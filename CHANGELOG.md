@@ -27,6 +27,7 @@ All notable changes to this project will be documented in this file. The format 
 - La conexión a la base se libera al terminar cada servicio (`spring.jpa.open-in-view=false`) y no se retiene durante las llamadas a OAuth ni al SMTP, que ahora tiene timeouts.
 
 ### Fixed
+- El listado ordenado por vencimiento deja al final las tareas sin fecha. MySQL las ponía primero y, con más de una página, ocultaban las entregas urgentes. El orden desempata por `id` para que la paginación no repita ni omita tareas.
 - Renovar la sesión tiene un cupo propio de 300 por minuto e IP. Con el de 20, varias personas en la misma red podían perder la sesión.
 - Eliminar una tarea borra también sus archivos del disco (ADR-0003). El borrado ocurre tras confirmar la transacción.
 - JSON inválido, parámetros mal formados, rutas inexistentes y métodos no admitidos responden `4xx` en lugar de `500`.

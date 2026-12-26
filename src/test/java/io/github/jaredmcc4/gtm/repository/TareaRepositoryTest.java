@@ -8,6 +8,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -15,12 +17,15 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.TestPropertySource;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -436,6 +441,35 @@ class TareaRepositoryTest {
 
             assertThat(resultado.getContent()).hasSize(1);
             assertThat(resultado.getContent().get(0).getTitulo()).isEqualTo("Examen de cálculo");
+        }
+
+        @ParameterizedTest(name = "{0}, con etiqueta: {1}")
+        @CsvSource({"ASC,false", "ASC,true", "DESC,false", "DESC,true"})
+        @DisplayName("al ordenar por vencimiento, lo que no tiene fecha queda al final")
+        void deberiaDejarSinFechaAlFinal(Sort.Direction direccion, boolean conEtiqueta) {
+            Etiqueta etiqueta = crearEtiqueta("Examen");
+            LocalDateTime base = LocalDateTime.of(2026, 12, 10, 9, 0);
+            for (LocalDateTime fecha : Arrays.asList(null, base.plusDays(1), null, base)) {
+                Tarea tarea = crearTareaCompleta(fecha == null ? "Sin fecha" : "Dia " + fecha.getDayOfMonth(),
+                        Tarea.EstadoTarea.PENDIENTE, Tarea.Prioridad.MEDIA, etiqueta);
+                tarea.setFechaVencimiento(fecha);
+            }
+            entityManager.flush();
+
+            var filtros = new io.github.jaredmcc4.gtm.dto.tarea.FiltrosTarea(
+                    null, null, null, conEtiqueta ? etiqueta.getId() : null, null, null);
+            Sort orden = Sort.by(direccion, "fechaVencimiento");
+            List<Tarea> paginas = IntStream.range(0, 2)
+                    .mapToObj(pagina -> tareaRepository.buscarConFiltros(
+                            usuario.getId(), filtros, PageRequest.of(pagina, 2, orden)))
+                    .flatMap(Page::stream).toList();
+
+            assertThat(paginas).extracting(Tarea::getTitulo).containsExactlyElementsOf(
+                    direccion.isAscending()
+                            ? List.of("Dia 10", "Dia 11", "Sin fecha", "Sin fecha")
+                            : List.of("Dia 11", "Dia 10", "Sin fecha", "Sin fecha"));
+            // Sin desempate, dos páginas podrían repetir una tarea y omitir otra.
+            assertThat(paginas).extracting(Tarea::getId).doesNotHaveDuplicates();
         }
 
         @Test

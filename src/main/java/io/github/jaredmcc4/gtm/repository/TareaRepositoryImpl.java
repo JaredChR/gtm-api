@@ -10,6 +10,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Nulls;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -41,18 +42,19 @@ public class TareaRepositoryImpl implements TareaRepositoryCustom {
         Root<Tarea> root = query.from(Tarea.class);
         query.select(root)
                 .where(construirPredicados(cb, root, usuarioId, filtros).toArray(Predicate[]::new));
-        if (filtros.etiquetaId() != null) {
-            query.distinct(true);
-        }
         if (pageable.getSort().isSorted()) {
             List<Order> orders = new ArrayList<>();
+            Sort.Direction ultimaDireccion = Sort.Direction.ASC;
             for (Sort.Order order : pageable.getSort()) {
                 if (!CAMPOS_ORDEN.contains(order.getProperty())) {
                     throw new IllegalArgumentException("Campo de ordenamiento no permitido.");
                 }
-                orders.add(order.isAscending()
-                        ? cb.asc(root.get(order.getProperty()))
-                        : cb.desc(root.get(order.getProperty())));
+                orders.add(ordenar(cb, root, order.getProperty(), order.getDirection()));
+                ultimaDireccion = order.getDirection();
+            }
+            // Desempate estable: sin él, dos páginas podrían repetir u omitir tareas.
+            if (pageable.getSort().getOrderFor("id") == null) {
+                orders.add(ordenar(cb, root, "id", ultimaDireccion));
             }
             query.orderBy(orders);
         }
@@ -66,10 +68,16 @@ public class TareaRepositoryImpl implements TareaRepositoryCustom {
 
         CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
         Root<Tarea> countRoot = countQuery.from(Tarea.class);
-        countQuery.select(filtros.etiquetaId() != null ? cb.countDistinct(countRoot) : cb.count(countRoot));
+        countQuery.select(cb.count(countRoot));
         countQuery.where(construirPredicados(cb, countRoot, usuarioId, filtros).toArray(Predicate[]::new));
         long total = entityManager.createQuery(countQuery).getSingleResult();
         return new PageImpl<>(content, pageable, total);
+    }
+
+    /** MySQL pone los nulos primero en orden ascendente: las tareas sin fecha taparían las urgentes. */
+    private static Order ordenar(CriteriaBuilder cb, Root<Tarea> root, String campo, Sort.Direction direccion) {
+        Nulls nulos = "fechaVencimiento".equals(campo) ? Nulls.LAST : Nulls.NONE;
+        return direccion.isAscending() ? cb.asc(root.get(campo), nulos) : cb.desc(root.get(campo), nulos);
     }
 
     private List<Predicate> construirPredicados(CriteriaBuilder cb, Root<Tarea> root,
@@ -93,6 +101,7 @@ public class TareaRepositoryImpl implements TareaRepositoryCustom {
                     cb.like(cb.lower(root.get("descripcion").as(String.class)), pattern, '\\')));
         }
         if (filtros.etiquetaId() != null) {
+            // La clave (tarea, etiqueta) garantiza una sola fila por tarea: no hace falta DISTINCT.
             Join<Tarea, Etiqueta> etiquetaJoin = root.join("etiquetas", JoinType.INNER);
             predicates.add(cb.equal(etiquetaJoin.get("id"), filtros.etiquetaId()));
         }

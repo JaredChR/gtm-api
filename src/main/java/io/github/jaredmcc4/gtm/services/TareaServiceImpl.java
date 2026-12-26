@@ -39,6 +39,8 @@ public class TareaServiceImpl implements TareaService {
     /** La interfaz admite 2000; el margen conserva textos antiguos sin llegar al tope de TEXT. */
     private static final int MAX_DESCRIPCION = 10_000;
 
+    private static final FiltrosTarea SIN_FILTROS = new FiltrosTarea(null, null, null, null, null, null);
+
     private final TareaRepository tareaRepository;
     private final EtiquetaRepository etiquetaRepository;
     private final RecordatorioRepository recordatorioRepository;
@@ -49,7 +51,7 @@ public class TareaServiceImpl implements TareaService {
     @Override
     public Page<Tarea> obtenerTareasPorUsuarioId(Long usuarioId, Pageable pageable) {
         log.debug("Obteniendo tareas para el usuario con ID: {}", usuarioId);
-        return conEtiquetas(tareaRepository.findByUsuarioId(usuarioId, pageable));
+        return conEtiquetas(tareaRepository.buscarConFiltros(usuarioId, SIN_FILTROS, pageable));
     }
 
     @Override

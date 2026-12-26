@@ -51,7 +51,7 @@ Reglas de sesión:
 
 Los controladores exponen las mismas operaciones en `/api/v1/**` y `/api/v2/**`:
 
-- `/api/v2/tareas` y `/api/v2/tareas/{id}`: GET paginado (`page`, `size` de 1 a 100, `sortBy` permitido, `direction` ASC/DESC, `estado`, `prioridad`, `etiquetaId`, `search`, `desde`, `hasta` combinables), POST, PUT/PATCH parcial y DELETE.
+- `/api/v2/tareas` y `/api/v2/tareas/{id}`: GET paginado (`page`, `size` de 1 a 100, `sortBy` permitido, `direction` ASC/DESC, `estado`, `prioridad`, `etiquetaId`, `search`, `desde`, `hasta` combinables), POST, PUT/PATCH parcial y DELETE. Con `sortBy=fechaVencimiento`, las tareas sin fecha van al final en ambas direcciones; los empates se resuelven por `id`.
 - PUT/PATCH distingue campos ausentes de `null` explícito: `descripcion: null` y `fechaVencimiento: null` limpian el valor; `etiquetasIds: []` limpia etiquetas; omitir un campo lo conserva.
 - Las tareas incluyen `version` y usan bloqueo optimista: si dos ediciones concurrentes parten de la misma versión, la segunda recibe `409` sin sobrescribir silenciosamente.
 - PUT/PATCH acepta `version` opcional (ADR-0009). Si se envía y no coincide con la versión vigente, la API responde `409` con `codigo: CONCURRENT_MODIFICATION` y no aplica cambios. La respuesta de una edición correcta devuelve la versión incrementada, que el cliente debe reenviar en la siguiente edición. Omitir `version` conserva el comportamiento anterior (última escritura gana fuera de transacciones simultáneas).
