@@ -1,0 +1,19 @@
+[Unit]
+Description=GTM: copia diaria cifrada a Azure Blob Storage
+Wants=network-online.target
+After=network-online.target docker.service
+OnFailure=gtm-backup-alert.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/gtm/backup.env
+ExecStart=/usr/local/sbin/gtm-backup run
+RuntimeDirectory=gtm-backup
+RuntimeDirectoryMode=0700
+TimeoutStartSec=45min
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes

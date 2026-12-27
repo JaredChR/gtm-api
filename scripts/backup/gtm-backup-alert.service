@@ -1,0 +1,16 @@
+[Unit]
+Description=GTM: aviso por correo de una copia fallida
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/gtm/backup.env
+ExecStart=/usr/local/sbin/gtm-backup alert
+RuntimeDirectory=gtm-backup-alert
+RuntimeDirectoryMode=0700
+TimeoutStartSec=5min
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes

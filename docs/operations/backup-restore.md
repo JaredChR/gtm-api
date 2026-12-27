@@ -61,6 +61,46 @@ estos respaldos. Antes de reabrir una restauración, reaplicar las bajas y
 borrados posteriores al respaldo e invalidar las credenciales restauradas.
 Ver [ADR-0012](../adr/0012-retencion.md) para la limpieza de MySQL.
 
+## Copia diaria automática
+
+`scripts/backup/gtm-backup.sh` se ejecuta a las 08:00 UTC con un temporizador de
+systemd. Cifra MySQL y los adjuntos con el certificado público, y los sube a
+Azure Blob Storage en `gtm-backups/daily/<fecha>/`. `manifest.txt` se sube al
+final con la versión de Flyway y los SHA-256 del contenido sin cifrar: una
+carpeta sin manifiesto es una copia incompleta.
+
+- La VM se autentica con su identidad administrada, sin claves guardadas. El rol
+  «GTM Backup Writer» solo crea blobs: no puede leerlos, sobrescribirlos ni
+  borrarlos. Cualquier contenedor de la VM puede obtener ese mismo permiso.
+- Una regla del ciclo de vida borra cada copia tras 27 días. Azure puede tardar
+  uno o dos más, dentro de los 30 de [ADR-0012](../adr/0012-retencion.md).
+- Si falla, `gtm-backup-alert.service` envía un correo por el SMTP de la API. No
+  avisa si la VM está apagada o el SMTP no responde: comprobar cada mes que hay
+  copias recientes y restaurar una.
+- No incluye `/etc/gtm/gtm.env` ni protege de la pérdida de la suscripción o de
+  la región: conservar además la copia manual fuera de Azure.
+
+Instalación:
+
+1. Activar la identidad asignada por el sistema en la VM y copiar su Object ID.
+2. Desplegar `scripts/backup/azure-backup-storage.json` en el grupo de recursos
+   con ese `vmPrincipalId`. Requiere permisos para crear roles.
+3. En la VM, copiar el certificado a `/etc/gtm/gtm-backup-cert.pem` y crear
+   `/etc/gtm/backup.env` (modo 600) con `BACKUP_ACCOUNT`, `BACKUP_CONTAINER` y
+   `BACKUP_ALERT_TO`.
+4. Instalar el script y las unidades, y probar la copia y el aviso:
+
+   ```sh
+   install -m 755 gtm-backup.sh /usr/local/sbin/gtm-backup
+   install -m 644 gtm-backup.service gtm-backup-alert.service gtm-backup.timer /etc/systemd/system/
+   systemctl daemon-reload && systemctl enable --now gtm-backup.timer
+   systemctl start gtm-backup.service && journalctl -u gtm-backup -n 5
+   systemctl start gtm-backup-alert.service
+   ```
+
+Para leer las copias, asignarse «Storage Blob Data Reader» en el contenedor,
+descargar la carpeta y descifrarla como en la copia externa (paso 5).
+
 ## Copia externa de producción
 
 Los respaldos previos a cada despliegue viven en el disco de la VM: no protegen
