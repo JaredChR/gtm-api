@@ -98,8 +98,15 @@ ningún dato sale ni se guarda allí en claro.
 La configuración con secretos (`/etc/gtm/gtm.env`) no forma parte de la copia:
 guardarla aparte en un gestor de contraseñas. Se aplica la caducidad de 30 días.
 
-Primer ensayo: 2026-12-26 UTC, 14 tablas en V12 con checksums idénticos. No
-había adjuntos en producción, así que su restauración real sigue sin probarse.
+Ensayos:
+
+- 2026-12-26 y 2026-12-27 UTC, copias de producción: 14 tablas en V12 con
+  checksums idénticos. No había adjuntos en producción.
+- 2026-12-27 UTC, datos sintéticos: un adjunto subido por la API v2 se cifró,
+  se restauró en otra base y otro contenedor y su propietario lo descargó
+  idéntico; se denegó el acceso anónimo y el de otra cuenta.
+
+Pendiente: recuperación completa en una VM nueva, incluida `gtm.env`.
 
 ## Restauración aislada y verificación
 
@@ -116,6 +123,9 @@ docker exec gtm-restore-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uro
 Para adjuntos, extraer `gtm-uploads.tgz` en un directorio aislado y comparar
 SHA-256 de una muestra antes de promoverlo. El `UPLOAD_DIR` del contenedor de la
 API debe apuntar al volumen restaurado solo tras validar integridad y permisos.
+Conservar la misma ruta interna (`/app/uploads`): `adjuntos.path` guarda rutas
+absolutas y la API responde 404 si el archivo queda fuera de `UPLOAD_DIR`. Los
+archivos deben ser legibles y modificables por el usuario `spring`.
 
 ## Rollback
 
