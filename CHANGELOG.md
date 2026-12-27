@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file. The format 
 - Swagger y `/v3/api-docs` quedan desactivados en el perfil `prod`.
 
 ### Added
+- Copia diaria cifrada de MySQL y adjuntos a Azure Blob Storage, con caducidad automática y aviso por correo si falla (`scripts/backup`).
 - `DELETE /api/v2/auth/identidades/{provider}` desvincula un proveedor OAuth.
 - Topes de espacio por cuenta (200 MB), subtareas (100) y recordatorios (20) por tarea, con códigos propios.
 - `GET /api/v2/auth/identidades` lista los proveedores OAuth vinculados a la cuenta. Completar un callback revoca la sesión previa del navegador en lugar de acumularla.

@@ -1,0 +1,10 @@
+[Unit]
+Description=GTM: copia diaria a las 08:00 UTC (02:00 en Costa Rica)
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
