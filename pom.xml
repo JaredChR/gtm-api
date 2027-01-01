@@ -40,7 +40,6 @@
     <properties>
         <java.version>21</java.version>
         <jacoco.version>0.8.16</jacoco.version>
-        <flyway.version>12.11.0</flyway.version>
         <jacoco.skip>false</jacoco.skip>
         <skipTests>false</skipTests>
     </properties>
@@ -132,7 +131,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>3.3.0</version>
+            <version>3.3.1</version>
         </dependency>
         <dependency>
             <groupId>com.nimbusds</groupId>

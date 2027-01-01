@@ -106,7 +106,7 @@ scripts/          # Demo launcher and helper checks
 Versions as declared in [`pom.xml`](pom.xml) and the Compose files:
 
 - Java 21, Spring Boot 4.2.0 (Web MVC, Validation, Security 7, OAuth2 Resource
-  Server/Client, Actuator, Mail), Jackson 3 and Springdoc OpenAPI 3.3.0.
+  Server/Client, Actuator, Mail), Jackson 3 and Springdoc OpenAPI 3.3.1.
 - Spring Data JPA + Hibernate 7.4, MySQL 8.4, Flyway 12.11.0.
 - Nimbus JOSE JWT 10.11.1 for JWTs (`jjwt-api` 0.13.0 only decodes `JWT_KEY`).
 - JUnit 5, Mockito, Spring Boot Test, Spring Security Test, AssertJ, H2 (test

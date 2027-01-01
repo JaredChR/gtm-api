@@ -108,9 +108,9 @@ family. Dependabot version bumps within the same family do not require it.
 | [org.slf4j:jul-to-slf4j](http://www.slf4j.org) | 2.0.20 | MIT |
 | [org.slf4j:slf4j-api](http://www.slf4j.org) | 2.0.20 | MIT |
 | [org.snakeyaml:snakeyaml-engine](https://bitbucket.org/snakeyaml/snakeyaml-engine) | 3.0.1 | Apache License, Version 2.0 |
-| [org.springdoc:springdoc-openapi-starter-common](https://springdoc.org/springdoc-openapi-starter-common/) | 3.3.0 | The Apache License, Version 2.0 |
-| [org.springdoc:springdoc-openapi-starter-webmvc-api](https://springdoc.org/springdoc-openapi-starter-webmvc-api/) | 3.3.0 | The Apache License, Version 2.0 |
-| [org.springdoc:springdoc-openapi-starter-webmvc-ui](https://springdoc.org/springdoc-openapi-starter-webmvc-ui/) | 3.3.0 | The Apache License, Version 2.0 |
+| [org.springdoc:springdoc-openapi-starter-common](https://springdoc.org/springdoc-openapi-starter-common/) | 3.3.1 | The Apache License, Version 2.0 |
+| [org.springdoc:springdoc-openapi-starter-webmvc-api](https://springdoc.org/springdoc-openapi-starter-webmvc-api/) | 3.3.1 | The Apache License, Version 2.0 |
+| [org.springdoc:springdoc-openapi-starter-webmvc-ui](https://springdoc.org/springdoc-openapi-starter-webmvc-ui/) | 3.3.1 | The Apache License, Version 2.0 |
 | [org.springframework:spring-aop](https://github.com/spring-projects/spring-framework) | 7.1.0 | Apache License, Version 2.0 |
 | [org.springframework:spring-aspects](https://github.com/spring-projects/spring-framework) | 7.1.0 | Apache License, Version 2.0 |
 | [org.springframework:spring-beans](https://github.com/spring-projects/spring-framework) | 7.1.0 | Apache License, Version 2.0 |
