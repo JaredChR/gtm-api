@@ -30,6 +30,7 @@ All notable changes to this project will be documented in this file. The format 
 - Topes configurables: 30 tareas nuevas por día, 30 etiquetas por cuenta y 10 archivos por tarea, con códigos de error propios. Límite de 120 escrituras por minuto y cuenta.
 
 ### Changed
+- La imagen de la API parte de `eclipse-temurin:21-jre-alpine` en lugar de la variante Ubuntu. Conserva el usuario `spring` (UID 100, GID 101): el volumen de adjuntos no necesita cambios.
 - Los recordatorios vencidos se procesan cada 10 segundos (antes 60) para que el aviso llegue a su hora; `REMINDERS_POLL_INTERVAL_MS` lo ajusta.
 - Sesiones web: acceso de hasta 15 minutos, 14 días sin renovación, máximo 30 días y diez sesiones por cuenta. V11 conserva el inicio al rotar y se serializan las renovaciones concurrentes (ADR-0011).
 

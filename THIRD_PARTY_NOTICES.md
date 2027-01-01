@@ -29,8 +29,8 @@ under MIT.
 ## Container images
 
 The `Dockerfile` builds on `maven:3.10.3-eclipse-temurin-21` and runs on
-`eclipse-temurin:21-jre` (OpenJDK, GPL-2.0 with Classpath Exception, plus the
-licenses of the Ubuntu base packages). GTM does not publish container images
+`eclipse-temurin:21-jre-alpine` (OpenJDK, GPL-2.0 with Classpath Exception, plus
+the licenses of the Alpine base packages: musl is MIT, BusyBox GPL-2.0). GTM does not publish container images
 at the moment. Anyone who distributes an image is responsible for the notices
 of its base layers.
 

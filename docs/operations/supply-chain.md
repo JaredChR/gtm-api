@@ -20,8 +20,8 @@
 
 | Uso | Referencia | Digest |
 |---|---|---|
-| Builder API | `eclipse-temurin:21-jdk` | `sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d` |
-| Runtime API | `eclipse-temurin:21-jre` | `sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b` |
+| Builder API | `maven:3.10.3-eclipse-temurin-21` | `sha256:f730a52ec8fe6a7d1de467e7e06f5dc002691ef6c631ef6b7fb166f56b6e1ba2` |
+| Runtime API | `eclipse-temurin:21-jre-alpine` | `sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70` |
 | MySQL local/CI | `mysql:8.4.13` | `sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378` |
 | Mailpit local | `axllent/mailpit:v1.27` | `sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68` |
 | Lint Dockerfile | `hadolint/hadolint:v2.12.0` | `sha256:30a8fd2e785ab6176eed53f74769e04f125afb2f74a6c52aef7d463583b6d45e` |
@@ -33,19 +33,19 @@ construye la imagen de la API en cada cambio.
 
 ### Endurecimiento del runtime (`GTM-DEVOPS-003`)
 
-- La etapa runtime de la API ejecuta `apt-get upgrade` antes de instalar
-  `curl`, para aplicar parches de seguridad de la distro base (corrige
-  `CVE-2026-136270` en `libc6`/`libc-bin`/`locales`/`libc-gconv-modules-extra`,
-  2.43-2ubuntu2.7 → 2.43-2ubuntu2.8). El digest de la imagen base sigue
-  fijado; cada reconstrucción debe registrar su digest resultante.
-- Se retira `/usr/bin/pebble` y `/var/lib/pebble` (servidor ACME de pruebas
-  incluido en la imagen base, no usado por GTM), eliminando vulnerabilidades
-  HIGH de Go stdlib detectadas por Trivy en ese binario.
-- El runtime de la API conserva usuario no root `spring`, healthcheck y
-  `JAVA_OPTS` con `MaxRAMPercentage`.
-- Verificación local con Trivy v0.77.0 sobre la imagen reconstruida
-  `gtm-api:devsec-test`: **0 vulnerabilidades HIGH/CRITICAL corregibles**
-  (`ubuntu 26.04`, `app/app.jar` y `usr/bin/pebble`).
+- La etapa runtime de la API parte de la variante Alpine de Temurin y ejecuta
+  `apk upgrade` antes de instalar `curl`, para aplicar los parches publicados de
+  la distribución. El digest de la imagen base sigue fijado; cada
+  reconstrucción debe registrar su digest resultante. Sustituye a la base
+  Ubuntu, que mantenía avisos sin parche publicado (2027-01-01).
+- El usuario no root `spring` conserva el UID 100 y el GID 101 de la imagen
+  anterior, así que el volumen de adjuntos existente sigue siendo legible y
+  escribible sin migración. Se mantienen healthcheck y `JAVA_OPTS` con
+  `MaxRAMPercentage`.
+- Verificación local con Trivy v0.77.0 sobre la imagen reconstruida (alpine
+  3.24.4 y `app/app.jar`): **0 vulnerabilidades conocidas de cualquier
+  severidad** el 2027-01-01. Se probó actualizar y volver atrás sobre la misma
+  base y el mismo volumen: sesión y adjuntos se conservan.
 
 ## Controles de seguridad en CI (`GTM-DEVOPS-003`)
 
