@@ -139,22 +139,13 @@
             <artifactId>nimbus-jose-jwt</artifactId>
             <version>10.11.1</version>
         </dependency>
+        <!-- Solo los decodificadores Base64 con los que se interpreta JWT_SECRET (JwtKeyUtils):
+             cambiarlos podría derivar otra clave e invalidar sesiones. Los JWT los firma y
+             verifica Nimbus; no añadir jjwt-impl. -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
             <version>0.13.0</version>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-impl</artifactId>
-            <version>0.13.0</version>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
-            <version>0.13.0</version>
-            <scope>runtime</scope>
         </dependency>
 
         <dependency>

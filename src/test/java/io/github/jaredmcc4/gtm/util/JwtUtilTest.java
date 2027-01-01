@@ -1,8 +1,6 @@
 package io.github.jaredmcc4.gtm.util;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.MalformedJwtException;
+import com.nimbusds.jwt.JWTClaimsSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -176,8 +174,8 @@ class JwtUtilTest {
         void deberiaExtraerFechaExpiracion() {
             String token = jwtUtil.generarToken("test@example.com", 1L, List.of("USER"));
 
-            Claims claims = jwtUtil.extraerClaims(token);
-            Date expiracion = claims.getExpiration();
+            JWTClaimsSet claims = jwtUtil.extraerClaims(token);
+            Date expiracion = claims.getExpirationTime();
 
             assertThat(expiracion).isAfter(new Date());
             assertThat(expiracion).isBefore(new Date(System.currentTimeMillis() + EXPIRATION + 1000));
@@ -191,17 +189,17 @@ class JwtUtilTest {
             List<String> roles = List.of("USER");
             String token = jwtUtil.generarToken(email, usuarioId, roles);
 
-            Claims claims = jwtUtil.extraerClaims(token);
+            JWTClaimsSet claims = jwtUtil.extraerClaims(token);
 
             assertThat(claims.getSubject()).isEqualTo(email);
-            assertThat(claims.get("usuarioId", Long.class)).isEqualTo(usuarioId);
+            assertThat(claims.getClaim("usuarioId")).isEqualTo(usuarioId);
 
             @SuppressWarnings("unchecked")
-            List<String> rolesExtraidos = (List<String>) claims.get("roles", List.class);
+            List<String> rolesExtraidos = (List<String>) claims.getClaim("roles");
 
             assertThat(rolesExtraidos).containsExactlyInAnyOrder("USER");
-            assertThat(claims.getIssuedAt()).isNotNull();
-            assertThat(claims.getExpiration()).isNotNull();
+            assertThat(claims.getIssueTime()).isNotNull();
+            assertThat(claims.getExpirationTime()).isNotNull();
         }
     }
 
@@ -243,8 +241,8 @@ class JwtUtilTest {
             long tiempoInicio = System.currentTimeMillis();
             String token = jwtUtil.generarToken("test@example.com", 1L, List.of("USER"));
 
-            Claims claims = jwtUtil.extraerClaims(token);
-            long tiempoExpiracion = claims.getExpiration().getTime();
+            JWTClaimsSet claims = jwtUtil.extraerClaims(token);
+            long tiempoExpiracion = claims.getExpirationTime().getTime();
 
             long diferencia = tiempoExpiracion - tiempoInicio;
 

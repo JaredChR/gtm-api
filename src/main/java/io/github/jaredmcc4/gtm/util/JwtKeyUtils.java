@@ -8,7 +8,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Interpretación única del secreto HMAC compartida por la emisión (JJWT),
+ * Interpretación única del secreto HMAC compartida por la emisión (Nimbus),
  * la validación de recursos (Spring Security) y el resto de la aplicación.
  */
 public final class JwtKeyUtils {

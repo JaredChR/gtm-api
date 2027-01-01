@@ -1,7 +1,11 @@
 package io.github.jaredmcc4.gtm.util;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -9,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
+import javax.crypto.SecretKey;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
@@ -33,18 +37,24 @@ class JwtUtilAdditionalTest {
     }
 
     private String buildToken(Object usuarioIdClaim, Object rolesClaim) {
-        Key key = (Key) ReflectionTestUtils.invokeMethod(jwtUtil, "getSigningKey");
-        var builder = Jwts.builder()
-                .setSubject("helper@test.com")
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION));
+        SecretKey key = ReflectionTestUtils.invokeMethod(jwtUtil, "getSigningKey");
+        var builder = new JWTClaimsSet.Builder()
+                .subject("helper@test.com")
+                .issueTime(new Date())
+                .expirationTime(new Date(System.currentTimeMillis() + EXPIRATION));
         if (usuarioIdClaim != null) {
             builder.claim("usuarioId", usuarioIdClaim);
         }
         if (rolesClaim != null) {
             builder.claim("roles", rolesClaim);
         }
-        return builder.signWith(key, SignatureAlgorithm.HS256).compact();
+        SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), builder.build());
+        try {
+            jwt.sign(new MACSigner(key));
+        } catch (JOSEException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return jwt.serialize();
     }
 
     @Nested

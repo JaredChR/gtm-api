@@ -1,12 +1,18 @@
 package io.github.jaredmcc4.gtm.util;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.stereotype.Component;
 
-import java.security.Key;
+import javax.crypto.SecretKey;
+import java.text.ParseException;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -29,9 +35,9 @@ public class JwtUtil {
     /**
      * Construye la llave criptografica a partir del secreto configurado.
      *
-     * @return llave HMAC-SHA necesaria por JJWT
+     * @return llave HMAC-SHA para firmar y verificar
      */
-    private Key getSigningKey() {
+    private SecretKey getSigningKey() {
         return JwtKeyUtils.buildSecretKey(secret);
     }
 
@@ -58,16 +64,21 @@ public class JwtUtil {
     }
 
     public String generarToken(String email, Long usuarioId, List<String> roles, Date expirationDate) {
-        Date issuedAt = new Date();
-
-        return Jwts.builder()
-                .setSubject(email)
+        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                .subject(email)
                 .claim("usuarioId", usuarioId)
                 .claim("roles", roles)
-                .setIssuedAt(issuedAt)
-                .setExpiration(expirationDate)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
-                .compact();
+                .issueTime(new Date())
+                .expirationTime(expirationDate)
+                .build();
+        SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
+
+        try {
+            jwt.sign(new MACSigner(getSigningKey()));
+        } catch (JOSEException ex) {
+            throw new IllegalStateException("No se pudo firmar el token", ex);
+        }
+        return jwt.serialize();
     }
 
     /**
@@ -79,7 +90,7 @@ public class JwtUtil {
      */
     public boolean validarToken(String token, String email) {
         try {
-            Claims claims = extraerClaims(token);
+            JWTClaimsSet claims = extraerClaims(token);
             return email.equals(claims.getSubject()) && !isTokenExpired(token);
         } catch (Exception ex) {
             return false;
@@ -97,17 +108,41 @@ public class JwtUtil {
     }
 
     /**
-     * Extrae y valida todos los claims firmados.
+     * Extrae y valida todos los claims firmados. Solo admite JWS con HS256, el
+     * mismo algoritmo que se emite y que acepta el resource server, y comprueba
+     * la vigencia sin margen de reloj.
      *
      * @param token JWT recibido
      * @return claims del token
+     * @throws IllegalArgumentException si el token es nulo o vac\u00edo
+     * @throws BadJwtException si el formato, la firma o la vigencia no son v\u00e1lidos
      */
-    public Claims extraerClaims(String token) {
-        return Jwts.parser()
-                .setSigningKey(getSigningKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
+    public JWTClaimsSet extraerClaims(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("El token JWT no puede ser vac\u00edo");
+        }
+
+        try {
+            SignedJWT jwt = SignedJWT.parse(token);
+            if (!JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())
+                    || !jwt.verify(new MACVerifier(getSigningKey()))) {
+                throw new BadJwtException("Firma del token no v\u00e1lida");
+            }
+
+            JWTClaimsSet claims = jwt.getJWTClaimsSet();
+            Date ahora = new Date();
+            Date expiracion = claims.getExpirationTime();
+            Date validoDesde = claims.getNotBeforeTime();
+            if (expiracion != null && ahora.after(expiracion)) {
+                throw new BadJwtException("El token ha expirado");
+            }
+            if (validoDesde != null && ahora.before(validoDesde)) {
+                throw new BadJwtException("El token todav\u00eda no es v\u00e1lido");
+            }
+            return claims;
+        } catch (ParseException | JOSEException ex) {
+            throw new BadJwtException("Token JWT mal formado", ex);
+        }
     }
 
     /**
@@ -117,7 +152,7 @@ public class JwtUtil {
      * @return fecha de expiracion
      */
     public Date extraerExpiration(String token) {
-        return extraerClaims(token).getExpiration();
+        return extraerClaims(token).getExpirationTime();
     }
 
     /**
@@ -139,7 +174,7 @@ public class JwtUtil {
      * @throws IllegalArgumentException si el claim existe pero su tipo no es soportado
      */
     public Long extraerUsuarioId(String token) {
-        Object usuarioIdClaim = extraerClaims(token).get("usuarioId");
+        Object usuarioIdClaim = extraerClaims(token).getClaim("usuarioId");
         if (usuarioIdClaim instanceof Long) {
             return (Long) usuarioIdClaim;
         } else if (usuarioIdClaim instanceof Integer) {
@@ -161,7 +196,7 @@ public class JwtUtil {
      */
     @SuppressWarnings("unchecked")
     public List<String> extraerRoles(String token) {
-        Object roles = extraerClaims(token).get("roles");
+        Object roles = extraerClaims(token).getClaim("roles");
         if (roles instanceof List<?> lista) {
             return lista.stream()
                     .filter(Objects::nonNull)
