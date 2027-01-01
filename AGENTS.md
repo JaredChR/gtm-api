@@ -99,3 +99,33 @@ líneas y 60 % de ramas.
 - Contribución y gobernanza: `CONTRIBUTING.md`, `SECURITY.md`,
   `CODE_OF_CONDUCT.md`.
 - Nunca incluyas secretos ni `.env` en commits, ejemplos o logs.
+
+## Inicio y cierre de cada cambio
+
+**Al empezar**, lee `docs/ESTADO.md` y revisa solo lo relacionado con la tarea y lo que
+cambió desde el último commit revisado (`git log <commit>..HEAD`). No audites todo
+el proyecto, salvo que el propietario lo pida o la documentación no coincida con el
+código. Si el archivo no existe, créalo breve y solo con lo que compruebes.
+
+**Al terminar**, antes de dar la tarea por cerrada:
+
+1. Actualiza `docs/ESTADO.md`, de una página como máximo: arquitectura,
+   versión, riesgos, pendientes y último commit revisado. Anota el commit de
+   `main` del que partió el cambio y el número de PR, porque el hash de la rama
+   puede desaparecer al fusionar.
+2. Si hubo una decisión importante, escribe un ADR en `docs/adr/` con el motivo y lo que
+   se descartó.
+3. Explica en el PR, o en el commit si no hay PR, la causa, la solución y las
+   pruebas ejecutadas con su resultado. Enlaza el issue si existe.
+4. Cambia este archivo solo si cambió la forma de correr, probar o publicar, o si
+   apareció una trampa que otro agente deba conocer.
+5. Si tienes el MCP `jcr` y el proyecto tiene ficha, actualiza en ella el próximo
+   paso y la bitácora. Marca una tarea como hecha solo si el propietario lo confirma.
+   Si no está disponible, dilo en el resumen final.
+
+Los cambios de documentación van en la misma rama que el código. Estas reglas no
+autorizan a hacer push, fusionar ni publicar.
+
+Este repositorio es público: en estos archivos no van datos personales, rutas
+privadas, credenciales ni fallos de seguridad sin corregir. Esos fallos se avisan
+al propietario en privado.
