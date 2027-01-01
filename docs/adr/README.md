@@ -19,6 +19,7 @@ registran en un ADR nuevo que la reemplace.
 | [ADR-0011](0011-sesiones-web.md) | Duración y revocación de sesiones web | 2026-12-21 |
 | [ADR-0012](0012-retencion.md) | Retención de datos y limpieza de credenciales | 2026-12-21 |
 | [ADR-0013](0013-navegadores-conocidos.md) | Navegadores conocidos y límite de login por cuenta | 2026-12-24 |
+| [ADR-0014](0014-jwt-nimbus.md) | JWT con Nimbus en lugar de JJWT | 2027-01-01 |
 
 La visión de componentes, datos y secuencias está en
 [`docs/architecture/overview.md`](../architecture/overview.md).
