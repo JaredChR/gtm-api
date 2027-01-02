@@ -7,7 +7,7 @@ lists the components that end up in the runtime artifact (`compile` and
 are excluded.
 
 - Generated: 2026-12-21 from `pom.xml` at Spring Boot 4.2.0 (`GTM-OSS-001`).
-- Components: 136. Licenses are listed as the upstream POMs declare them.
+- Components: 132. Licenses are listed as the upstream POMs declare them.
   Upstream license texts are bundled inside each JAR (`META-INF/`) and
   available from the linked project pages.
 - This inventory is informational and is not legal advice.
@@ -29,8 +29,8 @@ under MIT.
 ## Container images
 
 The `Dockerfile` builds on `maven:3.10.3-eclipse-temurin-21` and runs on
-`eclipse-temurin:21-jre` (OpenJDK, GPL-2.0 with Classpath Exception, plus the
-licenses of the Ubuntu base packages). GTM does not publish container images
+`eclipse-temurin:21-jre-alpine` (OpenJDK, GPL-2.0 with Classpath Exception, plus
+the licenses of the Alpine base packages: musl is MIT, BusyBox GPL-2.0). GTM does not publish container images
 at the moment. Anyone who distributes an image is responsible for the notices
 of its base layers.
 
@@ -54,8 +54,6 @@ family. Dependabot version bumps within the same family do not require it.
 | [ch.qos.logback:logback-core](http://logback.qos.ch/logback-core) | 1.6.6 | EPL-2.0 / LGPL-2.1-only |
 | [com.fasterxml:classmate](https://github.com/FasterXML/java-classmate) | 1.8.0 | Apache License, Version 2.0 |
 | [com.fasterxml.jackson.core:jackson-annotations](https://github.com/FasterXML/jackson) | 2.21 | The Apache Software License, Version 2.0 |
-| [com.fasterxml.jackson.core:jackson-core](https://github.com/FasterXML/jackson-core) | 2.21.8 | The Apache Software License, Version 2.0 |
-| [com.fasterxml.jackson.core:jackson-databind](https://github.com/FasterXML/jackson) | 2.21.8 | The Apache Software License, Version 2.0 |
 | [com.github.stephenc.jcip:jcip-annotations](http://stephenc.github.com/jcip-annotations) | 1.0-1 | Apache License, Version 2.0 |
 | [com.mysql:mysql-connector-j](http://dev.mysql.com/doc/connector-j/en/) | 26.10.0 | The GNU General Public License, v2 with Universal FOSS Exception, v1.0 |
 | [com.nimbusds:content-type](https://bitbucket.org/connect2id/nimbus-content-type) | 2.3 | The Apache Software License, Version 2.0 |
@@ -66,8 +64,6 @@ family. Dependabot version bumps within the same family do not require it.
 | [com.zaxxer:HikariCP](https://github.com/brettwooldridge/HikariCP) | 7.1.0 | The Apache Software License, Version 2.0 |
 | [commons-logging:commons-logging](https://commons.apache.org/proper/commons-logging/) | 1.4.0 | Apache-2.0 |
 | [io.jsonwebtoken:jjwt-api](https://github.com/jwtk/jjwt/jjwt-api) | 0.13.0 | Apache-2.0 |
-| [io.jsonwebtoken:jjwt-impl](https://github.com/jwtk/jjwt/jjwt-impl) | 0.13.0 | Apache-2.0 |
-| [io.jsonwebtoken:jjwt-jackson](https://github.com/jwtk/jjwt/jjwt-jackson) | 0.13.0 | Apache-2.0 |
 | [io.micrometer:micrometer-commons](https://github.com/micrometer-metrics/micrometer) | 1.18.0 | The Apache Software License, Version 2.0 |
 | [io.micrometer:micrometer-core](https://github.com/micrometer-metrics/micrometer) | 1.18.0 | The Apache Software License, Version 2.0 |
 | [io.micrometer:micrometer-jakarta9](https://github.com/micrometer-metrics/micrometer) | 1.18.0 | The Apache Software License, Version 2.0 |
@@ -112,9 +108,9 @@ family. Dependabot version bumps within the same family do not require it.
 | [org.slf4j:jul-to-slf4j](http://www.slf4j.org) | 2.0.20 | MIT |
 | [org.slf4j:slf4j-api](http://www.slf4j.org) | 2.0.20 | MIT |
 | [org.snakeyaml:snakeyaml-engine](https://bitbucket.org/snakeyaml/snakeyaml-engine) | 3.0.1 | Apache License, Version 2.0 |
-| [org.springdoc:springdoc-openapi-starter-common](https://springdoc.org/springdoc-openapi-starter-common/) | 3.3.0 | The Apache License, Version 2.0 |
-| [org.springdoc:springdoc-openapi-starter-webmvc-api](https://springdoc.org/springdoc-openapi-starter-webmvc-api/) | 3.3.0 | The Apache License, Version 2.0 |
-| [org.springdoc:springdoc-openapi-starter-webmvc-ui](https://springdoc.org/springdoc-openapi-starter-webmvc-ui/) | 3.3.0 | The Apache License, Version 2.0 |
+| [org.springdoc:springdoc-openapi-starter-common](https://springdoc.org/springdoc-openapi-starter-common/) | 3.3.1 | The Apache License, Version 2.0 |
+| [org.springdoc:springdoc-openapi-starter-webmvc-api](https://springdoc.org/springdoc-openapi-starter-webmvc-api/) | 3.3.1 | The Apache License, Version 2.0 |
+| [org.springdoc:springdoc-openapi-starter-webmvc-ui](https://springdoc.org/springdoc-openapi-starter-webmvc-ui/) | 3.3.1 | The Apache License, Version 2.0 |
 | [org.springframework:spring-aop](https://github.com/spring-projects/spring-framework) | 7.1.0 | Apache License, Version 2.0 |
 | [org.springframework:spring-aspects](https://github.com/spring-projects/spring-framework) | 7.1.0 | Apache License, Version 2.0 |
 | [org.springframework:spring-beans](https://github.com/spring-projects/spring-framework) | 7.1.0 | Apache License, Version 2.0 |

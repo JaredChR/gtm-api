@@ -107,9 +107,9 @@ scripts/          # Lanzador de la demo y verificaciones auxiliares
 Versiones según [`pom.xml`](pom.xml) y los archivos Compose:
 
 - Java 21, Spring Boot 4.2.0 (Web MVC, Validation, Security 7, OAuth2 Resource
-  Server/Client, Actuator, Mail), Jackson 3 y Springdoc OpenAPI 3.3.0.
+  Server/Client, Actuator, Mail), Jackson 3 y Springdoc OpenAPI 3.3.1.
 - Spring Data JPA + Hibernate 7.4, MySQL 8.4, Flyway 12.11.0.
-- JJWT 0.13.0 + Nimbus JOSE JWT 10.11.1.
+- Nimbus JOSE JWT 10.11.1 para los JWT (`jjwt-api` 0.13.0 solo decodifica `JWT_KEY`).
 - JUnit 5, Mockito, Spring Boot Test, Spring Security Test, AssertJ, H2 (perfil
   de pruebas) y JaCoCo 0.8.16 (umbrales 70 % líneas / 60 % ramas).
 - Docker multi-stage y Docker Compose (MySQL 8.4 + Mailpit opcional).

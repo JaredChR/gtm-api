@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file. The format 
 ## [Unreleased]
 
 ### Security
+- Imágenes de MySQL 8.4.13 (reconstruida) y Mailpit 1.35.1 con los parches publicados del sistema y de sus binarios.
+- Los JWT se firman y verifican con Nimbus (la librería que ya usa Spring Security) y se retira `jjwt-impl`, con un aviso (CVE-2026-142242) sin versión corregida. El formato HS256, los claims y la clave no cambian: las sesiones abiertas siguen siendo válidas.
 - Un enlace de recuperación solo puede consumirse una vez, incluso con dos solicitudes simultáneas. La vinculación OAuth comprueba la sesión también al volver del proveedor.
 - El límite de peticiones compara la ruta decodificada: `/auth/%6Cogin` lo evitaba. Se añade un límite de inicio de sesión y de correos de recuperación por cuenta, uno de lecturas, y se incluyen cambio de contraseña y eliminación de cuenta.
 - Agotar a propósito el cupo de login de una cuenta ya no bloquea a su titular en los navegadores donde entró antes, ni tras restablecer la contraseña (ADR-0013).
@@ -29,6 +31,7 @@ All notable changes to this project will be documented in this file. The format 
 - Topes configurables: 30 tareas nuevas por día, 30 etiquetas por cuenta y 10 archivos por tarea, con códigos de error propios. Límite de 120 escrituras por minuto y cuenta.
 
 ### Changed
+- La imagen de la API parte de `eclipse-temurin:21-jre-alpine` en lugar de la variante Ubuntu. Conserva el usuario `spring` (UID 100, GID 101): el volumen de adjuntos no necesita cambios.
 - Los recordatorios vencidos se procesan cada 10 segundos (antes 60) para que el aviso llegue a su hora; `REMINDERS_POLL_INTERVAL_MS` lo ajusta.
 - Sesiones web: acceso de hasta 15 minutos, 14 días sin renovación, máximo 30 días y diez sesiones por cuenta. V11 conserva el inicio al rotar y se serializan las renovaciones concurrentes (ADR-0011).
 

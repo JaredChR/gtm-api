@@ -10,7 +10,7 @@ RUN mvn -B -DskipTests dependency:go-offline
 COPY src src
 RUN mvn -B -DskipTests package
 
-FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b AS runtime
+FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70 AS runtime
 
 ENV SERVER_PORT=2828
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
@@ -18,17 +18,14 @@ ENV UPLOAD_DIR=/app/uploads
 
 WORKDIR /app
 
-# Aplicar parches de seguridad de la imagen base (por ejemplo libc6) y
-# mantener curl actualizado sin fijar una versión de paquete de una release
-# anterior de Ubuntu que rompería el build. Se retira pebble (servidor ACME de
-# pruebas de la imagen base) porque el runtime no lo utiliza.
-# hadolint ignore=DL3008
-RUN addgroup --system spring && adduser --system --ingroup spring --home /app spring \
-    && apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /usr/bin/pebble /var/lib/pebble \
-    && rm -rf /var/lib/apt/lists/*
+# Aplicar los parches de seguridad publicados para la imagen base y añadir curl
+# para el healthcheck, sin fijar versiones de paquete que dejan de existir en el
+# repositorio de Alpine. spring conserva el UID 100 y el GID 101 de la imagen
+# anterior: los volúmenes de adjuntos ya creados pertenecen a ese usuario.
+# hadolint ignore=DL3018
+RUN addgroup -S -g 101 spring && adduser -S -D -H -u 100 -G spring -h /app spring \
+    && apk upgrade --no-cache \
+    && apk add --no-cache curl
 
 COPY --from=builder /workspace/target/*.jar /app/app.jar
 
